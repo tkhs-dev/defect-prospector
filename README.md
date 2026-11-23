@@ -34,6 +34,8 @@ GITHUB_TOKEN=ghp_xxxxxxxxxxxx
 | Python | `pip`（各プロジェクトの `setup_commands` で `pytest` 等をインストール） |
 
 `bp generate-tests`（LLMによる再現テスト生成）を使う場合は、[Claude Code CLI](https://docs.claude.com/claude-code)（`claude`）も必要。
+アダプタが `--restricted` / `--permission-prompts` を使うため **2.1.290 以降** が必要（それより古いと
+`unknown option '--permission-prompts'` で生成が毎回失敗する）。
 
 ## クイックスタート
 
@@ -138,6 +140,7 @@ llm:
   classify_bugs: false            # true で bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、違えば not_bug として記録
   claude_code:
     command: "claude"             # PATH上のclaudeコマンド名、またはフルパス
+    model: ""                     # claude -p に渡す --model（opus/sonnet/haiku等）。空ならclaudeの既定
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 600
     rust_bottom_up: true          # Rust向けのボトムアップ構築ガイダンスをプロンプトに付けるか

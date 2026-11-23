@@ -61,6 +61,8 @@ class ValidationConfig:
 class ClaudeCodeConfig:
     """provider: claude_code のときのみ参照する設定。"""
     command: str = "claude"  # PATH上のclaudeコマンド名、またはフルパス
+    # claude -p に渡す --model。空ならclaude側の既定モデル（モデル間比較実験用）
+    model: str = ""
     # claude -p に渡す --allowedTools のうち、Bash(test_command) を除く固定部分
     allowed_tools: str = "Read,Grep,Glob,Write,Edit"
     timeout: int = 600
@@ -297,6 +299,7 @@ class ProjectConfig:
             classify_bugs=llm_d.get("classify_bugs", False),
             claude_code=ClaudeCodeConfig(
                 command=claude_code_d.get("command", "claude"),
+                model=claude_code_d.get("model", ""),
                 allowed_tools=claude_code_d.get("allowed_tools", "Read,Grep,Glob,Write,Edit"),
                 timeout=claude_code_d.get("timeout", 600),
                 rust_bottom_up=claude_code_d.get("rust_bottom_up", True),
