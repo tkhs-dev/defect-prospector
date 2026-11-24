@@ -74,6 +74,16 @@ def split_diff(unified_diff: str, test_patterns: list[str]) -> tuple[str, str]:
     return source_diff, test_diff
 
 
+def diff_files(unified_diff: str) -> list[str]:
+    """unified diff に含まれるファイルパス（b側）を出現順に返す。"""
+    files: list[str] = []
+    for line in unified_diff.splitlines():
+        m = _DIFF_HEADER.match(line)
+        if m and m.group(2) not in files:
+            files.append(m.group(2))
+    return files
+
+
 def apply_reverse_patch(
     repo_path: Path,
     diff: str,

@@ -19,7 +19,7 @@ import re
 import subprocess
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -59,6 +59,8 @@ class GenerationAttemptResult:
     generated_test: GeneratedTestInfo | None = None
     attempts: int = 0
     last_feedback: str = ""
+    # existing_diff を渡したときの既存テストの検証結果（validate() と同じ意味）
+    existing_validation: ValidationResult | None = None
 
 
 def _is_valid(fix_result: TestRunResult, buggy_result: TestRunResult) -> bool:
@@ -132,64 +134,7 @@ class Validator:
             if not ok:
                 logger.warning(f"  setup failed: {err[:300]}")
                 return ValidationResult(status=SETUP_FAILED)
-
-            lang_adapter = get_language_adapter(self._lang.type)
-
-            # --- fix 状態でテスト ---
-            log_stem = bug_id or fix_ref[:16]
-            fix_log = self._test_log_dir / f"{log_stem}-fix.log" if self._test_log_dir else None
-            fix_result = self._run_tests(worktree, log_path=fix_log)
-            if lang_adapter:
-                fix_result.test_cases = lang_adapter.parse_test_output(fix_result.stdout, fix_result.stderr)
-            logger.debug(
-                f"  fix tests: {'PASS' if fix_result.passed else 'FAIL'} "
-                f"({fix_result.duration_seconds:.1f}s)"
-            )
-            if self._val.show_failed_tests and fix_result.failed_tests:
-                for name in fix_result.failed_tests:
-                    logger.info(f"    [fix  FAIL] {name}")
-
-            # --- リバースパッチ対象を決定 ---
-            if self._val.strategy == "reverse_patch_source":
-                source_diff, _ = split_diff(unified_diff, self._lang.test_patterns)
-                patch_target = source_diff if source_diff.strip() else unified_diff
-            else:
-                patch_target = unified_diff
-
-            # --- パッチ保存先 ---
-            patch_save_path: Path | None = None
-            if self._patch_dir is not None:
-                name = bug_id or fix_ref[:16]
-                patch_save_path = self._patch_dir / f"{name}.patch"
-
-            # --- リバースパッチ適用 ---
-            ok, err = apply_reverse_patch(worktree, patch_target, save_path=patch_save_path)
-            if not ok:
-                logger.warning(f"  reverse patch failed: {err[:300]}")
-                return ValidationResult(status=PATCH_FAILED, fix_result=fix_result)
-            if patch_save_path:
-                logger.debug(f"  patch saved: {patch_save_path}")
-
-            # --- バグ状態でテスト ---
-            buggy_log = self._test_log_dir / f"{log_stem}-buggy.log" if self._test_log_dir else None
-            buggy_result = self._run_tests(worktree, log_path=buggy_log)
-            if lang_adapter:
-                buggy_result.test_cases = lang_adapter.parse_test_output(buggy_result.stdout, buggy_result.stderr)
-            logger.debug(
-                f"  buggy tests: {'PASS' if buggy_result.passed else 'FAIL'} "
-                f"({buggy_result.duration_seconds:.1f}s)"
-            )
-            if self._val.show_failed_tests and buggy_result.failed_tests:
-                for name in buggy_result.failed_tests:
-                    logger.info(f"    [buggy FAIL] {name}")
-
-            is_valid = _is_valid(fix_result, buggy_result)
-
-            return ValidationResult(
-                status=_VALID if is_valid else _INVALID,
-                fix_result=fix_result,
-                buggy_result=buggy_result,
-            )
+            return self._validate_in_worktree(worktree, fix_ref, unified_diff, bug_id)
 
         except Exception as e:
             logger.exception(f"Validation error: {e}")
@@ -197,6 +142,66 @@ class Validator:
 
         finally:
             self._release_worktree(repo, worktree, fix_ref, created_temp)
+
+    def _validate_in_worktree(
+        self, worktree: Path, fix_ref: str, unified_diff: str, bug_id: str | None,
+    ) -> ValidationResult:
+        """セットアップ済みで fix_ref の状態の worktree で、既存テストの FAIL→PASS を確認する。"""
+        lang_adapter = get_language_adapter(self._lang.type)
+
+        # --- fix 状態でテスト ---
+        log_stem = bug_id or fix_ref[:16]
+        fix_log = self._test_log_dir / f"{log_stem}-fix.log" if self._test_log_dir else None
+        fix_result = self._run_tests(worktree, log_path=fix_log)
+        if lang_adapter:
+            fix_result.test_cases = lang_adapter.parse_test_output(fix_result.stdout, fix_result.stderr)
+        logger.debug(
+            f"  fix tests: {'PASS' if fix_result.passed else 'FAIL'} "
+            f"({fix_result.duration_seconds:.1f}s)"
+        )
+        if self._val.show_failed_tests and fix_result.failed_tests:
+            for name in fix_result.failed_tests:
+                logger.info(f"    [fix  FAIL] {name}")
+
+        # --- リバースパッチ適用 ---
+        patch_save_path = self._patch_save_path(bug_id, fix_ref)
+        ok, err = apply_reverse_patch(worktree, self._patch_target(unified_diff), save_path=patch_save_path)
+        if not ok:
+            logger.warning(f"  reverse patch failed: {err[:300]}")
+            return ValidationResult(status=PATCH_FAILED, fix_result=fix_result)
+        if patch_save_path:
+            logger.debug(f"  patch saved: {patch_save_path}")
+
+        # --- バグ状態でテスト ---
+        buggy_log = self._test_log_dir / f"{log_stem}-buggy.log" if self._test_log_dir else None
+        buggy_result = self._run_tests(worktree, log_path=buggy_log)
+        if lang_adapter:
+            buggy_result.test_cases = lang_adapter.parse_test_output(buggy_result.stdout, buggy_result.stderr)
+        logger.debug(
+            f"  buggy tests: {'PASS' if buggy_result.passed else 'FAIL'} "
+            f"({buggy_result.duration_seconds:.1f}s)"
+        )
+        if self._val.show_failed_tests and buggy_result.failed_tests:
+            for name in buggy_result.failed_tests:
+                logger.info(f"    [buggy FAIL] {name}")
+
+        return ValidationResult(
+            status=_VALID if _is_valid(fix_result, buggy_result) else _INVALID,
+            fix_result=fix_result,
+            buggy_result=buggy_result,
+        )
+
+    def _patch_target(self, unified_diff: str) -> str:
+        """既存テストの検証で逆パッチする差分（validation.strategy に従う）。"""
+        if self._val.strategy == "reverse_patch_source":
+            source_diff, _ = split_diff(unified_diff, self._lang.test_patterns)
+            return source_diff if source_diff.strip() else unified_diff
+        return unified_diff
+
+    def _patch_save_path(self, bug_id: str | None, fix_ref: str) -> Path | None:
+        if self._patch_dir is None:
+            return None
+        return self._patch_dir / f"{bug_id or fix_ref[:16]}.patch"
 
     def validate_with_generated_test(
         self,
@@ -207,103 +212,158 @@ class Validator:
         task: TestGenerationTask,
         bug_id: str,
         max_attempts: int,
+        existing_diff: str | None = None,
     ) -> GenerationAttemptResult:
         """
         LLMAdapter で再現テストを生成し、fix:PASS / buggy:FAIL を機械的に確認する
         （doc/test-generation.md 6.3節）。confirmed に至るまで最大 max_attempts 回試行する。
+
+        existing_diff（fix.diff 全体）を渡すと、既存テストの検証（validate() 相当）も同時に行い
+        結果を existing_validation に入れる。生成テストの fix/buggy 実行は既存テストも含めて
+        テストスイート全体を走らせるので、その結果から生成テストのケースを除いて判定する
+        （_combined_existing_validation）。同時判定できる試行が無かった場合だけ、最後に生成テスト
+        抜きの worktree で既存テストを別途検証する。
         """
         repo = git.Repo(repo_path)
         worktree, created_temp = self._acquire_worktree(repo, fix_ref)
         lang_adapter = get_language_adapter(self._lang.type)
-        feedback: str | None = None
+        want_existing = existing_diff is not None
+        # 同時判定できるのは、既存テストの検証と逆パッチ対象が同じ（＝ソース差分）ときだけ
+        can_combine = want_existing and self._patch_target(existing_diff).strip() == source_diff.strip()
+        existing: ValidationResult | None = None
 
         try:
             ok, err = self._run_setup(worktree)
             if not ok:
                 logger.warning(f"  [{bug_id}] generated-test setup failed: {err[:300]}")
-                return GenerationAttemptResult(confirmed=False, attempts=0, last_feedback=err)
-
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    model = llm.generate_test(worktree, task, feedback)
-                except Exception as e:
-                    logger.warning(f"  [{bug_id}] attempt {attempt}: generation failed: {e}")
-                    feedback = f"Test generation failed: {e}"
-                    self._reset_worktree(worktree, fix_ref)
-                    continue
-
-                new_files = _new_test_files(worktree, task.test_patterns)
-                if not new_files:
-                    logger.debug(f"  [{bug_id}] attempt {attempt}: no new test file matching test_patterns")
-                    feedback = (
-                        "No new or modified file matching one of these patterns was found: "
-                        f"{task.test_patterns}"
-                    )
-                    self._reset_worktree(worktree, fix_ref)
-                    continue
-
-                combined_source = "\n".join(new_files.values())
-                candidates = _extract_test_names(combined_source, task.language)
-
-                # --- fix状態: 生成テストがPASSすること ---
-                fix_result = self._run_tests(worktree)
-                if lang_adapter:
-                    fix_result.test_cases = lang_adapter.parse_test_output(fix_result.stdout, fix_result.stderr)
-                if not _generated_test_outcome(fix_result, candidates, want_passed=True):
-                    logger.debug(f"  [{bug_id}] attempt {attempt}: generated test did not pass at fix state")
-                    feedback = (
-                        "The generated test did not pass when run against the FIX commit "
-                        "(it should pass here, since the bug is already fixed).\n"
-                        f"stdout:\n{fix_result.stdout[-2000:]}\nstderr:\n{fix_result.stderr[-2000:]}"
-                    )
-                    self._reset_worktree(worktree, fix_ref)
-                    continue
-
-                # --- buggy状態: ソース差分のみ逆パッチして生成テストがFAILすること ---
-                ok, err = apply_reverse_patch(worktree, source_diff)
-                if not ok:
-                    logger.debug(f"  [{bug_id}] attempt {attempt}: reverse patch failed: {err[:300]}")
-                    feedback = f"Reverse-applying the fix's source diff failed:\n{err[:1000]}"
-                    self._reset_worktree(worktree, fix_ref)
-                    continue
-
-                buggy_result = self._run_tests(worktree)
-                if lang_adapter:
-                    buggy_result.test_cases = lang_adapter.parse_test_output(buggy_result.stdout, buggy_result.stderr)
-
-                if _generated_test_outcome(buggy_result, candidates, want_passed=False):
-                    file_path, source_code = next(iter(new_files.items()))
-                    generated = GeneratedTestInfo(
-                        file_path=file_path,
-                        function_name=candidates[0] if candidates else None,
-                        source_code=source_code,
-                        framework=task.language,
-                        provider=llm.provider,
-                        model=model,
-                        attempts=attempt,
-                        confirmed=True,
-                        generated_at=datetime.now(timezone.utc),
-                    )
-                    logger.info(f"  [{bug_id}] generated test confirmed ({attempt} attempt(s))")
-                    return GenerationAttemptResult(confirmed=True, generated_test=generated, attempts=attempt)
-
-                logger.debug(f"  [{bug_id}] attempt {attempt}: generated test did not fail at buggy state")
-                feedback = (
-                    "The generated test passed against the FIX commit but did NOT fail when "
-                    "the fix's source changes were reverted (it should fail here, to "
-                    "demonstrate it reproduces the bug).\n"
-                    f"stdout:\n{buggy_result.stdout[-2000:]}\nstderr:\n{buggy_result.stderr[-2000:]}"
+                return GenerationAttemptResult(
+                    confirmed=False, attempts=0, last_feedback=err,
+                    existing_validation=ValidationResult(status=SETUP_FAILED) if want_existing else None,
                 )
-                self._reset_worktree(worktree, fix_ref)
 
-            return GenerationAttemptResult(confirmed=False, attempts=max_attempts, last_feedback=feedback or "")
+            result = self._generation_loop(
+                worktree, fix_ref, source_diff, llm, task, bug_id, max_attempts, lang_adapter,
+                combine=can_combine,
+            )
+            existing = result.existing_validation
+            if want_existing and existing is None:
+                logger.debug(f"  [{bug_id}] validating existing tests separately")
+                self._reset_worktree(worktree, fix_ref)
+                existing = self._validate_in_worktree(worktree, fix_ref, existing_diff, bug_id)
+            result.existing_validation = existing
+            return result
 
         except Exception as e:
             logger.exception(f"  [{bug_id}] generated-test validation error: {e}")
-            return GenerationAttemptResult(confirmed=False, last_feedback=str(e))
+            return GenerationAttemptResult(
+                confirmed=False, last_feedback=str(e),
+                existing_validation=existing if existing else (ValidationResult(status=ERROR) if want_existing else None),
+            )
 
         finally:
             self._release_worktree(repo, worktree, fix_ref, created_temp)
+
+    def _generation_loop(
+        self,
+        worktree: Path,
+        fix_ref: str,
+        source_diff: str,
+        llm: LLMAdapter,
+        task: TestGenerationTask,
+        bug_id: str,
+        max_attempts: int,
+        lang_adapter,
+        combine: bool,
+    ) -> GenerationAttemptResult:
+        """生成→fix実行→逆パッチ→buggy実行の試行ループ。combine なら既存テストの判定も拾う。"""
+        feedback: str | None = None
+        existing: ValidationResult | None = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                model = llm.generate_test(worktree, task, feedback)
+            except Exception as e:
+                logger.warning(f"  [{bug_id}] attempt {attempt}: generation failed: {e}")
+                feedback = f"Test generation failed: {e}"
+                self._reset_worktree(worktree, fix_ref)
+                continue
+
+            new_files = _new_test_files(worktree, task.test_patterns)
+            if not new_files:
+                logger.debug(f"  [{bug_id}] attempt {attempt}: no new test file matching test_patterns")
+                feedback = (
+                    "No new or modified file matching one of these patterns was found: "
+                    f"{task.test_patterns}"
+                )
+                self._reset_worktree(worktree, fix_ref)
+                continue
+
+            combined_source = "\n".join(new_files.values())
+            candidates = _extract_test_names(combined_source, task.language)
+
+            # --- fix状態: 生成テストがPASSすること ---
+            fix_result = self._run_tests(worktree)
+            if lang_adapter:
+                fix_result.test_cases = lang_adapter.parse_test_output(fix_result.stdout, fix_result.stderr)
+            if not _generated_test_outcome(fix_result, candidates, want_passed=True):
+                logger.debug(f"  [{bug_id}] attempt {attempt}: generated test did not pass at fix state")
+                feedback = (
+                    "The generated test did not pass when run against the FIX commit "
+                    "(it should pass here, since the bug is already fixed).\n"
+                    f"stdout:\n{fix_result.stdout[-2000:]}\nstderr:\n{fix_result.stderr[-2000:]}"
+                )
+                self._reset_worktree(worktree, fix_ref)
+                continue
+
+            # --- buggy状態: ソース差分のみ逆パッチして生成テストがFAILすること ---
+            ok, err = apply_reverse_patch(worktree, source_diff)
+            if not ok:
+                logger.debug(f"  [{bug_id}] attempt {attempt}: reverse patch failed: {err[:300]}")
+                feedback = f"Reverse-applying the fix's source diff failed:\n{err[:1000]}"
+                if combine and existing is None and _separable(fix_result, candidates):
+                    # 既存テストの検証でも同じ逆パッチが失敗する
+                    existing = ValidationResult(
+                        status=PATCH_FAILED, fix_result=_without_cases(fix_result, candidates),
+                    )
+                self._reset_worktree(worktree, fix_ref)
+                continue
+
+            buggy_result = self._run_tests(worktree)
+            if lang_adapter:
+                buggy_result.test_cases = lang_adapter.parse_test_output(buggy_result.stdout, buggy_result.stderr)
+
+            if combine and existing is None:
+                existing = _combined_existing_validation(fix_result, buggy_result, candidates)
+
+            if _generated_test_outcome(buggy_result, candidates, want_passed=False):
+                file_path, source_code = next(iter(new_files.items()))
+                generated = GeneratedTestInfo(
+                    file_path=file_path,
+                    function_name=candidates[0] if candidates else None,
+                    source_code=source_code,
+                    framework=task.language,
+                    provider=llm.provider,
+                    model=model,
+                    attempts=attempt,
+                    confirmed=True,
+                    generated_at=datetime.now(timezone.utc),
+                )
+                logger.info(f"  [{bug_id}] generated test confirmed ({attempt} attempt(s))")
+                return GenerationAttemptResult(
+                    confirmed=True, generated_test=generated, attempts=attempt, existing_validation=existing,
+                )
+
+            logger.debug(f"  [{bug_id}] attempt {attempt}: generated test did not fail at buggy state")
+            feedback = (
+                "The generated test passed against the FIX commit but did NOT fail when "
+                "the fix's source changes were reverted (it should fail here, to "
+                "demonstrate it reproduces the bug).\n"
+                f"stdout:\n{buggy_result.stdout[-2000:]}\nstderr:\n{buggy_result.stderr[-2000:]}"
+            )
+            self._reset_worktree(worktree, fix_ref)
+
+        return GenerationAttemptResult(
+            confirmed=False, attempts=max_attempts, last_feedback=feedback or "", existing_validation=existing,
+        )
 
     # ------------------------------------------------------------------
     # private
@@ -457,3 +517,53 @@ def _generated_test_outcome(result: TestRunResult, candidates: list[str], want_p
         if any(any(c in name for name in other) for c in candidates):
             return False
     return result.passed == want_passed
+
+
+# ---------------------------------------------------------------------------
+# 既存テストの同時検証（validate_with_generated_test 用）
+# ---------------------------------------------------------------------------
+
+def _is_generated_case(name: str, candidates: list[str]) -> bool:
+    return any(c in name for c in candidates)
+
+
+def _separable(result: TestRunResult, candidates: list[str]) -> bool:
+    """
+    テスト実行結果から生成テストのケースを切り分けられるか。ケース単位の結果があり、
+    生成テストのケースがその中に見つかる（＝生成テストがビルドされ実行された）ことが条件。
+    """
+    return bool(candidates) and any(_is_generated_case(tc.name, candidates) for tc in result.test_cases)
+
+
+def _without_cases(result: TestRunResult, candidates: list[str]) -> TestRunResult:
+    """
+    生成テストのケースを除いた結果。全体の passed も残りのケースから決め直す
+    （既存テストのケースが1件も無ければ「落ちた既存テストは無い」ので True）。
+    """
+    cases = [tc for tc in result.test_cases if not _is_generated_case(tc.name, candidates)]
+    return replace(result, test_cases=cases, passed=all(tc.passed for tc in cases))
+
+
+def _combined_existing_validation(
+    fix_result: TestRunResult, buggy_result: TestRunResult, candidates: list[str],
+) -> ValidationResult | None:
+    """
+    生成テスト込みの fix/buggy 実行結果から、既存テストだけの検証結果（validate() 相当）を作る。
+    生成テストのケースを切り分けられない場合は None（呼び出し側で別途 validate する）。
+
+    buggy 側でケース単位の結果が取れない（逆パッチでビルドが壊れた等）ときは、validate() と
+    同じく全体結果へのフォールバックになる。ビルドが壊れていれば生成テストの有無に関係なく
+    全体 FAIL なので、validate() 単独の場合と同じ判定になる。ただしケースは取れていて
+    生成テストだけが落ちている場合は、生成テストを除いた結果で判定する。
+    """
+    if not _separable(fix_result, candidates):
+        return None
+    fix_existing = _without_cases(fix_result, candidates)
+    if buggy_result.test_cases and not _separable(buggy_result, candidates):
+        return None
+    buggy_existing = _without_cases(buggy_result, candidates) if buggy_result.test_cases else buggy_result
+    return ValidationResult(
+        status=_VALID if _is_valid(fix_existing, buggy_existing) else _INVALID,
+        fix_result=fix_existing,
+        buggy_result=buggy_existing,
+    )

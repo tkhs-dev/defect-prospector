@@ -52,9 +52,6 @@ llm:
   provider: claude_code
   max_attempts: 3
   max_context_chars: 20000
-  # true: fixにテストが同梱されていても、FAIL→PASSを確認できていなければ生成対象にする
-  #       （＝有効なテストが付属していない場合のみ生成）
-  include_fixes_with_tests: true
   # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
   #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
   screening: true

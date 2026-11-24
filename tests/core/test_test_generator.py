@@ -11,6 +11,12 @@ from bug_prospector.config import LanguageConfig, LLMConfig
 from bug_prospector.core.models.environment import EnvironmentInfo
 from bug_prospector.core.models.issue import IssueInfo, UserInfo
 from bug_prospector.core.models.record import (
+    ERROR,
+    GEN_CONFIRMED,
+    GEN_ERROR,
+    GEN_FAILED,
+    GEN_NOT_TESTABLE,
+    LLM_VALID,
     BugRecord,
     FixInfo,
     GeneratedTestInfo,
@@ -23,7 +29,15 @@ from bug_prospector.core.models.record import (
     ValidationResult,
 )
 from bug_prospector.core.storage import Storage
-from bug_prospector.core.test_generator import TestGenerator, export_generated_tests, is_candidate
+from bug_prospector.core.test_generator import (
+    ROUTE_COLLECT,
+    ROUTE_GENERATE_TESTS,
+    TestGenerator,
+    attach_existing_test,
+    export_generated_tests,
+    extract_existing_test,
+    is_candidate,
+)
 from bug_prospector.core.validator import GenerationAttemptResult
 
 TEST_PATTERNS = ["tests/**", "test_*.py", "*_test.py"]
@@ -79,37 +93,33 @@ def _record(
 
 class TestIsCandidate:
     def test_candidate_when_no_test_in_diff_and_invalid(self):
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=INVALID), TEST_PATTERNS) is True
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=INVALID)) is True
 
-    def test_not_candidate_when_diff_already_has_test(self):
-        assert is_candidate(_record(diff=_DIFF_WITH_TEST, status=INVALID), TEST_PATTERNS) is False
+    def test_candidate_even_when_diff_already_has_test(self):
+        assert is_candidate(_record(diff=_DIFF_WITH_TEST, status=INVALID)) is True
 
-    def test_candidate_when_diff_has_test_but_invalid_and_include_fixes_with_tests(self):
-        r = _record(diff=_DIFF_WITH_TEST, status=INVALID)
-        assert is_candidate(r, TEST_PATTERNS, include_fixes_with_tests=True) is True
+    def test_candidate_when_existing_test_is_valid(self):
+        assert is_candidate(_record(diff=_DIFF_WITH_TEST, status=VALID)) is True
 
-    def test_not_candidate_when_diff_has_valid_test_even_if_include_fixes_with_tests(self):
-        r = _record(diff=_DIFF_WITH_TEST, status=VALID)
-        assert is_candidate(r, TEST_PATTERNS, include_fixes_with_tests=True) is False
+    @pytest.mark.parametrize("status", ["not_bug", "fix_rejected"])
+    def test_not_candidate_when_not_a_bug_fix(self, status):
+        assert is_candidate(_record(status=status)) is False
 
     def test_not_candidate_when_screened_as_not_testable(self):
         r = _record(diff=_DIFF_SOURCE_ONLY, status=INVALID)
         r.reproduction.testability = _testability(False)
-        assert is_candidate(r, TEST_PATTERNS) is False
+        assert is_candidate(r) is False
 
     def test_candidate_when_screened_as_testable(self):
         r = _record(diff=_DIFF_SOURCE_ONLY, status=INVALID)
         r.reproduction.testability = _testability(True)
-        assert is_candidate(r, TEST_PATTERNS) is True
-
-    def test_not_candidate_when_already_valid(self):
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=VALID), TEST_PATTERNS) is False
+        assert is_candidate(r) is True
 
     def test_not_candidate_without_buggy_commit(self):
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, buggy_commit=""), TEST_PATTERNS) is False
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, buggy_commit="")) is False
 
     def test_not_candidate_without_fix_commit(self):
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, fix_commit=""), TEST_PATTERNS) is False
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, fix_commit="")) is False
 
     def test_not_candidate_when_already_confirmed_by_llm(self):
         generated = GeneratedTestInfo(
@@ -117,7 +127,7 @@ class TestIsCandidate:
             framework="python", provider="claude_code", model="claude-opus-5",
             attempts=1, confirmed=True, generated_at=datetime.now(timezone.utc),
         )
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, generated_test=generated), TEST_PATTERNS) is False
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, generated_test=generated)) is False
 
     def test_candidate_when_prior_attempt_unconfirmed(self):
         generated = GeneratedTestInfo(
@@ -125,17 +135,17 @@ class TestIsCandidate:
             framework="python", provider="claude_code", model="claude-opus-5",
             attempts=3, confirmed=False, generated_at=datetime.now(timezone.utc),
         )
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, generated_test=generated), TEST_PATTERNS) is True
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, generated_test=generated)) is True
 
-    @pytest.mark.parametrize("status", ["invalid", "skipped", "setup_failed", "patch_failed", "timeout", "error"])
+    @pytest.mark.parametrize("status", ["valid", "invalid", "skipped", "setup_failed", "patch_failed", "timeout", "error"])
     def test_candidate_for_each_retargetable_status(self, status):
-        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=status), TEST_PATTERNS) is True
+        assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=status)) is True
 
     def test_not_candidate_when_no_validation_result_but_status_field_none(self):
         # validation=None はフォールバックで "skipped" 扱い → 対象
         r = _record(diff=_DIFF_SOURCE_ONLY)
         r.validation = None
-        assert is_candidate(r, TEST_PATTERNS) is True
+        assert is_candidate(r) is True
 
 
 def _generated(file_path: str = "tests/test_repro.py") -> GeneratedTestInfo:
@@ -199,10 +209,29 @@ class _FakeLLM(LLMAdapter):
 class _FakeValidator:
     def __init__(self) -> None:
         self.generated_for: list[str] = []
+        self.confirm = False
+        self.existing_diffs: list[str | None] = []
+        self.validated_alone: list[str] = []
+        self.existing_result: ValidationResult | None = ValidationResult(status=VALID)
+        self.attempts = 1
 
-    def validate_with_generated_test(self, *, bug_id: str, **kwargs) -> GenerationAttemptResult:
+    def validate_with_generated_test(
+        self, *, bug_id: str, existing_diff: str | None = None, **kwargs,
+    ) -> GenerationAttemptResult:
         self.generated_for.append(bug_id)
-        return GenerationAttemptResult(confirmed=False, attempts=1, last_feedback="nope")
+        self.existing_diffs.append(existing_diff)
+        existing = self.existing_result if existing_diff is not None else None
+        if self.confirm:
+            return GenerationAttemptResult(
+                confirmed=True, generated_test=_generated(), attempts=1, existing_validation=existing,
+            )
+        return GenerationAttemptResult(
+            confirmed=False, attempts=self.attempts, last_feedback="nope", existing_validation=existing,
+        )
+
+    def validate(self, *, bug_id: str, **kwargs) -> ValidationResult:
+        self.validated_alone.append(bug_id)
+        return ValidationResult(status=INVALID)
 
 
 def _generator(tmp_path, llm: _FakeLLM, screening: bool = True):
@@ -229,8 +258,9 @@ class TestScreening:
         assert saved.reproduction.testability.testable is False
         assert saved.reproduction.testability.category == "not_program_bug"
         assert saved.reproduction.testability.provider == "fake"
+        assert saved.reproduction.generation.status == GEN_NOT_TESTABLE
         # 保存された判定により、以降の実行では候補にならない
-        assert is_candidate(saved, TEST_PATTERNS) is False
+        assert is_candidate(saved) is False
 
     def test_testable_record_proceeds_to_generation(self, tmp_path):
         llm = _FakeLLM(TestabilityVerdict(testable=True, category="program_bug", reason="logic"))
@@ -253,7 +283,7 @@ class TestScreening:
         assert llm.screened == []
         assert validator.generated_for == ["bug-1"]
 
-    def test_screening_error_skips_generation_without_saving(self, tmp_path):
+    def test_screening_error_is_recorded_as_error_and_retried_later(self, tmp_path):
         llm = _FakeLLM(RuntimeError("claude -p timed out"))
         generator, storage, validator = _generator(tmp_path, llm)
 
@@ -261,7 +291,11 @@ class TestScreening:
 
         assert (confirmed, failed, excluded) == (0, 1, 0)
         assert validator.generated_for == []
-        assert storage.list_all() == []
+        saved = storage.get("bug-1")
+        assert saved.reproduction.testability is None
+        assert saved.reproduction.generation.status == GEN_ERROR
+        assert "timed out" in saved.reproduction.generation.detail
+        assert is_candidate(saved) is True  # error は次回も対象
 
     def test_screen_only_does_not_generate(self, tmp_path):
         llm = _FakeLLM(TestabilityVerdict(testable=True, category="program_bug", reason=""))
@@ -271,7 +305,15 @@ class TestScreening:
 
         assert llm.screened == ["bug-1"]
         assert validator.generated_for == []
-        assert storage.list_all()[0].reproduction.testability.testable is True
+        saved = storage.list_all()[0]
+        assert saved.reproduction.testability.testable is True
+        assert saved.reproduction.generation is None
+
+    def test_screen_only_does_not_run_tests_for_untestable(self, tmp_path):
+        llm = _FakeLLM(TestabilityVerdict(testable=False, category="not_program_bug", reason="docs"))
+        generator, _, validator = _generator(tmp_path, llm)
+        generator.run(tmp_path, [_record(status="skipped")], screen_only=True)
+        assert validator.validated_alone == []
 
     def test_screening_disabled_skips_llm_question(self, tmp_path):
         llm = _FakeLLM(TestabilityVerdict(testable=False, category="not_program_bug", reason=""))
@@ -281,3 +323,139 @@ class TestScreening:
 
         assert llm.screened == []
         assert validator.generated_for == ["bug-1"]
+
+
+class TestExistingTest:
+    def test_none_when_diff_has_no_test(self):
+        assert extract_existing_test(_DIFF_SOURCE_ONLY, TEST_PATTERNS) is None
+
+    def test_extracts_test_diff_and_files(self):
+        e = extract_existing_test(_DIFF_WITH_TEST, TEST_PATTERNS)
+        assert e.files == ["tests/test_foo.py"]
+        assert "src/foo.py" not in e.diff
+        assert "assert True" in e.diff
+
+    def test_attach_sets_once_and_reports_change(self):
+        r = _record(diff=_DIFF_WITH_TEST)
+        assert attach_existing_test(r, TEST_PATTERNS) is True
+        assert attach_existing_test(r, TEST_PATTERNS) is False
+        assert _record(diff=_DIFF_SOURCE_ONLY).reproduction.existing_test is None
+
+    def test_round_trips_through_storage(self, tmp_path):
+        storage = Storage(tmp_path)
+        r = _record(diff=_DIFF_WITH_TEST)
+        attach_existing_test(r, TEST_PATTERNS)
+        storage.save(r)
+        assert storage.get("bug-1").reproduction.existing_test == r.reproduction.existing_test
+
+    def test_generator_backfills_existing_test_and_keeps_valid_status(self, tmp_path):
+        generator, storage, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        validator.confirm = True
+        r = _record(diff=_DIFF_WITH_TEST, status=VALID)
+        generator.run(tmp_path, [r])
+        saved = storage.get("bug-1")
+        assert saved.reproduction.existing_test.files == ["tests/test_foo.py"]
+        assert saved.reproduction.generated_test is not None
+        assert saved.validation.status == VALID
+
+
+class TestDeferredRoute:
+    """bp generate-tests（llm.generate_on_collect: false の後から生成する経路）。"""
+
+    def test_does_not_revalidate_existing_tests(self, tmp_path):
+        generator, _, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        generator.run(tmp_path, [_record(status="skipped")])
+        assert validator.existing_diffs == [None]
+        assert validator.validated_alone == []
+
+    def test_failure_is_recorded_and_not_retried_by_default(self, tmp_path):
+        generator, storage, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        generator.run(tmp_path, [_record(status=INVALID)])
+
+        saved = storage.get("bug-1")
+        assert saved.validation.status == INVALID  # 既存テストの結果はそのまま
+        assert saved.reproduction.generation.status == GEN_FAILED
+        assert saved.reproduction.generation.route == ROUTE_GENERATE_TESTS
+        assert saved.reproduction.generation.detail == "nope"
+        assert is_candidate(saved) is False
+        assert is_candidate(saved, retry_failed=True) is True
+
+    def test_confirmed_is_recorded_and_upgrades_status(self, tmp_path):
+        generator, storage, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        validator.confirm = True
+        generator.run(tmp_path, [_record(status=INVALID)])
+
+        saved = storage.get("bug-1")
+        assert saved.validation.status == LLM_VALID
+        assert saved.reproduction.generation.status == GEN_CONFIRMED
+        assert saved.reproduction.generation.detail == ""
+
+
+class TestCollectRoute:
+    """bp collect 内での生成（process(with_existing=True)）。保存は Collector が行う。"""
+
+    def _process(self, tmp_path, llm, record, screening=False, confirm=False):
+        generator, storage, validator = _generator(tmp_path, llm, screening=screening)
+        validator.confirm = confirm
+        status = generator.process(tmp_path, record, with_existing=True, route=ROUTE_COLLECT)
+        return status, storage, validator
+
+    def test_existing_and_generated_validated_together(self, tmp_path):
+        record = _record(diff=_DIFF_WITH_TEST, status="")
+        status, storage, validator = self._process(tmp_path, _FakeLLM(RuntimeError("unused")), record, confirm=True)
+
+        assert status == GEN_CONFIRMED
+        assert validator.existing_diffs == [_DIFF_WITH_TEST]
+        assert validator.validated_alone == []
+        assert record.validation.status == VALID  # 既存テストで valid → valid のまま
+        assert record.reproduction.generation.route == ROUTE_COLLECT
+        assert storage.list_all() == []  # process は保存しない
+
+    def test_generation_failure_keeps_existing_validation_and_marks_failed(self, tmp_path):
+        record = _record(status="")
+        status, _, _ = self._process(tmp_path, _FakeLLM(RuntimeError("unused")), record)
+
+        assert status == GEN_FAILED
+        assert record.validation.status == VALID  # 既存テストの結果（_FakeValidator は valid を返す）
+        assert record.reproduction.generated_test is None
+        assert record.reproduction.generation.status == GEN_FAILED
+
+    def test_missing_existing_result_becomes_error(self, tmp_path):
+        record = _record(status="")
+        generator, _, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        validator.existing_result = None
+        generator.process(tmp_path, record, with_existing=True, route=ROUTE_COLLECT)
+        assert record.validation.status == ERROR
+
+    def test_untestable_validates_existing_tests_only(self, tmp_path):
+        llm = _FakeLLM(TestabilityVerdict(testable=False, category="not_program_bug", reason="docs"))
+        record = _record(status="")
+        status, _, validator = self._process(tmp_path, llm, record, screening=True)
+
+        assert status == GEN_NOT_TESTABLE
+        assert validator.generated_for == []
+        assert validator.validated_alone == ["bug-1"]
+        assert record.validation.status == INVALID
+        assert record.reproduction.generation.status == GEN_NOT_TESTABLE
+
+    def test_screening_error_validates_existing_tests_only(self, tmp_path):
+        record = _record(status="")
+        status, _, validator = self._process(tmp_path, _FakeLLM(RuntimeError("boom")), record, screening=True)
+
+        assert status == GEN_ERROR
+        assert validator.validated_alone == ["bug-1"]
+        assert record.validation.status == INVALID
+        assert record.reproduction.generation.status == GEN_ERROR
+
+    def test_setup_failure_without_attempts_is_error(self, tmp_path):
+        record = _record(status="")
+        generator, _, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        validator.attempts = 0
+        assert generator.process(tmp_path, record, with_existing=True, route=ROUTE_COLLECT) == GEN_ERROR
+
+    def test_generation_round_trips_through_storage(self, tmp_path):
+        record = _record(status="")
+        self._process(tmp_path, _FakeLLM(RuntimeError("unused")), record)
+        storage = Storage(tmp_path / "rt")
+        storage.save(record)
+        assert storage.get("bug-1").reproduction.generation == record.reproduction.generation

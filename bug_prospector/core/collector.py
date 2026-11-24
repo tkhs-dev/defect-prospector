@@ -19,7 +19,9 @@
     b. 修正の機械的な確認（fix_checks、doc/fix-checks.md）。exclude で落ちたら fix_rejected
     c. llm.classify_bugs の場合: LLMに「バグの修正か」を判定させ、違えば not_bug
        （doc/bug-classification.md）
-    d. validation.enabled の場合: リバースパッチ戦略でテスト検証
+    d. validation.enabled の場合: リバースパッチ戦略でテスト検証。llm.enabled かつ
+       llm.generate_on_collect なら、同じ流れでLLMに再現テストを生成させ、既存テストと生成テストを
+       同じテスト実行で検証する（生成に失敗したら既存テストの検証のみ。doc/test-generation.md）
     e. BugRecord を Storage に保存（二重取得はスキップ）
 """
 from __future__ import annotations
@@ -61,6 +63,7 @@ from .sources import (
     source_change_rejection,
 )
 from .storage import Storage
+from .test_generator import ROUTE_COLLECT, TestGenerator, extract_existing_test
 from .validator import Validator
 
 logger = logging.getLogger(__name__)
@@ -84,6 +87,8 @@ class SourceTally:
     skipped: int = 0
     failed: int = 0
     validation_counts: dict[str, int] = field(default_factory=dict)
+    # reproduction.generation.status ごとの件数（収集時にテスト生成した場合のみ）
+    generation_counts: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass
@@ -98,6 +103,7 @@ class _Run:
     validator: Validator
     dry_run: bool
     classifier: LLMAdapter | None = None
+    generator: TestGenerator | None = None
     checker: FixChecker | None = None
     default_branch: str = ""
     # 収集済み（このトラッカーの既存レコード＋今回保存したもの）の fix コミットとPR番号
@@ -110,9 +116,13 @@ class Collector:
     def __init__(self, storage: Storage, dataset_dir: Path, llm: LLMAdapter | None = None) -> None:
         self._storage = storage
         self._dataset_dir = dataset_dir
-        # llm.classify_bugs 用。None なら run_project でプロジェクト設定から作る（テストで差し替え可能）
+        # llm.classify_bugs / 収集時のテスト生成用。None なら run_project でプロジェクト設定から作る
+        # （テストで差し替え可能）
         self._llm = llm
+        # 今回の実行で使ったLLMアダプタ（使用量の表示用。LLMを使わなければ None）
+        self.llm: LLMAdapter | None = None
         self.classifier: LLMAdapter | None = None
+        self.generator: TestGenerator | None = None
         self.source_counts: dict[str, SourceTally] = {}
 
     def run_project(
@@ -150,13 +160,26 @@ class Collector:
             local_repo=local_repo, validator=validator, dry_run=dry_run,
         )
 
-        # dry-run ではdiffを取得しないので判定もしない（LLM呼び出しのコストもかけない）
-        if project.llm.classify_bugs and not dry_run:
-            run.classifier = self._llm or get_llm_adapter(
+        # dry-run ではdiffを取得しないので判定・生成もしない（LLM呼び出しのコストもかけない）
+        generate = generates_on_collect(project)
+        llm: LLMAdapter | None = None
+        if (project.llm.classify_bugs or generate) and not dry_run:
+            llm = self._llm or get_llm_adapter(
                 project.llm,
                 usage_log_path=self._dataset_dir / "llm-usage" / f"{project.project_id}.jsonl",
             )
+        if project.llm.classify_bugs:
+            run.classifier = llm
+        if generate and llm is not None:
+            run.generator = TestGenerator(
+                storage=None, validator=validator, llm=llm,
+                llm_config=project.llm, lang_config=project.language,
+            )
+        elif project.llm.enabled and project.llm.generate_on_collect and not val.enabled:
+            logger.warning("llm.generate_on_collect needs validation.enabled: true; skipping test generation")
+        self.llm = llm
         self.classifier = run.classifier
+        self.generator = run.generator
 
         enabled = [n for n in SOURCE_NAMES if getattr(project.sources, n).enabled]
         needs_branch = any(n != "issues" for n in enabled) or any(
@@ -206,7 +229,13 @@ class Collector:
             total.failed += t.failed
             for s, n in t.validation_counts.items():
                 total.validation_counts[s] = total.validation_counts.get(s, 0) + n
+            for s, n in t.generation_counts.items():
+                total.generation_counts[s] = total.generation_counts.get(s, 0) + n
         return total
+
+    def generation_counts(self) -> dict[str, int]:
+        """直近の run_project で、収集時のテスト生成の結果（generation.status）ごとの件数。"""
+        return self._total().generation_counts
 
     def _save(self, run: _Run, tally: SourceTally, record: BugRecord) -> None:
         if not run.dry_run:
@@ -218,7 +247,10 @@ class Collector:
         tally.new += 1
         status = record.validation.status if record.validation else "no-validation"
         tally.validation_counts[status] = tally.validation_counts.get(status, 0) + 1
-        logger.info(f"  [{record.id}] OK  validation={status}")
+        gen = record.reproduction.generation
+        if gen is not None:
+            tally.generation_counts[gen.status] = tally.generation_counts.get(gen.status, 0) + 1
+        logger.info(f"  [{record.id}] OK  validation={status}" + (f"  generation={gen.status}" if gen else ""))
 
     # ------------------------------------------------------------------
     # Issue起点
@@ -254,7 +286,7 @@ class Collector:
                     bug_id=bug_id, issue=issue, project=project, slug=run.slug,
                     local_repo=run.local_repo, tracker=run.tracker, vcs=run.vcs,
                     validator=run.validator, dry_run=run.dry_run,
-                    classifier=run.classifier, checker=run.checker,
+                    classifier=run.classifier, checker=run.checker, generator=run.generator,
                 )
             except Exception as e:
                 tally.failed += 1
@@ -279,6 +311,7 @@ class Collector:
         dry_run: bool,
         classifier: LLMAdapter | None = None,
         checker: FixChecker | None = None,
+        generator: TestGenerator | None = None,
     ) -> BugRecord | None:
 
         # --- PR 特定 ---
@@ -301,6 +334,7 @@ class Collector:
             bug_id=bug_id, source=issue, pr_info=pr_info, fix_sha=fix_sha, buggy_sha=buggy_sha,
             diff=diff, project=project, local_repo=local_repo, vcs=vcs, validator=validator,
             classifier=classifier, checker=checker, checks=project.sources.issues.fix_checks,
+            generator=generator,
         )
 
     # ------------------------------------------------------------------
@@ -399,6 +433,7 @@ class Collector:
             bug_id=bug_id, source=source, pr_info=pr_info, fix_sha=merge_sha, buggy_sha=rng.buggy_sha,
             diff=diff, project=run.project, local_repo=run.local_repo, vcs=run.vcs, validator=run.validator,
             classifier=run.classifier, checker=run.checker, checks=cfg.fix_checks,
+            generator=run.generator,
         )
 
     # ------------------------------------------------------------------
@@ -478,6 +513,7 @@ class Collector:
             bug_id=bug_id, source=source, pr_info=None, fix_sha=sha, buggy_sha=buggy_sha,
             diff=diff, project=run.project, local_repo=run.local_repo, vcs=run.vcs, validator=run.validator,
             classifier=run.classifier, checker=run.checker, checks=cfg.fix_checks,
+            generator=run.generator,
         )
 
     # ------------------------------------------------------------------
@@ -499,6 +535,7 @@ class Collector:
         classifier: LLMAdapter | None,
         checker: FixChecker | None,
         checks: FixCheckConfig,
+        generator: TestGenerator | None = None,
     ) -> BugRecord:
         commit = vcs.get_commit_info(local_repo, fix_sha)
         language = vcs.detect_language(local_repo)
@@ -535,6 +572,7 @@ class Collector:
         rejected = rejected_checks(fix_checks, checks)
 
         classification: BugClassificationInfo | None = None
+        validation: ValidationResult | None = None
         if rejected:
             logger.info(f"  [{bug_id}] rejected by fix checks: {', '.join(rejected)}")
             validation = ValidationResult(status=FIX_REJECTED)
@@ -542,23 +580,17 @@ class Collector:
             # --- バグ判定（llm.classify_bugs） ---
             if classifier is not None:
                 classification = self._classify(bug_id, source, pr_info, fix, project, classifier)
-
-            # --- テスト検証 ---
             if classification is not None and not classification.is_bug:
                 validation = ValidationResult(status=NOT_BUG)
-            else:
-                validation = validator.validate(
-                    repo_path=local_repo,
-                    fix_ref=fix_sha,
-                    unified_diff=diff.unified_diff,
-                    bug_id=bug_id,
-                )
 
-        return BugRecord(
+        record = BugRecord(
             id=bug_id,
             source=source,
             repository=repo_info,
-            reproduction=ReproInfo(environment=environment),
+            reproduction=ReproInfo(
+                environment=environment,
+                existing_test=extract_existing_test(diff.unified_diff, project.language.test_patterns),
+            ),
             fix=fix,
             metadata=MetaInfo(
                 collected_at=datetime.now(timezone.utc),
@@ -569,6 +601,22 @@ class Collector:
             bug_classification=classification,
             fix_checks=fix_checks,
         )
+
+        if validation is None:
+            if generator is not None:
+                # --- 再現テスト生成＋検証（llm.generate_on_collect） ---
+                # 既存テストと生成テストを同じテスト実行で検証する。生成に失敗したら既存テストの検証だけ
+                # 行い、その旨を reproduction.generation に記録する
+                generator.process(local_repo, record, with_existing=True, route=ROUTE_COLLECT)
+            else:
+                # --- 既存テストの検証のみ ---
+                record.validation = validator.validate(
+                    repo_path=local_repo,
+                    fix_ref=fix_sha,
+                    unified_diff=diff.unified_diff,
+                    bug_id=bug_id,
+                )
+        return record
 
     def _classify(
         self, bug_id: str, issue: IssueInfo, pr_info: PRInfo | None, fix: FixInfo, project: ProjectConfig,
@@ -647,6 +695,11 @@ class Collector:
             ),
             validation=ValidationResult(status=SKIPPED),
         )
+
+
+def generates_on_collect(project: ProjectConfig) -> bool:
+    """bp collect の中で再現テストを生成するか（llm.enabled・llm.generate_on_collect・validation.enabled）。"""
+    return project.llm.enabled and project.llm.generate_on_collect and project.validation.enabled
 
 
 def _parse_dt(value: str | None) -> datetime | None:

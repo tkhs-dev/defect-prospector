@@ -5,7 +5,7 @@ Rust / Java / Python のプロジェクトを対象に、
 
 1. バグ修正PRから buggy / fix コミットと修正差分を集め、
 2. リバースパッチで「buggy状態でFAIL・fix状態でPASSするテスト」があるかを検証し、
-3. 修正にテストが同梱されていないバグには、LLMで再現テストを合成して同じ検証にかける
+3. 同じ流れの中でLLMに再現テストを合成させ、既存テストと同じテスト実行で検証する
 
 ことで、テストで再現が確認されたバグ（`valid` / `llm_valid`）を蓄積する。
 
@@ -33,7 +33,7 @@ GITHUB_TOKEN=ghp_xxxxxxxxxxxx
 | Java | JDK、Maven または Gradle（プロジェクトにより異なる。`gradlew` があればラッパー経由で実行） |
 | Python | `pip`（各プロジェクトの `setup_commands` で `pytest` 等をインストール） |
 
-`bp generate-tests`（LLMによる再現テスト生成）を使う場合は、[Claude Code CLI](https://docs.claude.com/claude-code)（`claude`）も必要。
+LLMによる再現テスト生成（`llm.enabled: true`）を使う場合は、[Claude Code CLI](https://docs.claude.com/claude-code)（`claude`）も必要。
 アダプタが `--restricted` / `--permission-prompts` を使うため **2.1.290 以降** が必要（それより古いと
 `unknown option '--permission-prompts'` で生成が毎回失敗する）。
 
@@ -43,10 +43,10 @@ GITHUB_TOKEN=ghp_xxxxxxxxxxxx
 # 1件も保存せずに、検索条件やラベルが正しいか確認する
 bp collect --project clap.yaml --limit 3 --dry-run
 
-# 実際に収集する（GitHub検索 → PR特定 → diff取得 → テスト検証 → 保存）
+# 実際に収集する（GitHub検索 → PR特定 → diff取得 → テスト生成・検証 → 保存）
 bp collect --project clap.yaml --limit 20
 
-# テストが同梱されていないバグに、LLMで再現テストを生成する
+# llm.generate_on_collect: false のとき、収集済みのバグに後から再現テストを生成する
 bp generate-tests --project clap.yaml --limit 5
 
 # 収集済みデータセットの統計を見る
@@ -78,17 +78,22 @@ bp stats
    - buggyでFAILしていたテストがfixでPASSに変わっていれば `valid`（＝そのテストが
      このバグを実際に検出する回帰テストとして機能している）、そうでなければ
      `invalid`（テストが差分に反応しない＝バグの再現・検証ができていない）。
+   - `llm.enabled: true`（かつ既定の `llm.generate_on_collect: true`）なら、同じ worktree で
+     LLMに再現テストを書かせ、上の fix/buggy のテスト実行を**既存テストと生成テストで共有**する。
+     生成テストが buggy:FAIL / fix:PASS なら `reproduction.generated_test` に保存し `llm_valid`
+     （既存テストで `valid` ならそのまま）。生成に失敗したら既存テストの検証結果だけを残し、
+     `reproduction.generation.status` に `failed` / `error` / `not_testable` を記録する（後述）。
 5. 上記すべてを `BugRecord` としてSQLite（`<dataset-dir>/dataset.db`）に保存する。
    同じIssueは再実行時にスキップされる（べき等）。
 
 **注意**: 4は実際にビルド・テストスイートを実行するため、収集は低速かつ環境依存
 （ツールチェインの有無、JDKバージョン、ネットワーク等）で失敗し得る。
 `validation.enabled: false` にすると、テスト実行なしで Issue・PR・diff だけを
-高速に収集できる（検証は `skipped` になり、後から `bp generate-tests` の対象にもなる）。
+高速に収集できる（検証は `skipped` になり、テスト生成も行わない）。
 
-修正にテストが同梱されていない（4で `invalid` 等になった）バグは、`bp generate-tests` で
-LLMに再現テストを書かせ、同じ逆パッチ検証で FAIL→PASS を確認できたものを `llm_valid` に昇格させる
-（後述）。
+修正に同梱されていたテストは、生成テストとは別に `reproduction.existing_test`（無ければ `null`）に保持される。
+`llm.generate_on_collect: false` にすると、`bp collect` は既存テストの検証だけを行い、テスト生成は
+後から `bp generate-tests` で行う（この場合、既存テストと生成テストの検証は別々のテスト実行になる）。
 
 ## プロジェクト設定ファイル（YAML）
 
@@ -131,11 +136,11 @@ validation:
   show_failed_tests: true         # true で失敗テスト名をログ出力
 
 llm:
-  enabled: false                  # true で bp generate-tests が使用可能になる
+  enabled: false                  # true でLLMによる再現テスト生成を行う
+  generate_on_collect: true       # true: bp collect の中で生成し既存テストと同時に検証 / false: 後から bp generate-tests で生成
   provider: claude_code           # 現状はclaude_codeのみ（claude -p をサブプロセス起動）
   max_attempts: 3                 # 1レコードあたりの生成・検証リトライ上限
   max_context_chars: 20000        # プロンプトに埋め込むIssue本文/diffの文字数上限
-  include_fixes_with_tests: false # true でテスト同梱でもFAIL→PASS未確認のfixを生成対象に含める
   screening: false                # true で生成前にLLMへ「テストで再現可能か」を尋ね、不可能なものを除外する
   classify_bugs: false            # true で bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、違えば not_bug として記録
   claude_code:
@@ -176,8 +181,9 @@ bp collect --project clap.yaml [--limit 10] [--since 2020-01-01] [--labels bug,r
   出自はレコードの `source.kind`（issue / pull_request / commit）に記録され、`bp stats` で区別して集計される。
   独立したバグ報告を持たない pull_request / commit は修正の正しさの根拠が弱い点に注意（[doc/fix-checks.md](doc/fix-checks.md)）。
 - `--limit`: 収集元ごとに、走査する候補（Issue / PR / コミット）の数の上限。
-- `--dry-run`: GitHub検索・PR特定までは実行するが、クローン/ビルド/テスト/保存は一切行わない。
+- `--dry-run`: GitHub検索・PR特定までは実行するが、クローン/ビルド/テスト/LLM呼び出し/保存は一切行わない。
   ラベル名や検索条件が正しいかを安全に確認できる。
+- 終了時に `validation status` と `test generation`（`generation.status` の内訳）、LLMの呼び出し回数・コストを表示する。
 
 ### `bp stats`
 
@@ -212,24 +218,29 @@ bp delete --tracker https://github.com/BurntSushi/ripgrep --status error --yes
 
 ### `bp generate-tests`
 
-テストが同梱されていない（fixのdiffにテストファイルの変更がない）ため `invalid` 等のまま
-バグとして確認できていないレコードに対し、LLM（既定では `claude -p`、[Claude Code
+収集済みのレコードに後から再現テストを生成する（`llm.generate_on_collect: false` で収集した場合や、
+失敗したものの再挑戦用）。既存テストの検証は `bp collect` 時の結果をそのまま残し、生成テストだけを
+別のテスト実行で検証する。
+
+バグ修正と判定された全レコード（同梱テストの有無を問わない）に対し、LLM（既定では `claude -p`、[Claude Code
 CLI](https://docs.claude.com/claude-code) の非対話モード）で再現テストを合成し、
 fixコミットでPASS・buggyコミット（ソース差分のみ逆パッチ）でFAILすることを機械的に確認した
-うえで `validation.status: llm_valid` に昇格させる。設計・実装の詳細は
+うえで `reproduction.generated_test` に保存し、`validation.status` を `llm_valid` にする
+（同梱テストで既に `valid` のレコードは `valid` のまま）。設計・実装の詳細は
 [doc/test-generation.md](doc/test-generation.md) を参照。
 
 ```
 bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--status <validationステータス>]
-                   [--bug-id <ID>]... [--kind <出自>]... [--limit N] [--max-attempts N] [--screen-only] [--rescreen] [--dry-run]
+                   [--bug-id <ID>]... [--kind <出自>]... [--limit N] [--max-attempts N] [--screen-only] [--rescreen]
+                   [--retry-failed] [--dry-run]
 ```
 
 - プロジェクトYAMLに `llm.enabled: true` が必要（既定は無効）。
-- 対象は「buggy/fixコミットが両方解決済み」「fixのdiffにテスト変更を含まない（`llm.include_fixes_with_tests: true`
-  ならこの条件は外れ、テストが同梱されていても有効でなければ対象）」「validationが
-  まだFAIL→PASSを確認できていない状態（`invalid`/`setup_failed`/`patch_failed`/`timeout`/`error`/
-  `skipped`）」「未確認の生成テストで既にconfirmed済みでない」「生成可否の事前判定で除外されていない」
-  をすべて満たすレコード。
+- 対象は「buggy/fixコミットが両方解決済み」「validationが `not_bug` / `fix_rejected` でない
+  （＝バグ修正と判定されている）」「生成テストが既にconfirmed済みでない」「生成可否の事前判定で
+  除外されていない」「前回の生成が `failed`（試行上限到達）でない」をすべて満たすレコード。
+  同梱テストの有無は問わない。`failed` のものは `--retry-failed` を付けたときだけ再挑戦する
+  （判定失敗・セットアップ失敗等の `error` は毎回再挑戦する）。
 - `llm.screening: true` のときは、生成の前にLLMへ「このバグはテストで再現可能か」を尋ねる
   （Issue本文とソース差分のみで判定し、ツールは使わせない）。プログラム起因でない
   （ドキュメント・CI・依存更新等）、環境依存でテストでは安定して再現できない、などの理由で
@@ -244,8 +255,9 @@ bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--s
   アイデアをプロンプトに取り込み、`cargo check` による自己検証を促す（詳細は
   [doc/test-generation.md](doc/test-generation.md) 6.1.2節、検討の経緯は
   [doc/rug-integration-note.md](doc/rug-integration-note.md)）。Python/Javaは対象外で挙動は変わらない。
-- 失敗（未確認のまま試行上限到達）したレコードの状態は永続化されないため、専用フラグなしに
-  次回実行で自動的に再挑戦の対象になる。
+- 生成を試みた結果は経路（collect / generate-tests）に関わらず `reproduction.generation` に記録される:
+  `status`（`confirmed` / `failed` / `error` / `not_testable`）、`attempts`、`detail`（失敗時の最後の
+  フィードバック）、`route`（`collect` / `generate-tests`）、`attempted_at`。
 - 生成テストのソースは `BugRecord.reproduction.generated_test.source_code` として
   `dataset.db` に保存される。ファイルとして確認したい場合は `bp export-tests` で書き出す。
 - `claude -p` 1回ごとのトークン使用量・コスト・ターン数は

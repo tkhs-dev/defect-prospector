@@ -79,9 +79,11 @@ class LLMConfig:
     max_attempts: int = 3
     # プロンプトに埋め込むコンテキスト（Issue本文・diff等）1ブロックあたりの文字数上限
     max_context_chars: int = 20000
-    # true: fixにテストが同梱されていても、それがFAIL→PASSを確認できていなければ
-    # （＝有効なテストが付属していなければ）生成対象にする。false: テスト非同梱のfixのみ対象
-    include_fixes_with_tests: bool = False
+    # true（既定）: llm.enabled なら bp collect の中で、クローン→既存テスト検証と同じ流れで再現テストを
+    # 生成し、既存テストと生成テストを同じテスト実行で検証する（validation.enabled も必要）。
+    # false: bp collect は既存テストの検証だけ行い、テスト生成は後から bp generate-tests で別途行う
+    # （この場合、既存テストと生成テストの検証は別々のテスト実行になる）
+    generate_on_collect: bool = True
     # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたレコードを生成対象から外す
     screening: bool = False
     # true: bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、そうでないものは not_bug として
@@ -294,7 +296,7 @@ class ProjectConfig:
             provider=llm_d.get("provider", "claude_code"),
             max_attempts=llm_d.get("max_attempts", 3),
             max_context_chars=llm_d.get("max_context_chars", 20000),
-            include_fixes_with_tests=llm_d.get("include_fixes_with_tests", False),
+            generate_on_collect=llm_d.get("generate_on_collect", True),
             screening=llm_d.get("screening", False),
             classify_bugs=llm_d.get("classify_bugs", False),
             claude_code=ClaudeCodeConfig(

@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 
 from bug_prospector.adapters.llm.base import BugVerdict, LLMAdapter, TestGenerationTask
-from bug_prospector.config import LanguageConfig, LLMConfig, ProjectConfig
-from bug_prospector.core.collector import Collector
+from bug_prospector.config import LanguageConfig, LLMConfig, ProjectConfig, ValidationConfig
+from bug_prospector.core.collector import Collector, generates_on_collect
 from bug_prospector.core.models.issue import IssueInfo, UserInfo
-from bug_prospector.core.models.record import NOT_BUG, PRInfo, ValidationResult
+from bug_prospector.core.models.record import GEN_FAILED, NOT_BUG, GenerationInfo, PRInfo, ValidationResult
 from bug_prospector.core.storage import Storage
 
 _DIFF = """diff --git a/src/lib.rs b/src/lib.rs
@@ -93,7 +93,23 @@ def _project(classify: bool = True) -> ProjectConfig:
     )
 
 
-def _build(tmp_path, llm: _FakeLLM | None, pr: PRInfo | None = None):
+class _FakeGenerator:
+    """TestGenerator.process の代わり。既存テスト込みで検証した体で record に結果を書く。"""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, bool, str]] = []
+
+    def process(self, repo_path, record, with_existing, route, screen_only=False):
+        self.calls.append((record.id, with_existing, route))
+        record.validation = ValidationResult(status="invalid")
+        record.reproduction.generation = GenerationInfo(
+            status=GEN_FAILED, attempts=3, detail="x", provider="fake",
+            attempted_at=datetime.now(timezone.utc), route=route,
+        )
+        return GEN_FAILED
+
+
+def _build(tmp_path, llm: _FakeLLM | None, pr: PRInfo | None = None, generator: _FakeGenerator | None = None):
     pr = pr or PRInfo(pr_number=3, pr_url="u", title="Fix f returning 1", merge_commit="fix")
     validator = _FakeValidator()
     collector = Collector(Storage(tmp_path), tmp_path)
@@ -101,8 +117,51 @@ def _build(tmp_path, llm: _FakeLLM | None, pr: PRInfo | None = None):
         bug_id="github-o-r-7", issue=_issue(), project=_project(), slug="o/r",
         local_repo=tmp_path, tracker=_FakeTracker(pr), vcs=_FakeVCS(),  # type: ignore[arg-type]
         validator=validator, dry_run=False, classifier=llm,  # type: ignore[arg-type]
+        generator=generator,  # type: ignore[arg-type]
     )
     return record, validator
+
+
+class TestCollectorTestGeneration:
+    def test_generation_runs_in_the_collect_flow_with_existing_tests(self, tmp_path):
+        generator = _FakeGenerator()
+        record, validator = _build(tmp_path, None, generator=generator)
+
+        assert generator.calls == [("github-o-r-7", True, "collect")]
+        assert validator.calls == 0  # 既存テストの検証は生成と同じ流れで行う
+        assert record.validation.status == "invalid"
+        assert record.reproduction.generation.status == GEN_FAILED
+        assert record.reproduction.existing_test.files == ["tests/t.rs"]
+
+    def test_non_bug_is_not_generated(self, tmp_path):
+        generator = _FakeGenerator()
+        llm = _FakeLLM(BugVerdict(is_bug=False, category="question", reason=""))
+        record, validator = _build(tmp_path, llm, generator=generator)
+
+        assert generator.calls == []
+        assert validator.calls == 0
+        assert record.validation.status == NOT_BUG
+        assert record.reproduction.generation is None
+
+
+class TestGeneratesOnCollect:
+    @pytest.mark.parametrize(
+        "llm_enabled, on_collect, validation, expected",
+        [
+            (True, True, True, True),
+            (True, False, True, False),   # 後から bp generate-tests で生成する経路
+            (False, True, True, False),
+            (True, True, False, False),   # テスト実行が無いと生成テストを確認できない
+        ],
+    )
+    def test_flags(self, llm_enabled, on_collect, validation, expected):
+        project = _project(classify=False)
+        project.llm = LLMConfig(enabled=llm_enabled, generate_on_collect=on_collect)
+        project.validation = ValidationConfig(enabled=validation)
+        assert generates_on_collect(project) is expected
+
+    def test_default_is_on_collect(self):
+        assert LLMConfig().generate_on_collect is True
 
 
 class TestCollectorBugClassification:

@@ -40,7 +40,6 @@
 - 正常系（バグではない）レコードへのテスト追加
 - 生成したテストを元プロジェクトへ PR として送り返す機能
 - ファジングや大規模な複数ファイルにまたがる再現スクリプトの生成
-- 既にテストが同梱されている（`test_diff` が空でない）レコードの再生成
 
 ## 3. 対象レコードの選定
 
@@ -48,13 +47,18 @@
 
 - `repository.buggy_commit` / `fix_commit` が両方とも空でない
   （`require_pr=false` 時の `_build_record_no_pr()` によるスケルトンレコードは対象外）
-- `patch.split_diff(fix.diff, test_patterns)` の `test_diff` が空（＝修正にテストが伴っていない）。
-  ただし `llm.include_fixes_with_tests: true` のときはこの条件を外し、テストが同梱されていても
-  次の `validation.status` 条件を満たす（＝同梱テストでFAIL→PASSを確認できていない）レコードを対象に含める
-- `validation.status` が `invalid`（または `skipped` など、FAIL→PASS が確認できていない状態）
+- `validation.status` が `not_bug` / `fix_rejected` でない（バグ修正と判定されている）。
+  修正に同梱テストがあるか（`split_diff` の `test_diff` が空か）、同梱テストで `valid` か否かは問わない。
+  同梱テストは `reproduction.existing_test`（`diff` と `files`。無ければ `null`）に別途保持し、
+  `bp collect` 時に設定する（既存レコードは `bp generate-tests` 実行時に補完する）。
+  生成テストが confirmed になっても、`valid` のレコードは `valid` のまま（それ以外は `llm_valid`）
 - まだ `reproduction.generated_test` が `confirmed=True` の状態で存在しない（冪等性。`Storage.exists()` による
   `bp collect` の二重収集スキップと同じ考え方）
 - `reproduction.testability` が `testable=False` でない（3.1節の生成可否判定で除外されていない）
+- `reproduction.generation.status` が `failed`（試行上限到達）でない（`--retry-failed` で対象に含める）
+
+この選定は `bp generate-tests`（後から生成する経路）のもの。`bp collect` 内で生成する経路（4節）では、
+fix_checks で除外されず `not_bug` でもない新規レコードはすべて生成対象になる。
 
 ### 3.1 生成可否の事前判定（`llm.screening`）
 
@@ -73,18 +77,29 @@
 - 判定結果は `reproduction.testability`（`TestabilityInfo`）として即座に保存する。
   `testable=False` のレコードは `is_candidate()` で除外され、以降の実行でも対象外のまま
   （`bp generate-tests --rescreen` で再判定できる）。
-- 判定自体が失敗した場合（タイムアウト・応答の解釈不能等）は何も保存せず、そのレコードの生成も行わない
-  （次回実行で再判定される）。
+- 判定自体が失敗した場合（タイムアウト・応答の解釈不能等）は `testability` を保存せず、そのレコードの
+  生成も行わない（`reproduction.generation.status=error` を記録し、次回実行で再判定される）。
 - `--screen-only` で判定だけを先に一括実行できる。結果の内訳は `bp stats` の
   `[LLM testability screening]` に表示される。
 
-`bp collect` の中では実行せず、別コマンド `bp generate-tests`（4節）として独立させる。LLM呼び出し＋
-fix/buggy 両状態でのビルド・テスト実行を伴うため収集時より大幅にコストが高く、明示的なオプトインが妥当。
-
 ## 4. 全体フロー
 
+実行経路は `llm.generate_on_collect` で切り替える（どちらも `llm.enabled: true` が前提）。
+
+| | collect（既定、`generate_on_collect: true`） | generate-tests（`generate_on_collect: false`） |
+|---|---|---|
+| いつ生成するか | `bp collect` の中で、クローン→diff取得→（バグ判定）の直後に | 収集後に `bp generate-tests` で |
+| 既存テストの検証 | 生成テストと**同じテスト実行**で行う（6.3.1節） | `bp collect` 時に単独で行う |
+| 生成テストの検証 | 同上 | `bp generate-tests` で別のテスト実行 |
+| 呼ぶもの | `TestGenerator.process(with_existing=True, route="collect")` | `TestGenerator.run()` → `process(with_existing=False, route="generate-tests")` |
+
+collect 経路では、生成に失敗したレコードも既存テストの検証結果（`validation.status`）を持って保存され、
+`reproduction.generation.status` に `failed` / `error` / `not_testable` が記録される。`validation.enabled: false`
+のときは生成テストを確認できないため、collect 経路でも生成しない（警告を出す）。
+
+各レコードの処理（`TestGenerator.process`）:
+
 ```
-bp generate-tests
   for each candidate BugRecord:
     1. fix コミットの worktree を用意（Validator の既存機構を再利用）
     2. 検証ループ（最大 max_attempts 回）
@@ -105,10 +120,13 @@ bp generate-tests
            ※実装注記: 当初案ではファイルとしても dataset/generated-tests/ に保存する想定だったが、
            実装では dataset.db の BugRecord JSON に source_code を含めて保存するのみで、
            別ファイルへの書き出しは行っていない。
-         - validation.status を "llm_valid" に更新して再保存
+         - validation.status を "llm_valid" に更新（既存テストで "valid" ならそのまま）
          - worktree を reset --hard + clean -fd（次のバグのために元に戻す）
        未confirmed（試行上限到達）:
-         - 変更を加えず、試行回数と失敗理由だけ記録（再実行時のスキップ判定に使用）
+         - 生成テストは保存せず、reproduction.generation に status=failed・試行回数・最後のフィードバックを記録
+           （bp generate-tests は failed のレコードを --retry-failed なしでは再挑戦しない）
+    4. いずれの場合も reproduction.generation（GenerationInfo）を設定する。collect 経路では
+       既存テストの検証結果で validation を上書きする
 ```
 
 生成したテストファイルは `test_patterns` にマッチするパス（例: `tests/test_xxx.py`）に書かせることで、
@@ -354,27 +372,64 @@ def validate_with_generated_test(
 **既存テスト全体への影響は見ない**（他のテストの flaky な挙動は無視し、生成テスト単体の FAIL/PASS だけを見る）。
 これが、今回の問題の根本原因である「スイート全体のフォールバック判定に頼らざるを得ない」状況を回避する核心。
 
+### 6.3.1 既存テストの同時検証（`existing_diff`）
+
+`validate_with_generated_test(..., existing_diff=fix.diff)` を渡すと、既存テストの検証
+（`Validator.validate()` 相当）も同じ worktree・同じテスト実行で行い、結果を
+`GenerationAttemptResult.existing_validation` に入れる。3・4 のテスト実行はテストスイート全体を
+走らせるので、既存テストの結果はすでに含まれている。そこから生成テストのケース（抽出したテスト名に
+一致するもの）を除いて `_is_valid()` で判定する（`_combined_existing_validation()`）。
+
+- 同時判定に使えるのは、生成テストが fix 状態で**ケース単位の結果の中に見つかって**PASSした試行だけ。
+  生成テストがビルドエラー等で全体を壊した試行では既存テストの結果も信用できないため使わない。
+- buggy 側でケースが取れない（逆パッチでビルドが壊れた等）ときは、`validate()` と同じく全体結果へ
+  フォールバックする。逆パッチ自体が失敗した試行は `patch_failed` とする。
+- `validation.strategy` が `reverse_patch_all` 等で逆パッチ対象がソース差分と異なる場合は同時判定しない。
+- 同時判定できる試行が1つも無かった場合だけ、最後に worktree を `fix_ref` に戻し、生成テスト抜きで
+  `validate()` と同じ検証を別途行う（セットアップは再実行しない）。
+
+これにより、生成が1回目で成功する典型的なケースでは、テスト実行が既存テスト2回＋生成テスト2回の
+計4回から2回に減り、環境セットアップも1回で済む。
+
+`existing_diff` を渡すのは collect 経路（`TestGenerator.process(with_existing=True)`）だけ。
+生成可否の判定で除外された（`not_testable`）・判定に失敗した（`error`）レコードは生成しないが、
+既存テストの検証だけは `validate()` で行う。generate-tests 経路では既存テストは検証し直さない
+（`bp collect` 時の結果を残す）。
+
 ### 6.4 `TestGenerator`（オーケストレーター）
 
-`core/test_generator.py` に、`Collector` と同じ粒度で以下を行うクラスを追加する。
-試行ループ自体は 6.3 の `Validator.validate_with_generated_test()` に内包されるため、
-`TestGenerator` は候補レコードの列挙と結果の保存に専念する薄い層になる。
+`core/test_generator.py` の `TestGenerator`。試行ループ自体は 6.3 の
+`Validator.validate_with_generated_test()` に内包されるため、`TestGenerator` は1レコード分の
+判定・生成・結果の書き込み（`process`）と、bp generate-tests 用の一括処理（`run`）に専念する薄い層になる。
 
 ```
-TestGenerator.run(records, llm: LLMAdapter, llm_config) -> GenerationSummary
-  for each candidate BugRecord:
+TestGenerator.process(repo_path, record, with_existing, route) -> generation.status
     task = build_task(record)  # 6.2節
+    screening（llm.screening かつ未判定なら）
+        失敗       → (with_existing なら validate()) ; generation=error
+        再現不可能 → (with_existing なら validate()) ; generation=not_testable
     result = validator.validate_with_generated_test(
-        repo_path, record.fix.commit, source_diff, llm, task,
-        record.id, llm_config.max_attempts,
+        ..., existing_diff=record.fix.diff if with_existing else None,
     )
+    if with_existing: record.validation = result.existing_validation
     if result.confirmed:
         record.reproduction.generated_test = result.generated_test
-        record.validation = replace(record.validation, status=LLM_VALID)
-        storage.save(record)
-    else:
-        log 失敗(試行回数, 理由)
+        record.validation.status = LLM_VALID（既存テストで VALID ならそのまま）
+    record.reproduction.generation = GenerationInfo(status, attempts, detail, provider, attempted_at, route)
+    # 保存はしない（collect 経路では Collector が、generate-tests 経路では run が保存する）
+
+TestGenerator.run(repo_path, records, screen_only, retry_failed)   # bp generate-tests
+  for each record:
+    attach_existing_test(record)              # 既存レコードへの existing_test 補完
+    if not is_candidate(record, retry_failed): continue
+    process(repo_path, record, with_existing=False, route="generate-tests")
+    storage.save(record)
 ```
+
+`Collector._finish_record` は、fix_checks で除外されず、バグ判定で `not_bug` にもならなかった
+レコードについて、`generates_on_collect(project)`（`llm.enabled` かつ `llm.generate_on_collect` かつ
+`validation.enabled`）なら `process(with_existing=True, route="collect")` を、そうでなければ従来どおり
+`validator.validate()` を呼ぶ。LLMアダプタはバグ判定（`llm.classify_bugs`）と共有する。
 
 ## 7. 設定ファイル拡張
 
@@ -383,6 +438,7 @@ TestGenerator.run(records, llm: LLMAdapter, llm_config) -> GenerationSummary
 ```yaml
 llm:
   enabled: false
+  generate_on_collect: true     # true: bp collect 内で生成（既存テストと同時に検証）/ false: 後から bp generate-tests
   provider: claude_code         # LLMAdapter の実装選択。既定は claude_code
   max_attempts: 3
   max_context_chars: 20000      # プロンプトに埋め込むコンテキストの文字数上限
@@ -421,10 +477,11 @@ bp generate-tests [options]
 | `--max-attempts N` | `llm.max_attempts` を上書き |
 | `--screen-only` | 生成可否の事前判定（3.1節）だけを行い、テスト生成はしない（`llm.screening: true` が必要） |
 | `--rescreen` | 選択したレコードの既存の判定結果を無視して、LLMに再判定させる（`llm.screening: true` が必要） |
+| `--retry-failed` | 前回の生成が試行上限に達して `generation.status=failed` になったレコードも対象にする |
 | `--dry-run` | 候補の一覧のみ表示し、LLM呼び出し（`claude` CLI 起動）は行わない |
 
-実装注記: `--retry-failed` は実装していない（10.2節「冪等性」参照。未確認の試行を永続化しないため、
-専用フラグなしに次回実行で自動的に再挑戦される）。
+生成を試みた結果は `reproduction.generation` に永続化される。`failed` は既定では再挑戦せず
+（`--retry-failed` で再挑戦）、`error`（判定失敗・セットアップ失敗等）は毎回再挑戦する。
 
 ### 出力例
 
@@ -506,9 +563,10 @@ Read/Write/Edit 等のファイル系ツールが cwd（と `--add-dir` で追�
 - **コスト**: `bp collect` から独立したオプトインコマンドとし、`--dry-run` で事前に候補件数を
   確認できるようにする。`--limit` / `--status` / `--tracker` / `--bug-id` による絞り込みで
   実験規模を制御する（`bp delete` の既存フィルタ設計と一貫させる）。
-- **冪等性**: 既に `confirmed=True` のレコードは再実行時に自動スキップする。未確認の試行は
-  永続化しないため（8節参照）、失敗したレコードは明示的な `--retry-failed` フラグなしに
-  次回実行時も自動的に再挑戦の対象になる。
+- **冪等性**: 既に `confirmed=True` のレコードは再実行時に自動スキップする。試行上限に達した
+  （`generation.status=failed`）レコードも既定ではスキップし、`--retry-failed` で再挑戦する（8節参照）。
+  `bp collect` 内で生成する経路では、同じレコードは再収集されないため生成も1回だけになる
+  （失敗したものは `bp generate-tests --retry-failed` で再挑戦できる）。
 
 ## 11. リスク・オープン課題
 

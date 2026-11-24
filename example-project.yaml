@@ -44,12 +44,18 @@ validation:
   # reverse_patch_all:    全ファイルを逆パッチ
   strategy: reverse_patch_source
 
-# bp generate-tests 用（doc/test-generation.md）。
-# fixにテストが同梱されておらずFAIL→PASSを確認できなかったレコードに対し、
-# LLMで再現テストを合成する。
+# LLMによる再現テスト生成（doc/test-generation.md）。
+# バグ修正と判定された全レコード（同梱テストの有無を問わない）に対し、LLMで再現テストを合成する。
+# 修正に同梱されていたテストは reproduction.existing_test（無ければ null）に別途保持される。
 llm:
   enabled: false
-  provider: claude_code      # 既定はClaude Code CLI（claude -p）。他実装はprovider切り替えで差し替え可能
+  # true（既定）: bp collect の中で、既存テストの検証と同じ流れで生成し、既存テストと生成テストを
+  #               同じテスト実行で検証する（validation.enabled: true が必要）。生成に失敗したものは
+  #               既存テストの検証のみ行い、reproduction.generation.status に failed 等を記録する
+  # false: bp collect は既存テストの検証だけ行い、後から bp generate-tests で生成する
+  #        （既存テストと生成テストの検証は別々のテスト実行になる）
+  generate_on_collect: true
+  provider: claude_code     # 既定はClaude Code CLI（claude -p）。他実装はprovider切り替えで差し替え可能
   max_attempts: 3
   max_context_chars: 20000
   claude_code:

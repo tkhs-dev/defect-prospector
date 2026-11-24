@@ -100,7 +100,7 @@ def collect(
       bp collect --project serde.yaml --source pull_requests --source commits
     """
     from bug_prospector.config import ProjectConfig, SearchConfig, TrackerAuth
-    from bug_prospector.core.collector import Collector
+    from bug_prospector.core.collector import Collector, generates_on_collect
     from bug_prospector.core.storage import Storage
 
     dataset_dir: Path = ctx.obj["dataset_dir"]
@@ -161,6 +161,11 @@ def collect(
     if project.llm.classify_bugs:
         click.echo("  LLM bug classification enabled  (non-bugs are recorded as validation=not_bug)"
                    + ("  [skipped in dry-run]" if dry_run else ""))
+    if generates_on_collect(project):
+        click.echo("  LLM test generation enabled  (existing and generated tests are validated together)"
+                   + ("  [skipped in dry-run]" if dry_run else ""))
+    elif project.llm.enabled and project.llm.generate_on_collect:
+        click.echo("  LLM test generation skipped: it needs validation.enabled: true")
 
     from bug_prospector.core.collector import CollectionInterrupted
 
@@ -175,11 +180,17 @@ def collect(
         )
         click.echo(f"  validation status: {breakdown}")
 
+    def _echo_generation_counts() -> None:
+        counts = collector.generation_counts()
+        if counts:
+            breakdown = ", ".join(f"{s}={n}" for s, n in sorted(counts.items(), key=lambda x: -x[1]))
+            click.echo(f"  test generation: {breakdown}")
+
     def _echo_llm_cost() -> None:
-        usage = getattr(getattr(collector, "classifier", None), "usage_records", [])
+        usage = getattr(collector.llm, "usage_records", [])
         if usage:
             cost = sum(u.get("total_cost_usd") or 0.0 for u in usage)
-            click.echo(f"  LLM bug classification: {len(usage)} call(s), ${cost:.4f}")
+            click.echo(f"  LLM usage: {len(usage)} call(s), ${cost:.4f}")
 
     try:
         new, skipped, failed, validation_counts = collector.run_project(
@@ -189,6 +200,7 @@ def collect(
         )
         click.echo(f"\nCollected: {new} new  |  {skipped} skipped  |  {failed} failed")
         _echo_validation_counts(validation_counts)
+        _echo_generation_counts()
         if len(collector.source_counts) > 1:
             for name, t in collector.source_counts.items():
                 click.echo(f"  [{name}] {t.new} new  |  {t.skipped} skipped  |  {t.failed} failed")
@@ -198,6 +210,7 @@ def collect(
             f"\n[interrupted] Collected so far: {e.new} new  |  {e.skipped} skipped  |  {e.failed} failed"
         )
         _echo_validation_counts(e.validation_counts)
+        _echo_generation_counts()
         _echo_llm_cost()
         raise SystemExit(1)
 
@@ -666,6 +679,10 @@ def export_tests(
     "--rescreen", is_flag=True,
     help="Discard previous screening verdicts of the selected records and ask the LLM again.",
 )
+@click.option(
+    "--retry-failed", is_flag=True,
+    help="Also target records whose earlier generation ran out of attempts (generation.status=failed).",
+)
 @click.option("--dry-run", is_flag=True, help="List candidates only. No LLM calls are made.")
 @click.pass_context
 def generate_tests(
@@ -679,22 +696,31 @@ def generate_tests(
     max_attempts: int | None,
     screen_only: bool,
     rescreen: bool,
+    retry_failed: bool,
     dry_run: bool,
 ) -> None:
-    """Generate reproduction tests for bugs whose fix has no accompanying test.
+    """Generate reproduction tests for already-collected bug-fix records.
 
-    Targets records whose fix diff contains no test-file changes and whose
-    validation hasn't confirmed a FAIL->PASS reproduction yet (see
-    doc/test-generation.md). With `llm.include_fixes_with_tests: true`, fixes
-    that do include tests are also targeted as long as those tests didn't
-    confirm FAIL->PASS. Uses the project's `llm:` config to synthesize a
+    By default `bp collect` generates tests itself (llm.generate_on_collect:
+    true) and validates existing and generated tests in the same test runs.
+    This command is the deferred route for `llm.generate_on_collect: false`
+    (or for retrying): the existing tests were validated by `bp collect`, and
+    the generated tests are validated here in separate runs.
+
+    Targets every bug-fix record (anything except not_bug / fix_rejected) that
+    has no confirmed generated test yet (see doc/test-generation.md),
+    regardless of whether the fix already ships tests. Tests shipped with the
+    fix are kept separately in reproduction.existing_test (null when there
+    are none). Uses the project's `llm:` config to synthesize a
     new test, then verifies it mechanically (fails on the buggy commit, passes
     on the fix commit) using the same worktree/reverse-patch machinery as
-    `bp collect`'s validation step. Confirmed records are upgraded to
-    validation.status="llm_valid" and keep the generated test source.
-    Records that fail to produce a confirmed test are left untouched and are
-    retried on the next run (there is currently no persisted "already tried
-    and failed" state).
+    `bp collect`'s validation step. Confirmed records keep the generated test
+    source; their validation.status becomes "llm_valid" unless it is already
+    "valid" (existing tests confirmed FAIL->PASS).
+    Every attempt is recorded in reproduction.generation (status confirmed /
+    failed / error / not_testable). Records that ran out of attempts (failed)
+    are not retried unless --retry-failed is given; errors (screening/setup
+    failures) are retried on the next run.
 
     With `llm.screening: true`, each candidate is first screened: the LLM is
     asked whether the bug can be reproduced by a test at all (e.g. it is not
@@ -750,20 +776,20 @@ def generate_tests(
         r for r in records
         if r.reproduction.testability and not r.reproduction.testability.testable
     ]
-    candidates = [
+    candidates = [r for r in records if is_candidate(r, retry_failed=retry_failed)]
+    gave_up = [
         r for r in records
-        if is_candidate(r, project.language.test_patterns, project.llm.include_fixes_with_tests)
+        if r.reproduction.generation and r.reproduction.generation.status == "failed"
+        and not (r.reproduction.generated_test and r.reproduction.generated_test.confirmed)
     ]
     if limit is not None:
         candidates = candidates[:limit]
 
-    criterion = (
-        "no valid accompanying test" if project.llm.include_fixes_with_tests
-        else "fix has no accompanying test"
-    )
-    click.echo(f"{len(candidates)} candidate record(s) found ({criterion}, not yet confirmed).")
+    click.echo(f"{len(candidates)} candidate record(s) found (bug fixes without a confirmed generated test).")
     if screened_out:
         click.echo(f"  ({len(screened_out)} record(s) excluded earlier by screening as not testable)")
+    if gave_up and not retry_failed:
+        click.echo(f"  ({len(gave_up)} record(s) whose earlier generation failed; use --retry-failed to retry)")
     if not candidates:
         return
 
@@ -774,7 +800,9 @@ def generate_tests(
         screening = "" if not project.llm.screening else (
             "  screening=pending" if t is None else "  screening=testable"
         )
-        click.echo(f"  {r.id}  (validation={s}){screening}")
+        g = r.reproduction.generation
+        previous = f"  last_generation={g.status}" if g else ""
+        click.echo(f"  {r.id}  (validation={s}){screening}{previous}")
     if len(candidates) > len(preview):
         click.echo(f"  ... and {len(candidates) - len(preview)} more")
 
@@ -802,7 +830,9 @@ def generate_tests(
     else:
         click.echo(f"\nGenerating reproduction tests for {len(candidates)} candidate record(s)...")
     try:
-        confirmed, failed, _skipped, excluded = generator.run(local_repo, candidates, screen_only=screen_only)
+        confirmed, failed, _skipped, excluded = generator.run(
+            local_repo, candidates, screen_only=screen_only, retry_failed=retry_failed,
+        )
     finally:
         validator.close()
         _print_llm_usage(getattr(llm, "usage_records", []), getattr(generator, "outcomes", {}), usage_log_path)
