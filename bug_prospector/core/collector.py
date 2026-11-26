@@ -58,7 +58,9 @@ from .sources import (
     closing_issue_refs,
     first_parent_commits,
     is_bot,
+    matches_exclude_keywords,
     matches_keywords,
+    resolve_fix_commit,
     resolve_pr_fix_range,
     source_change_rejection,
 )
@@ -378,6 +380,8 @@ class Collector:
             return "already collected as the fix of an issue"
         if not matches_keywords(item.title or "", cfg.title_keywords):
             return "title has no keyword"
+        if matches_exclude_keywords(item.title or "", cfg.title_exclude_keywords):
+            return "title has excluded keyword"
         user = item.user
         if cfg.exclude_bots and user and is_bot(user.login or "", getattr(user, "type", "") or ""):
             return f"bot author ({user.login})"
@@ -420,9 +424,30 @@ class Collector:
         if run.dry_run:
             return self._dry_record(bug_id, source, run.project, merge_sha, pr_info)
 
-        rng = resolve_pr_fix_range(run.local_repo, merge_sha, d["commit_subjects"])
+        # merge_commit_sha はクローンに存在しないことがある（GitHub外でマージされたPR）ので、
+        # その場合はデフォルトブランチに乗っている head へフォールバックする
+        resolved = resolve_fix_commit(
+            run.local_repo, merge_sha, d["head_sha"], f"origin/{run.default_branch}",
+        )
+        if resolved is None:
+            logger.debug(
+                f"  [{bug_id}] skip: neither merge commit {merge_sha[:12]} nor head "
+                f"{(d['head_sha'] or '')[:12]} is in the clone"
+            )
+            return None
+        fix_sha, origin = resolved
+        if origin != "merge_commit":
+            logger.info(
+                f"  [{bug_id}] merge commit {merge_sha[:12]} is not in the clone; "
+                f"using the PR head {fix_sha[:12]} as the fix commit"
+            )
+            if fix_sha in run.known_fix_commits:
+                logger.debug(f"  [{bug_id}] skip: fix commit already collected")
+                return None
+
+        rng = resolve_pr_fix_range(run.local_repo, fix_sha, d["commit_subjects"])
         pr_info.merge_method = rng.merge_method
-        diff = run.vcs.get_diff(run.local_repo, rng.buggy_sha, merge_sha)
+        diff = run.vcs.get_diff(run.local_repo, rng.buggy_sha, fix_sha)
         reason = source_change_rejection(
             diff.unified_diff, run.project.language.test_patterns, cfg.ignore_paths, cfg.max_source_lines,
         )
@@ -430,7 +455,7 @@ class Collector:
             logger.debug(f"  [{bug_id}] skip: {reason}")
             return None
         return self._finish_record(
-            bug_id=bug_id, source=source, pr_info=pr_info, fix_sha=merge_sha, buggy_sha=rng.buggy_sha,
+            bug_id=bug_id, source=source, pr_info=pr_info, fix_sha=fix_sha, buggy_sha=rng.buggy_sha,
             diff=diff, project=run.project, local_repo=run.local_repo, vcs=run.vcs, validator=run.validator,
             classifier=run.classifier, checker=run.checker, checks=cfg.fix_checks,
             generator=run.generator,
@@ -477,6 +502,8 @@ class Collector:
             return "already collected as the fix of an issue/PR", None
         if not matches_keywords(c["subject"], cfg.title_keywords):
             return "subject has no keyword", None
+        if matches_exclude_keywords(c["subject"], cfg.title_exclude_keywords):
+            return "subject has excluded keyword", None
         if cfg.exclude_bots and is_bot(c["author_name"], email=c["author_email"]):
             return f"bot author ({c['author_name']})", None
 

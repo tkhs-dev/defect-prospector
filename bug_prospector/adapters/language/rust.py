@@ -25,6 +25,17 @@ class RustAdapter(LanguageAdapter):
     def default_setup_commands(self, repo_path: Path) -> list[str]:
         return ["cargo build --quiet"]
 
+    def default_pinning_commands(self) -> list[str]:
+        # 各依存を Cargo.toml が要求する最小バージョン＝そのコミットを書いた当時に存在した
+        # バージョンに寄せる。direct-minimal-versions は直接依存だけを対象にするので、
+        # 推移的依存が古くなりすぎて壊れる minimal-versions より安定する。nightly が必要。
+        return ["cargo -Z direct-minimal-versions update"]
+
+    def stale_paths_on_reset(self) -> list[str]:
+        # ライブラリの Cargo.lock は gitignore されていることが多く、前のコミットの cargo build が
+        # 作ったものが残ると、そのコミットには無い依存バージョンで解決されてビルドが壊れうる
+        return ["Cargo.lock"]
+
     def parse_test_output(self, stdout: str, stderr: str) -> list[TestCaseResult]:
         """cargo test の出力からテストケース単体の結果を抽出する。
 

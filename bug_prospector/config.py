@@ -45,6 +45,28 @@ class LanguageConfig:
 
 
 @dataclass
+class DependencyPinningConfig:
+    """
+    依存ライブラリを「そのコミットの時代」のバージョンに寄せる設定（既定で無効）。
+
+    Cargo.lock 等をコミットしないプロジェクトでは、古いコミットでも依存が最新版に解決される。
+    古いコードが最新の依存とは噛み合わず、バグとは無関係にビルドが壊れることがある
+    （例: serde はルートの [patch.crates-io] でサードパーティ依存まで作業中の serde でビルドするため、
+    2024年のコミットに2026年の trybuild / serde_json が解決されて型が食い違う）。
+
+    有効にすると setup_commands の前に commands を実行する。commands が空なら言語アダプタの
+    既定コマンド（LanguageAdapter.default_pinning_commands）を使う。Rust の既定は
+    `cargo -Z direct-minimal-versions update`（nightly が必要）で、各依存を Cargo.toml が要求する
+    最小バージョン＝そのコミットを書いた当時のバージョンに寄せる。
+
+    ピン留めコマンドが失敗しても検証は続行する（通常の依存解決にフォールバックし、警告を出す）。
+    nightly 未導入などで全件が setup_failed になるのを避けるため。
+    """
+    enabled: bool = False
+    commands: list[str] = field(default_factory=list)
+
+
+@dataclass
 class ValidationConfig:
     """テストによるバグ検証設定。"""
     enabled: bool = False
@@ -55,14 +77,21 @@ class ValidationConfig:
     save_test_output: bool = False
     # True にすると失敗したテストケース名をログに出力する
     show_failed_tests: bool = False
+    # 依存を当時のバージョンに寄せる（既定で無効）
+    dependency_pinning: DependencyPinningConfig = field(default_factory=DependencyPinningConfig)
 
 
 @dataclass
 class ClaudeCodeConfig:
     """provider: claude_code のときのみ参照する設定。"""
     command: str = "claude"  # PATH上のclaudeコマンド名、またはフルパス
-    # claude -p に渡す --model。空ならclaude側の既定モデル（モデル間比較実験用）
+    # claude -p に渡す --model の既定値。classify_model / generate_model が未設定のときに使う
+    # フォールバック。全て空ならclaude側の既定モデル（モデル間比較実験用）
     model: str = ""
+    # バグ判定（llm.classify_bugs）に使うモデル。空なら model を使う
+    classify_model: str = ""
+    # テスト生成・生成可否判定（llm.screening）に使うモデル。空なら model を使う
+    generate_model: str = ""
     # claude -p に渡す --allowedTools のうち、Bash(test_command) を除く固定部分
     allowed_tools: str = "Read,Grep,Glob,Write,Edit"
     timeout: int = 600
@@ -163,6 +192,8 @@ class PullRequestSourceConfig:
     labels: list[str] = field(default_factory=list)      # 空ならラベルで絞らない
     # タイトルがこれらの語（大文字小文字無視、単語単位）を含むものだけ候補にする。None なら絞らない
     title_keywords: list[str] | None = None
+    # タイトルがこれらの語を含むものは除外する（title_keywords の後に適用）。None/空なら除外しない
+    title_exclude_keywords: list[str] | None = None
     exclude_bots: bool = True
     # ソース差分（テスト以外）の行数（追加+削除）がこれを超えるものは除外。None なら上限なし
     max_source_lines: int | None = 2000
@@ -176,6 +207,8 @@ class CommitSourceConfig:
     """直接コミットの収集: デフォルトブランチの first-parent 上の非マージコミットのうち、PRに属さないもの。"""
     enabled: bool = False
     title_keywords: list[str] | None = None
+    # タイトル（コミット件名）がこれらの語を含むものは除外する（title_keywords の後に適用）。None/空なら除外しない
+    title_exclude_keywords: list[str] | None = None
     exclude_bots: bool = True
     max_source_lines: int | None = 2000
     ignore_paths: list[str] = field(default_factory=lambda: list(DEFAULT_IGNORE_PATHS))
@@ -213,6 +246,7 @@ def _parse_sources(d: dict, default_checks: FixCheckConfig) -> SourcesConfig:
             enabled=prs_d.get("enabled", False),
             labels=prs_d.get("labels", []) or [],
             title_keywords=prs_d.get("title_keywords"),
+            title_exclude_keywords=prs_d.get("title_exclude_keywords"),
             exclude_bots=prs_d.get("exclude_bots", True),
             max_source_lines=prs_d.get("max_source_lines", prs_default.max_source_lines),
             ignore_paths=prs_d.get("ignore_paths", prs_default.ignore_paths),
@@ -222,6 +256,7 @@ def _parse_sources(d: dict, default_checks: FixCheckConfig) -> SourcesConfig:
         commits=CommitSourceConfig(
             enabled=commits_d.get("enabled", False),
             title_keywords=commits_d.get("title_keywords"),
+            title_exclude_keywords=commits_d.get("title_exclude_keywords"),
             exclude_bots=commits_d.get("exclude_bots", True),
             max_source_lines=commits_d.get("max_source_lines", commits_default.max_source_lines),
             ignore_paths=commits_d.get("ignore_paths", commits_default.ignore_paths),
@@ -284,11 +319,16 @@ class ProjectConfig:
             test_command=lang_d.get("test_command", "pytest --tb=short -q"),
             test_timeout=lang_d.get("test_timeout", 120),
         )
+        pin_d = val_d.get("dependency_pinning", {}) or {}
         validation = ValidationConfig(
             enabled=val_d.get("enabled", False),
             strategy=val_d.get("strategy", "reverse_patch_source"),
             save_test_output=val_d.get("save_test_output", False),
             show_failed_tests=val_d.get("show_failed_tests", False),
+            dependency_pinning=DependencyPinningConfig(
+                enabled=pin_d.get("enabled", False),
+                commands=pin_d.get("commands", []),
+            ),
         )
         claude_code_d = llm_d.get("claude_code", {})
         llm = LLMConfig(
@@ -302,6 +342,8 @@ class ProjectConfig:
             claude_code=ClaudeCodeConfig(
                 command=claude_code_d.get("command", "claude"),
                 model=claude_code_d.get("model", ""),
+                classify_model=claude_code_d.get("classify_model", ""),
+                generate_model=claude_code_d.get("generate_model", ""),
                 allowed_tools=claude_code_d.get("allowed_tools", "Read,Grep,Glob,Write,Edit"),
                 timeout=claude_code_d.get("timeout", 600),
                 rust_bottom_up=claude_code_d.get("rust_bottom_up", True),

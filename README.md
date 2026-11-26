@@ -125,8 +125,8 @@ language:
   test_patterns:                  # テストファイル判定パターン（リバースパッチのソース/テスト分割用）
     - "tests/**"
   setup_commands:                 # テスト実行前に一度だけ実行する環境構築コマンド
-    - "cargo build --quiet"
-  test_command: "cargo test"      # テスト実行コマンド
+    - "RUSTFLAGS=--cap-lints=warn cargo build --quiet"
+  test_command: "RUSTFLAGS=--cap-lints=warn cargo test"  # テスト実行コマンド
   test_timeout: 120               # テスト実行タイムアウト（秒）
 
 validation:
@@ -134,6 +134,9 @@ validation:
   strategy: reverse_patch_source  # reverse_patch_source | reverse_patch_all
   save_test_output: true          # true で dataset/test-logs/{project_id}/ にログ保存
   show_failed_tests: true         # true で失敗テスト名をログ出力
+  dependency_pinning:             # 依存を「そのコミットの時代」のバージョンに寄せる
+    enabled: false                # 既定で無効
+    commands: []                  # 空なら言語アダプタの既定（Rust: cargo -Z direct-minimal-versions update）
 
 llm:
   enabled: false                  # true でLLMによる再現テスト生成を行う
@@ -145,7 +148,9 @@ llm:
   classify_bugs: false            # true で bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、違えば not_bug として記録
   claude_code:
     command: "claude"             # PATH上のclaudeコマンド名、またはフルパス
-    model: ""                     # claude -p に渡す --model（opus/sonnet/haiku等）。空ならclaudeの既定
+    model: ""                     # classify_model/generate_modelが空のときのフォールバック。空ならclaudeの既定
+    classify_model: ""            # バグ判定（llm.classify_bugs）に使うモデル。空ならmodelを使う
+    generate_model: ""            # テスト生成・生成可否判定（llm.screening）に使うモデル。空ならmodelを使う
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 600
     rust_bottom_up: true          # Rust向けのボトムアップ構築ガイダンスをプロンプトに付けるか
@@ -298,6 +303,7 @@ bp export-tests --tracker https://github.com/clap-rs/clap
 | `valid` | buggy状態でFAILし、fix状態でPASSしたテストが1件以上ある＝バグを検出する回帰テストが機能している |
 | `llm_valid` | 元のfixにはテストが無かったが、`bp generate-tests` がLLMで合成した再現テストでFAIL→PASSを確認できた（`valid`とは出自が異なるため区別している。[doc/test-generation.md](doc/test-generation.md)参照） |
 | `invalid` | 逆パッチしても差分に反応するテストが無かった（両方PASS/両方FAIL）＝そのテストではこのバグを再現できない |
+| `baseline_broken` | fix状態（無改変の upstream コミット）でテストが1件も実行できなかった。逆パッチ前から環境が壊れているので「再現できない」の証拠にならず、`invalid` と区別して記録する（下の「古いコミットの検証」参照） |
 | `patch_failed` | 逆パッチの適用に失敗した |
 | `setup_failed` | 環境構築コマンド（`setup_commands`）が失敗した |
 | `error` | 検証処理自体で例外が発生した |
@@ -305,11 +311,40 @@ bp export-tests --tracker https://github.com/clap-rs/clap
 | `fix_rejected` | `fix_checks` で `exclude` にした確認（リバート・修正の修正・未リリース・CI失敗）に落ちた（テスト検証せず。[doc/fix-checks.md](doc/fix-checks.md)） |
 | `not_bug` | `llm.classify_bugs: true` で、収集時のLLM判定によりバグ修正ではないとされた（テスト検証せず。[doc/bug-classification.md](doc/bug-classification.md)） |
 
+## 古いコミットの検証
+
+数年前のコミットをそのままチェックアウトしても、現在のツールチェインではビルドが通らないことが多い。
+原因が**バグとは無関係**なので、放置すると「このテストではバグを再現できない（`invalid`）」と
+誤って記録されてしまう。実装はこれに3段階で対処している。
+
+**1. lintのエラー化** — 古いコードは `#![deny(warnings)]` 等でlintをエラーに昇格させている。
+当時存在しなかったlintが今のrustcで検出されるとビルドが落ちるので、Rustプロジェクトでは
+`RUSTFLAGS=--cap-lints=warn` を付けて全lintをwarn以下に抑える（本物の型エラー等は抑制されない）。
+
+**2. 依存の時代ずれ** — `Cargo.lock` をコミットしないプロジェクトでは、古いコミットでも依存が
+最新版に解決される。古いコードが最新の依存と噛み合わず壊れることがある
+（serde はルートの `[patch.crates-io]` により `trybuild` / `serde_json` といったサードパーティ依存まで
+作業中の serde でビルドされるため特に起きやすい）。
+`validation.dependency_pinning.enabled: true` にすると、`setup_commands` の前に
+依存を当時のバージョンへ寄せるコマンドを実行する（Rustの既定は
+`cargo -Z direct-minimal-versions update` で **nightly が必要**）。
+**既定は無効**。ピン留めコマンドが失敗した場合は警告を出して通常の依存解決で続行するので、
+nightly 未導入で全件が `setup_failed` になることはない。
+
+**3. ベースライン検査** — それでも環境が成立しないことはある。fix状態（無改変の upstream コミット）で
+テストが**1件も実行できなかった**場合は、逆パッチまで進まず `baseline_broken` として記録する。
+`invalid`（テストは走ったが差分に反応しなかった）と区別されるので、
+「再現できないバグ」と「計測できなかったバグ」を取り違えずに集計できる。
+テスト生成を併用している場合も、生成前にこの検査を行って無駄なLLM呼び出しを避ける。
+
+失敗の原因は `<dataset-dir>/logs/<command>-<timestamp>.log` にセットアップ・テスト実行の
+**全出力**が残るので、そこで確認できる（コンソールには要約のみ）。
+
 ## 対応言語アダプタと制約
 
 | 言語 | テスト出力パーサ | 既知の制約 |
 |---|---|---|
-| Rust | `cargo test` の verbose/quiet両対応（`adapters/language/rust.py`） | ワークスペース構成では、生成テストの置き場所（ルートの `tests/` か各クレートの `tests/` か）によって `cargo test` の対象が変わる |
+| Rust | `cargo test` の verbose/quiet両対応（`adapters/language/rust.py`） | ワークスペース構成では、生成テストの置き場所（ルートの `tests/` か各クレートの `tests/` か）によって `cargo test` の対象が変わる。また、古いコミットは `#![deny(warnings)]` 等でlintをエラー化しているため、当時存在しなかったlintが今のrustcで検出されるとバグと無関係にビルドが落ちる（→ `setup_commands` / `test_command` に `RUSTFLAGS=--cap-lints=warn` を付ける） |
 | Java | Maven Surefire / Gradle test（`adapters/language/java.py`） | マルチモジュールプロジェクトは `language.test_command` を対象モジュールに明示的に絞り込む必要がある（`mvn test -pl <module> -am` 等）。Surefire / Gradle の標準出力からは失敗したテスト名しか取れないため、ケース単位の判定は全体の終了コードへのフォールバックに頼る場面が多い |
 | Python | pytest（verbose/quiet両対応、`adapters/language/python.py`） | ラベル表記（`bug` / `Bug` 等）やテスト依存関係のインストール方法（extras名 or requirements ファイル）がプロジェクトごとに違うため、`setup_commands` を個別に確認する必要がある |
 
@@ -321,8 +356,15 @@ bp export-tests --tracker https://github.com/clap-rs/clap
 dataset.db                            # BugRecord本体（SQLite）
 repos/<repo-slug>/                    # リポジトリのローカルクローン
 worktrees/<repo-slug>/                # 検証用の永続ワークツリー（validation.enabled時）
+                                      # バグごとに reset --hard + clean -fd で使い回す。gitignore
+                                      # された依存ロックファイル（Rust の Cargo.lock 等）は前のコミットの
+                                      # 依存解決が持ち越されないよう、コミット切り替え時に削除する
+                                      # （LanguageAdapter.stale_paths_on_reset）。ビルドキャッシュ
+                                      # （target/ 等）はコミットをまたいで再利用する
 patches/<project_id>/<bug_id>.patch   # 適用した逆パッチ（save_test_output等と同様に検証時のみ）
 test-logs/<project_id>/<bug_id>-{fix,buggy}.log   # テスト出力（save_test_output: true時）
+logs/<command>-<timestamp>.log        # 実行ログ。セットアップ・テスト実行の全出力を含む
+                                      # （--log-file で変更、--no-log-file で無効化）
 llm-usage/<project_id>.jsonl          # bp generate-tests の claude -p 呼び出しごとのトークン使用量・コスト
 generated-tests/<bug_id>/             # bp export-tests の出力（テストファイル + meta.json）
 ```

@@ -27,10 +27,14 @@ language:
   test_patterns:
     - "tests/**"
   # テスト実行前の環境セットアップ（worktree 内で一度だけ実行）
+  # RUSTFLAGS=--cap-lints=warn: 古いコミットは #![deny(warnings)] 等でlintをエラー化しているため、
+  # 当時のnightlyには無かったlint（unexpected_cfgs, mismatched_lifetime_syntaxes等）が今のrustcで
+  # 新たに引っかかりビルド自体が失敗する。cap-lintsで全lintをwarn以下に落とし、バグ修正と無関係な
+  # 理由でfix側がFAILしてvalidationが全滅するのを防ぐ（型エラー等の本物のエラーはcap-lints対象外）
   setup_commands:
-    - "cargo build --quiet"
+    - "RUSTFLAGS=--cap-lints=warn cargo build --quiet"
   # テスト実行コマンド（ワークスペース全体: 各crate + 統合テスト）
-  test_command: "cargo test"
+  test_command: "RUSTFLAGS=--cap-lints=warn cargo test"
   # タイムアウト（秒）。CLI統合テストの本数が多いため clap/serde より長めに設定。
   test_timeout: 300
 
@@ -45,6 +49,15 @@ validation:
   save_test_output: true
   # true にすると失敗したテストケース名をログに出力する
   show_failed_tests: true
+  # 依存を「そのコミットの時代」のバージョンに寄せる（既定で無効）。
+  # Cargo.lock をコミットしないプロジェクトでは古いコミットでも依存が最新版に解決され、
+  # バグと無関係にビルドが壊れることがある（serde はルートの [patch.crates-io] により
+  # trybuild/serde_json といったサードパーティ依存まで作業中の serde でビルドされるため顕著）。
+  # 既定コマンドは `cargo -Z direct-minimal-versions update` で nightly が必要。
+  # commands で任意のコマンドに差し替えられる。失敗しても警告を出して検証は続行する。
+  dependency_pinning:
+    enabled: false
+    commands: []
 
 llm:
   # bp generate-tests 用（doc/test-generation.md 参照）
@@ -57,6 +70,8 @@ llm:
   screening: true
   claude_code:
     command: "claude"
+    classify_model: "haiku"
+    generate_model: "sonnet"
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 900
 
@@ -77,6 +92,7 @@ sources:
   pull_requests:
     enabled: false
     title_keywords: null      # 例: [fix, bug, panic]。null なら絞らない（LLMバグ判定に任せる）
+    title_exclude_keywords: [typo, docs, chore]  # 含まれていれば除外（title_keywords の後に適用）
     max_source_lines: 2000
     fix_checks:
       revert: exclude
@@ -84,6 +100,7 @@ sources:
   commits:
     enabled: false
     title_keywords: null
+    title_exclude_keywords: [typo, docs, chore]
     max_source_lines: 2000
     exclude_pr_commits: true
     fix_checks:

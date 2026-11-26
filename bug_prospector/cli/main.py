@@ -20,15 +20,44 @@ load_dotenv()
     help="Dataset storage directory",
 )
 @click.option("--verbose", "-v", is_flag=True)
+@click.option(
+    "--log-file",
+    default=None,
+    type=click.Path(),
+    help="Write a detailed (DEBUG) run log here [default: <dataset-dir>/logs/<command>-<timestamp>.log]",
+)
+@click.option("--no-log-file", is_flag=True, help="Do not write a run log file")
 @click.pass_context
-def cli(ctx: click.Context, dataset_dir: str, verbose: bool) -> None:
+def cli(ctx: click.Context, dataset_dir: str, verbose: bool, log_file: str | None, no_log_file: bool) -> None:
     ctx.ensure_object(dict)
     ctx.obj["dataset_dir"] = Path(dataset_dir).resolve()
     ctx.obj["verbose"] = verbose
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(message)s",
-    )
+
+    # コンソールは今まで通り（-v で DEBUG）。ログファイルには常に DEBUG を出し、
+    # セットアップ・テスト実行の全出力を残して失敗の原因を後から追えるようにする。
+    root = logging.getLogger()
+    root.setLevel(logging.DEBUG)
+    console = logging.StreamHandler()
+    console.setLevel(logging.DEBUG if verbose else logging.INFO)
+    console.setFormatter(logging.Formatter("%(message)s"))
+    root.addHandler(console)
+
+    ctx.obj["log_path"] = None
+    if not no_log_file:
+        path = Path(log_file) if log_file else (
+            ctx.obj["dataset_dir"] / "logs"
+            / f"{(ctx.invoked_subcommand or 'bp')}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(path, encoding="utf-8")
+        handler.setLevel(logging.DEBUG)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+        root.addHandler(handler)
+        ctx.obj["log_path"] = path
+
+    # root を DEBUG にしたので、黙らせないとHTTP・gitの内部ログでログファイルが埋まる
+    for noisy in ("urllib3", "requests", "git", "github", "httpx", "httpcore", "asyncio"):
+        logging.getLogger(noisy).setLevel(logging.INFO)
 
 
 @cli.command()
@@ -192,6 +221,10 @@ def collect(
             cost = sum(u.get("total_cost_usd") or 0.0 for u in usage)
             click.echo(f"  LLM usage: {len(usage)} call(s), ${cost:.4f}")
 
+    def _echo_log_path() -> None:
+        if ctx.obj.get("log_path"):
+            click.echo(f"  detailed log: {ctx.obj['log_path']}")
+
     try:
         new, skipped, failed, validation_counts = collector.run_project(
             project=project,
@@ -205,6 +238,7 @@ def collect(
             for name, t in collector.source_counts.items():
                 click.echo(f"  [{name}] {t.new} new  |  {t.skipped} skipped  |  {t.failed} failed")
         _echo_llm_cost()
+        _echo_log_path()
     except CollectionInterrupted as e:
         click.echo(
             f"\n[interrupted] Collected so far: {e.new} new  |  {e.skipped} skipped  |  {e.failed} failed"
@@ -212,6 +246,7 @@ def collect(
         _echo_validation_counts(e.validation_counts)
         _echo_generation_counts()
         _echo_llm_cost()
+        _echo_log_path()
         raise SystemExit(1)
 
 
@@ -225,7 +260,9 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
     import statistics
 
     from bug_prospector.core.storage import Storage
-    from bug_prospector.core.models.record import PATCH_FAILED, SETUP_FAILED, TIMEOUT, ERROR, SKIPPED
+    from bug_prospector.core.models.record import (
+        BASELINE_BROKEN, PATCH_FAILED, SETUP_FAILED, TIMEOUT, ERROR, SKIPPED,
+    )
 
     dataset_dir: Path = ctx.obj["dataset_dir"]
     storage = Storage(dataset_dir)
@@ -326,7 +363,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
 
     # テスト実行自体の失敗内訳
     exec_fail_counts: dict[str, int] = {}
-    for s in (PATCH_FAILED, SETUP_FAILED, TIMEOUT, ERROR):
+    for s in (PATCH_FAILED, SETUP_FAILED, BASELINE_BROKEN, TIMEOUT, ERROR):
         n = val_counts.get(s, 0)
         if n:
             exec_fail_counts[s] = n

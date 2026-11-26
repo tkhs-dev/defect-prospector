@@ -60,5 +60,7 @@ llm:
   max_context_chars: 20000
   claude_code:
     command: "claude"
+    classify_model: "haiku"
+    generate_model: "sonnet"
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 600

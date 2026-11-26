@@ -79,6 +79,7 @@ sources:
     enabled: false
     labels: []                # PRのラベルで絞る場合
     title_keywords: null      # 例: [fix, bug, panic]。null なら絞らない
+    title_exclude_keywords: null  # 例: [typo, docs, chore]。title_keywords の後に適用し、該当すれば除外
     exclude_bots: true
     max_source_lines: 2000    # ソース差分（テスト以外）の追加+削除行数の上限。null なら上限なし
     ignore_paths: [...]       # これだけを変更する修正は除外（既定: *.md, docs/**, .github/**, *.toml 等）
@@ -86,6 +87,7 @@ sources:
   commits:
     enabled: false
     title_keywords: null
+    title_exclude_keywords: null
     exclude_bots: true
     max_source_lines: 2000
     ignore_paths: [...]

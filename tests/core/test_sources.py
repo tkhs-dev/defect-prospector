@@ -20,6 +20,7 @@ from bug_prospector.core.sources import (
     closing_issue_refs,
     first_parent_commits,
     matches_keywords,
+    resolve_fix_commit,
     resolve_pr_fix_range,
     source_change_rejection,
 )
@@ -79,6 +80,32 @@ class TestResolvePrFixRange:
 
         rng = resolve_pr_fix_range(repo, squashed, ["wip", "fix review comments"])
         assert (rng.buggy_sha, rng.merge_method) == (parent, SQUASH)
+
+
+class TestResolveFixCommit:
+    """GitHubの merge_commit_sha がクローンに無いときの head フォールバック。"""
+
+    def test_uses_merge_commit_when_present(self, repo):
+        head = _git(repo, "rev-parse", "HEAD")
+        assert resolve_fix_commit(repo, head, "", "main") == (head, "merge_commit")
+
+    def test_falls_back_to_head_when_merge_commit_is_missing(self, repo):
+        # GitHubがマージ判定用に作っただけで push されていない一時マージオブジェクト
+        ghost = "0" * 40
+        merged = _commit(repo, "src/lib.rs", "b\n", "Fixed via a local merge")
+
+        assert resolve_fix_commit(repo, ghost, merged, "main") == (merged, "head_commit")
+
+    def test_none_when_head_is_not_merged_into_the_branch(self, repo):
+        # head はクローンにあるが、デフォルトブランチに取り込まれていない（＝実際には未マージ）
+        _git(repo, "checkout", "-q", "-b", "feature")
+        unmerged = _commit(repo, "src/lib.rs", "b\n", "Not merged")
+        _git(repo, "checkout", "-q", "main")
+
+        assert resolve_fix_commit(repo, "0" * 40, unmerged, "main") is None
+
+    def test_none_when_neither_commit_is_in_the_clone(self, repo):
+        assert resolve_fix_commit(repo, "0" * 40, "1" * 40, "main") is None
 
 
 class TestFilters:

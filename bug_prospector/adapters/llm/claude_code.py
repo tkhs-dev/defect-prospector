@@ -262,7 +262,7 @@ class ClaudeCodeAdapter(LLMAdapter):
             # Read/Write/Edit 等も明示しないとファイルを書けなくなる（2.1.317で確認）
             "--tools", f"{self._config.allowed_tools},Bash",
             "--allowedTools", allowed_tools,
-        ] + self._model_args()
+        ] + self._model_args("generate")
 
         data = self._run(cmd, worktree, task, kind="generate")
 
@@ -326,7 +326,7 @@ class ClaudeCodeAdapter(LLMAdapter):
             "--restricted",
             "--tools", "",
             "--json-schema", json.dumps(schema),
-        ] + self._model_args()
+        ] + self._model_args(kind)
         with tempfile.TemporaryDirectory(prefix=f"bp-{kind}-") as cwd:
             data = self._run(cmd, Path(cwd), task, kind=kind)
 
@@ -337,9 +337,12 @@ class ClaudeCodeAdapter(LLMAdapter):
             raise RuntimeError(f"claude -p returned no usable {kind} verdict: {str(data.get('result', ''))[:2000]}")
         return verdict, _extract_model(data)
 
-    def _model_args(self) -> list[str]:
-        """llm.claude_code.model が設定されていれば --model を付ける（未設定ならclaudeの既定）。"""
-        model = (self._config.model or "").strip()
+    def _model_args(self, kind: str) -> list[str]:
+        """用途別（kind: "classify" / "screen" / "generate"）のモデルを --model で指定する。
+        対応する classify_model / generate_model が空なら model にフォールバックし、
+        それも空ならclaudeの既定モデルを使う。"""
+        specific = self._config.classify_model if kind == "classify" else self._config.generate_model
+        model = (specific or self._config.model or "").strip()
         return ["--model", model] if model else []
 
     def _run(self, cmd: list[str], cwd: Path, task: TestGenerationTask, kind: str) -> dict:

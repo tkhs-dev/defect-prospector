@@ -2,16 +2,19 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import git
 import pytest
 
 from bug_prospector.adapters.llm.base import LLMAdapter, TestGenerationTask
-from bug_prospector.config import LanguageConfig, ValidationConfig
+from bug_prospector.config import DependencyPinningConfig, LanguageConfig, ValidationConfig
 from bug_prospector.core.models.record import TestCaseResult, TestRunResult
 from bug_prospector.core.patch import split_diff
 from bug_prospector.core.validator import (
     Validator,
+    _baseline_broken,
     _combined_existing_validation,
     _extract_test_names,
     _generated_test_outcome,
@@ -234,7 +237,8 @@ class TestValidateWithExistingTests:
         assert result.existing_validation.status == "valid"
         names = [tc.name for tc in result.existing_validation.fix_result.test_cases]
         assert not any("test_repro" in n for n in names)
-        assert len(runs) == 2  # fix / buggy の2回だけ（既存テスト用の追加実行なし）
+        # baseline / fix / buggy の3回だけ（既存テスト用の追加実行なし）
+        assert len(runs) == 3
 
     def test_falls_back_to_separate_validation_when_generation_never_passes(self, tmp_path, py_repo):
         llm = _WritingLLM("def test_repro():\n    assert False\n")
@@ -244,3 +248,248 @@ class TestValidateWithExistingTests:
         assert result.confirmed is False
         assert llm.calls == 2
         assert result.existing_validation.status == "valid"
+
+
+# ---------------------------------------------------------------------------
+# コミット切り替え時の成果物クリーンアップ
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def rust_repo(tmp_path):
+    """Cargo.lock を gitignore した、2コミットを持つリポジトリ。"""
+    repo = tmp_path / "rust-repo"
+    repo.mkdir(parents=True)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.name", "t")
+    _git(repo, "config", "user.email", "t@example.com")
+    (repo / ".gitignore").write_text("/Cargo.lock\n")
+    (repo / "Cargo.toml").write_text("[package]\nname = \"x\"\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "first")
+    (repo / "Cargo.toml").write_text("[package]\nname = \"x\"\nversion = \"0.2.0\"\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "second")
+    return repo
+
+
+def _sha(repo: Path, rev: str) -> str:
+    """worktree ごとに解決が変わる HEAD ではなく、実際の呼び出しと同じ具体的なSHAを使う。"""
+    return subprocess.run(
+        ["git", "rev-parse", rev], cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+
+
+def _rust_validator(worktree: Path) -> Validator:
+    return Validator(
+        LanguageConfig(type="rust", test_patterns=["tests/**"], test_command="true"),
+        ValidationConfig(enabled=True, strategy="reverse_patch_source"),
+        worktree_path=worktree,
+    )
+
+
+class TestStalePathCleanup:
+    def test_removes_ignored_lockfile_when_switching_commits(self, tmp_path, rust_repo):
+        first, second = _sha(rust_repo, "HEAD~1"), _sha(rust_repo, "HEAD")
+        v = _rust_validator(tmp_path / "wt")
+        repo = git.Repo(rust_repo)
+        try:
+            worktree, _ = v._acquire_worktree(repo, first)
+            # 前のコミットのセットアップが Cargo.lock を残した状態を作る
+            (worktree / "Cargo.lock").write_text("# stale\n")
+
+            v._acquire_worktree(repo, second)
+
+            assert not (worktree / "Cargo.lock").exists()
+        finally:
+            v.close()
+
+    def test_keeps_lockfile_on_same_commit_reset(self, tmp_path, rust_repo):
+        # 生成テストの試行ループ中の reset では消さない（依存解決をやり直させない）
+        head = _sha(rust_repo, "HEAD")
+        v = _rust_validator(tmp_path / "wt")
+        repo = git.Repo(rust_repo)
+        try:
+            worktree, _ = v._acquire_worktree(repo, head)
+            (worktree / "Cargo.lock").write_text("# fresh\n")
+
+            v._reset_worktree(worktree, head)
+
+            assert (worktree / "Cargo.lock").read_text() == "# fresh\n"
+        finally:
+            v.close()
+
+    def test_keeps_tracked_lockfile(self, tmp_path, rust_repo):
+        # Cargo.lock をコミットしているリポジトリ（バイナリcrate等）では reset が正しい内容に
+        # 戻すので消してはいけない
+        _git(rust_repo, "rm", "-q", "--cached", ".gitignore")
+        (rust_repo / ".gitignore").unlink()
+        (rust_repo / "Cargo.lock").write_text("# tracked\n")
+        _git(rust_repo, "add", "-A")
+        _git(rust_repo, "commit", "-qm", "track lockfile")
+        before, tracked = _sha(rust_repo, "HEAD~1"), _sha(rust_repo, "HEAD")
+
+        v = _rust_validator(tmp_path / "wt")
+        repo = git.Repo(rust_repo)
+        try:
+            worktree, _ = v._acquire_worktree(repo, before)
+            v._acquire_worktree(repo, tracked)
+
+            assert (worktree / "Cargo.lock").read_text() == "# tracked\n"
+        finally:
+            v.close()
+
+    def test_no_cleanup_for_languages_without_stale_paths(self, tmp_path, rust_repo):
+        first, second = _sha(rust_repo, "HEAD~1"), _sha(rust_repo, "HEAD")
+        v = Validator(
+            LanguageConfig(type="python", test_patterns=TEST_PATTERNS, test_command="true"),
+            ValidationConfig(enabled=True, strategy="reverse_patch_source"),
+            worktree_path=tmp_path / "wt",
+        )
+        repo = git.Repo(rust_repo)
+        try:
+            worktree, _ = v._acquire_worktree(repo, first)
+            (worktree / "Cargo.lock").write_text("# stale\n")
+
+            v._acquire_worktree(repo, second)
+
+            assert (worktree / "Cargo.lock").exists()
+        finally:
+            v.close()
+
+
+# ---------------------------------------------------------------------------
+# ベースライン検査（fix状態でテストが1件も走らない）
+# ---------------------------------------------------------------------------
+
+class TestBaselineBroken:
+    def test_detects_when_nothing_ran(self):
+        # ビルドが壊れて1件も実行されなかった
+        assert _baseline_broken(TestRunResult(passed=False, exit_code=101, test_cases=[])) is True
+
+    def test_not_broken_when_tests_ran_and_failed(self):
+        # テストは走ったが落ちた（修正と無関係な既存失敗）→ ベースライン崩壊ではない
+        r = TestRunResult(
+            passed=False, exit_code=1,
+            test_cases=[TestCaseResult(name="t::a", passed=True), TestCaseResult(name="t::b", passed=False)],
+        )
+        assert _baseline_broken(r) is False
+
+    def test_not_broken_when_suite_passes(self):
+        assert _baseline_broken(TestRunResult(passed=True, exit_code=0, test_cases=[])) is False
+
+
+@pytest.fixture
+def unbuildable_repo(tmp_path):
+    """fix コミットの時点でテストスイートが収集エラーになるリポジトリ。"""
+    repo = tmp_path / "broken"
+    (repo / "src").mkdir(parents=True)
+    (repo / "tests").mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.name", "t")
+    _git(repo, "config", "user.email", "t@example.com")
+    (repo / "src" / "foo.py").write_text("def foo():\n    return 1\n")
+    (repo / "tests" / "test_bar.py").write_text("def test_bar():\n    assert True\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "buggy")
+    (repo / "src" / "foo.py").write_text("def foo():\n    return 2\n")
+    # 収集時に必ず落ちるテストファイル（環境が壊れている状況の再現）
+    (repo / "tests" / "test_broken.py").write_text("import module_that_does_not_exist\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "fix")
+    diff = subprocess.run(
+        ["git", "diff", "HEAD~1", "HEAD"], cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout
+    return repo, diff
+
+
+class TestBaselineBrokenValidation:
+    def test_existing_tests_recorded_as_baseline_broken(self, tmp_path, unbuildable_repo):
+        repo, diff = unbuildable_repo
+        v = _validator(tmp_path)
+        try:
+            result = v.validate(repo_path=repo, fix_ref="HEAD", unified_diff=diff, bug_id="bug-1")
+        finally:
+            v.close()
+        # 「テストが差分に反応しない(invalid)」ではなく、計測不能として区別される
+        assert result.status == "baseline_broken"
+        assert result.buggy_result is None  # 逆パッチまで進まない
+
+    def test_generation_skipped_without_calling_the_llm(self, tmp_path, unbuildable_repo):
+        repo, diff = unbuildable_repo
+        source_diff, _ = split_diff(diff, TEST_PATTERNS)
+        llm = _WritingLLM("def test_repro():\n    assert True\n")
+        v = _validator(tmp_path)
+        try:
+            result = v.validate_with_generated_test(
+                repo_path=repo, fix_ref="HEAD", source_diff=source_diff, llm=llm, task=_task(),
+                bug_id="bug-1", max_attempts=3, existing_diff=diff,
+            )
+        finally:
+            v.close()
+        assert result.confirmed is False
+        assert result.attempts == 0
+        assert llm.calls == 0  # 無駄なLLM呼び出しをしない
+        assert result.existing_validation.status == "baseline_broken"
+
+
+# ---------------------------------------------------------------------------
+# 依存の時代ピン留め（validation.dependency_pinning）
+# ---------------------------------------------------------------------------
+
+def _pinning_validator(tmp_path, pinning: DependencyPinningConfig, lang_type="rust") -> Validator:
+    return Validator(
+        LanguageConfig(type=lang_type, test_patterns=["tests/**"], test_command="true",
+                       setup_commands=["true"]),
+        ValidationConfig(enabled=True, dependency_pinning=pinning),
+        worktree_path=tmp_path / "wt",
+    )
+
+
+class TestDependencyPinning:
+    def test_disabled_by_default(self, tmp_path):
+        marker = tmp_path / "ran"
+        v = _pinning_validator(tmp_path, DependencyPinningConfig(
+            commands=[f"touch {marker}"],  # enabled=False なので実行されない
+        ))
+        tmp_path.joinpath("cwd").mkdir()
+        assert v._run_setup(tmp_path / "cwd") == (True, "")
+        assert not marker.exists()
+
+    def test_runs_configured_command_before_setup(self, tmp_path):
+        order = tmp_path / "order"
+        v = Validator(
+            LanguageConfig(type="rust", test_patterns=["tests/**"], test_command="true",
+                           setup_commands=[f"echo setup >> {order}"]),
+            ValidationConfig(enabled=True, dependency_pinning=DependencyPinningConfig(
+                enabled=True, commands=[f"echo pin >> {order}"],
+            )),
+            worktree_path=tmp_path / "wt",
+        )
+        tmp_path.joinpath("cwd").mkdir()
+        assert v._run_setup(tmp_path / "cwd") == (True, "")
+        assert order.read_text().split() == ["pin", "setup"]
+
+    def test_uses_language_default_when_no_command_given(self, tmp_path, monkeypatch):
+        ran = []
+        monkeypatch.setattr(
+            "bug_prospector.core.validator.subprocess.run",
+            lambda cmd, **kw: ran.append(cmd) or SimpleNamespace(returncode=0, stdout="", stderr=""),
+        )
+        v = _pinning_validator(tmp_path, DependencyPinningConfig(enabled=True))
+        v._run_setup(tmp_path)
+        assert ran[0] == "cargo -Z direct-minimal-versions update"
+
+    def test_failure_does_not_fail_setup(self, tmp_path):
+        # nightly 未導入等でピン留めが失敗しても、通常の依存解決で検証を続ける
+        v = _pinning_validator(tmp_path, DependencyPinningConfig(
+            enabled=True, commands=["exit 3"],
+        ))
+        tmp_path.joinpath("cwd").mkdir()
+        assert v._run_setup(tmp_path / "cwd") == (True, "")
+
+    def test_warns_when_language_has_no_default(self, tmp_path, caplog):
+        v = _pinning_validator(tmp_path, DependencyPinningConfig(enabled=True), lang_type="python")
+        tmp_path.joinpath("cwd").mkdir()
+        with caplog.at_level("WARNING"):
+            assert v._run_setup(tmp_path / "cwd") == (True, "")
+        assert "no command is available" in caplog.text

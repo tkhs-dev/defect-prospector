@@ -29,6 +29,7 @@ from ..adapters.language import get_language_adapter
 from ..adapters.llm.base import LLMAdapter, TestGenerationTask
 from ..config import LanguageConfig, ValidationConfig
 from .models.record import (
+    BASELINE_BROKEN,
     PATCH_FAILED,
     SETUP_FAILED,
     SKIPPED,
@@ -61,6 +62,20 @@ class GenerationAttemptResult:
     last_feedback: str = ""
     # existing_diff を渡したときの既存テストの検証結果（validate() と同じ意味）
     existing_validation: ValidationResult | None = None
+
+
+def _baseline_broken(fix_result: TestRunResult) -> bool:
+    """
+    fix 状態（無改変の upstream コミット）でテストが1件も実行できなかったか。
+
+    テストが落ちた（ケースは取れている）のではなく、ビルドやテスト収集の段階で死んでいて
+    ケースが1件も取れない状態を指す。この状態では逆パッチ後の結果と比較しても意味がなく、
+    「このテストではバグを再現できない（invalid）」の証拠にはならない。
+
+    依存の解決が時代とずれてサードパーティ crate がコンパイルできない、当時の
+    プロジェクト構成が今のツールチェインで成立しない、といった場合に起きる。
+    """
+    return not fix_result.passed and not fix_result.test_cases
 
 
 def _is_valid(fix_result: TestRunResult, buggy_result: TestRunResult) -> bool:
@@ -97,6 +112,7 @@ class Validator:
         self._test_log_dir = test_log_dir     # テスト出力保存先; None=保存しない
         self._active_worktree: Path | None = None
         self._worktree_repo: git.Repo | None = None
+        self._lang_adapter = get_language_adapter(lang_config.type)
 
     def close(self) -> None:
         """永続的な worktree を削除する。run_project の終了時に呼ぶ。"""
@@ -147,7 +163,7 @@ class Validator:
         self, worktree: Path, fix_ref: str, unified_diff: str, bug_id: str | None,
     ) -> ValidationResult:
         """セットアップ済みで fix_ref の状態の worktree で、既存テストの FAIL→PASS を確認する。"""
-        lang_adapter = get_language_adapter(self._lang.type)
+        lang_adapter = self._lang_adapter
 
         # --- fix 状態でテスト ---
         log_stem = bug_id or fix_ref[:16]
@@ -162,6 +178,15 @@ class Validator:
         if self._val.show_failed_tests and fix_result.failed_tests:
             for name in fix_result.failed_tests:
                 logger.info(f"    [fix  FAIL] {name}")
+
+        # 逆パッチ前から壊れているなら、比較しても「テストが反応しない」証拠にならない
+        if _baseline_broken(fix_result):
+            logger.warning(
+                f"  baseline broken: no test ran at the fix commit (exit={fix_result.exit_code}); "
+                "skipping reverse patch"
+            )
+            _log_run_output("fix (baseline)", fix_result)
+            return ValidationResult(status=BASELINE_BROKEN, fix_result=fix_result)
 
         # --- リバースパッチ適用 ---
         patch_save_path = self._patch_save_path(bug_id, fix_ref)
@@ -226,7 +251,7 @@ class Validator:
         """
         repo = git.Repo(repo_path)
         worktree, created_temp = self._acquire_worktree(repo, fix_ref)
-        lang_adapter = get_language_adapter(self._lang.type)
+        lang_adapter = self._lang_adapter
         want_existing = existing_diff is not None
         # 同時判定できるのは、既存テストの検証と逆パッチ対象が同じ（＝ソース差分）ときだけ
         can_combine = want_existing and self._patch_target(existing_diff).strip() == source_diff.strip()
@@ -239,6 +264,26 @@ class Validator:
                 return GenerationAttemptResult(
                     confirmed=False, attempts=0, last_feedback=err,
                     existing_validation=ValidationResult(status=SETUP_FAILED) if want_existing else None,
+                )
+
+            # 生成前に素の fix 状態で一度流し、環境が成立しているか確かめる。壊れていれば
+            # 生成テストが通ることはないので、LLM呼び出しを使い切る前に打ち切る
+            baseline = self._run_tests(worktree)
+            if lang_adapter:
+                baseline.test_cases = lang_adapter.parse_test_output(baseline.stdout, baseline.stderr)
+            if _baseline_broken(baseline):
+                logger.warning(
+                    f"  [{bug_id}] baseline broken: no test ran at the fix commit "
+                    f"(exit={baseline.exit_code}); skipping test generation"
+                )
+                _log_run_output(f"{bug_id} fix (baseline)", baseline)
+                return GenerationAttemptResult(
+                    confirmed=False, attempts=0,
+                    last_feedback=_tail(baseline.stderr or baseline.stdout),
+                    existing_validation=(
+                        ValidationResult(status=BASELINE_BROKEN, fix_result=baseline)
+                        if want_existing else None
+                    ),
                 )
 
             result = self._generation_loop(
@@ -382,7 +427,8 @@ class Validator:
                 self._active_worktree = worktree
                 self._worktree_repo = repo
             logger.debug(f"Switching worktree to {fix_ref[:8]}")
-            self._reset_worktree(worktree, fix_ref)
+            # コミットが変わるので、前のコミットのセットアップが残した成果物も消す
+            self._reset_worktree(worktree, fix_ref, clean_stale=True)
             return worktree, False
 
         worktree = Path(repo.working_dir).parent / f"{Path(repo.working_dir).name}-validate-{uuid.uuid4().hex[:8]}"
@@ -390,8 +436,14 @@ class Validator:
         repo.git.worktree("add", str(worktree), fix_ref)
         return worktree, True
 
-    def _reset_worktree(self, worktree: Path, fix_ref: str) -> None:
-        """worktree を fix_ref の状態に戻し、未追跡ファイルを削除する。"""
+    def _reset_worktree(self, worktree: Path, fix_ref: str, clean_stale: bool = False) -> None:
+        """
+        worktree を fix_ref の状態に戻し、未追跡ファイルを削除する。
+
+        clean_stale: 別コミットへの切り替え時に True。gitignore されていて git clean では
+        残ってしまう成果物（Rust の Cargo.lock 等）も消し、前のコミットの依存解決が
+        持ち越されないようにする（LanguageAdapter.stale_paths_on_reset）。
+        """
         subprocess.run(
             ["git", "reset", "--hard", fix_ref],
             cwd=worktree, capture_output=True, text=True,
@@ -402,6 +454,13 @@ class Validator:
             cwd=worktree, capture_output=True, text=True,
             encoding="utf-8", errors="replace",
         )
+        if clean_stale and self._lang_adapter is not None:
+            for rel in self._lang_adapter.stale_paths_on_reset():
+                path = worktree / rel
+                # そのコミットで追跡されているファイルは reset が正しい内容に戻しているので消さない
+                if path.is_file() and not _is_tracked(worktree, rel):
+                    path.unlink()
+                    logger.debug(f"  removed stale {rel}")
 
     def _release_worktree(self, repo: git.Repo, worktree: Path, fix_ref: str, created_temp: bool) -> None:
         if created_temp:
@@ -415,19 +474,59 @@ class Validator:
             self._reset_worktree(self._active_worktree, fix_ref)
 
     def _run_setup(self, cwd: Path) -> tuple[bool, str]:
+        self._run_pinning(cwd)
         for cmd in self._lang.setup_commands:
-            print(f"  Running setup command: {cmd} at {cwd}")
+            logger.info(f"  Running setup command: {cmd} at {cwd}")
             try:
                 r = subprocess.run(
                     cmd, shell=True, cwd=cwd, encoding="utf-8", errors="replace",
                     capture_output=True, text=True, timeout=300,
                 )
-                print(r.stdout)
-                if r.returncode != 0:
-                    return False, r.stderr
             except subprocess.TimeoutExpired:
+                logger.warning(f"  setup command timed out: {cmd}")
                 return False, "setup command timed out"
+            _log_command_output(f"setup: {cmd}", r.returncode, r.stdout, r.stderr)
+            if r.returncode != 0:
+                # 末尾を返す。cargo/pytest ともにエラーは出力の末尾に出て、先頭は警告で埋まるため
+                return False, _tail(r.stderr or r.stdout)
         return True, ""
+
+    def _run_pinning(self, cwd: Path) -> None:
+        """
+        依存を当時のバージョンに寄せる（validation.dependency_pinning）。
+
+        失敗しても検証は続行する（通常の依存解決にフォールバック）。nightly 未導入などで
+        全件が setup_failed になるのを避けるため。詳細はログファイルに残す。
+        """
+        pin = self._val.dependency_pinning
+        if not pin.enabled:
+            return
+        commands = pin.commands or (
+            self._lang_adapter.default_pinning_commands() if self._lang_adapter else []
+        )
+        if not commands:
+            logger.warning(
+                f"  dependency pinning is enabled but no command is available for "
+                f"language '{self._lang.type}'; set validation.dependency_pinning.commands"
+            )
+            return
+        for cmd in commands:
+            logger.info(f"  Running dependency pinning command: {cmd} at {cwd}")
+            try:
+                r = subprocess.run(
+                    cmd, shell=True, cwd=cwd, encoding="utf-8", errors="replace",
+                    capture_output=True, text=True, timeout=300,
+                )
+            except subprocess.TimeoutExpired:
+                logger.warning(f"  dependency pinning timed out: {cmd} (continuing unpinned)")
+                return
+            _log_command_output(f"pinning: {cmd}", r.returncode, r.stdout, r.stderr)
+            if r.returncode != 0:
+                logger.warning(
+                    f"  dependency pinning failed, continuing with the default resolution: "
+                    f"{_tail(r.stderr or r.stdout, 300)}"
+                )
+                return
 
     def _run_tests(self, cwd: Path, log_path: Path | None = None) -> TestRunResult:
         start = time.monotonic()
@@ -448,6 +547,11 @@ class Validator:
                     encoding="utf-8",
                 )
                 logger.debug(f"  test output saved: {log_path}")
+            # save_test_output の有無に関わらず、全出力をログファイルにも残す
+            _log_command_output(
+                f"test run: {self._lang.test_command} at {cwd} ({duration:.1f}s)",
+                r.returncode, r.stdout, r.stderr,
+            )
             return TestRunResult(
                 passed=r.returncode == 0,
                 exit_code=r.returncode,
@@ -462,6 +566,37 @@ class Validator:
                 stderr="[test run timed out]",
                 duration_seconds=self._lang.test_timeout,
             )
+
+
+def _tail(text: str, limit: int = 2000) -> str:
+    """出力の末尾を返す。cargo/pytest ともに本当のエラーは末尾にあり、先頭は警告で埋まるため。"""
+    text = text or ""
+    return text if len(text) <= limit else "... [truncated]\n" + text[-limit:]
+
+
+def _log_command_output(label: str, returncode: int, stdout: str, stderr: str) -> None:
+    """
+    外部コマンドの全出力を DEBUG で残す。コンソールには出ず、ログファイル（--log-file）にのみ
+    記録されるので、失敗の原因を後から完全な形で追える。
+    """
+    logger.debug(
+        f"--- {label} (exit={returncode}) ---\n"
+        f"=== stdout ===\n{stdout}\n=== stderr ===\n{stderr}\n--- end {label} ---"
+    )
+
+
+def _log_run_output(label: str, result: TestRunResult) -> None:
+    _log_command_output(f"test run: {label}", result.exit_code, result.stdout, result.stderr)
+
+
+def _is_tracked(worktree: Path, rel_path: str) -> bool:
+    """rel_path がその worktree の HEAD で git 管理下にあるか。"""
+    r = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", rel_path],
+        cwd=worktree, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    return r.returncode == 0
 
 
 # ---------------------------------------------------------------------------

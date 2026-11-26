@@ -252,6 +252,9 @@ BUG_CATEGORIES = (
 # status 定数
 VALID = "valid"           # FAIL→PASS を確認（バグ認定）
 INVALID = "invalid"       # 両方PASSまたは両方FAIL（テストが差分に反応しない）
+# fix 状態（無改変の upstream コミット）でテストが1件も実行できなかった。逆パッチ前から環境が
+# 壊れているので「テストがバグを再現しない」ことの証拠にはならない。invalid と区別して記録する
+BASELINE_BROKEN = "baseline_broken"
 PATCH_FAILED = "patch_failed"
 SETUP_FAILED = "setup_failed"
 TIMEOUT = "timeout"

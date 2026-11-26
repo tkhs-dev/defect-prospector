@@ -51,10 +51,61 @@ def resolve_pr_fix_range(repo_path: Path, merge_sha: str, pr_commit_subjects: li
     return FixRange(parents[0] if parents else merge_sha, merge_sha, SQUASH)
 
 
+def commit_exists(repo_path: Path, sha: str) -> bool:
+    """sha がローカルクローンに存在するコミットか。"""
+    if not sha:
+        return False
+    r = subprocess.run(
+        ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
+        cwd=repo_path, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    return r.returncode == 0
+
+
+def resolve_fix_commit(
+    repo_path: Path, merge_sha: str, head_sha: str, branch_ref: str,
+) -> tuple[str, str] | None:
+    """
+    PRの修正コミットとしてローカルで使える SHA を決める。Returns: (sha, 由来) / 使えなければ None。
+
+    GitHub は PR を merged と報告していても、merge_commit_sha がクローンに存在しないことがある。
+    PRがGitHubのUIではなく手元の `git merge` で取り込まれた場合、GitHubが持っているのは
+    mergeability 判定用に計算した一時マージオブジェクトで、リポジトリには push されていないため
+    （serde #11 など2014-2015年のPRで多発）。
+
+    この場合、PRの head がデフォルトブランチに乗っていればそれを修正コミットとして使える。
+    """
+    if commit_exists(repo_path, merge_sha):
+        return merge_sha, "merge_commit"
+    if commit_exists(repo_path, head_sha) and _is_ancestor(repo_path, head_sha, branch_ref):
+        return head_sha, "head_commit"
+    return None
+
+
+def _is_ancestor(repo_path: Path, sha: str, ref: str) -> bool:
+    """sha が ref の履歴に含まれるか（＝実際に取り込まれているか）。"""
+    r = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", sha, ref],
+        cwd=repo_path, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    return r.returncode == 0
+
+
 def matches_keywords(title: str, keywords: list[str] | None) -> bool:
     """keywords が None なら常に True。単語の前方一致（"fix" は "fixes"/"fixed" にもマッチ）、大文字小文字無視。"""
     if keywords is None:
         return True
+    return _any_keyword(title, keywords)
+
+
+def matches_exclude_keywords(title: str, exclude_keywords: list[str] | None) -> bool:
+    """exclude_keywords が None/空なら常に False。マッチ規則は matches_keywords と同じ。"""
+    if not exclude_keywords:
+        return False
+    return _any_keyword(title, exclude_keywords)
+
+
+def _any_keyword(title: str, keywords: list[str]) -> bool:
     return any(re.search(rf"\b{re.escape(k)}", title, re.IGNORECASE) for k in keywords)
 
 
