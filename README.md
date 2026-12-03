@@ -455,26 +455,28 @@ generated-tests/<bug_id>/             # bp export-tests の出力（テストフ
 
 ## 設定済みプロジェクト
 
-リポジトリ直下に、次の13プロジェクト（すべてRust）のYAML設定を用意している。いずれも
-`llm.enabled: true`・`llm.classify_bugs: true` で、2022年以降（`search.since: "2022-01-01"`）を対象にする。
+リポジトリ直下に、次の13プロジェクト（すべてRust）のYAML設定を用意している。いずれも収集元は
+**マージ済みPR（PR起点）のみ**で、2022年以降（`search.since: "2022-01-01"`）にマージされたものを対象にし、
+LLM でバグ修正かを判定する（`llm.classify_bugs: true`。PR に付いたラベルも判定の入力になる）。
+Issue 起点と PR 起点を併用すると同じ修正を重複して集め得るため、PR 起点に統一している。
 
-| 分野 | プロジェクト | YAML | 収集元 | バグの選び方 |
-|---|---|---|---|---|
-| CLI引数パーサ | clap-rs/clap | `clap.yaml` | Issue | ラベル `C-bug` ＋ LLM判定 |
-| シリアライズ | serde-rs/serde | `serde.yaml` | PR | LLM判定 |
-| 検索ツール | BurntSushi/ripgrep | `ripgrep.yaml` | PR | LLM判定 |
-| 非同期ランタイム | tokio-rs/tokio | `tokio.yaml` | PR | LLM判定 |
-| HTTPライブラリ | hyperium/hyper | `hyper.yaml` | Issue | ラベル `C-bug` ＋ LLM判定 |
-| ロギング・計装 | tokio-rs/tracing | `tracing.yaml` | Issue | ラベル `kind/bug` ＋ LLM判定 |
-| テキストエディタ | helix-editor/helix | `helix.yaml` | PR | LLM判定 |
-| シェル | nushell/nushell | `nushell.yaml` | PR | LLM判定 |
-| シェルプロンプト | starship/starship | `starship.yaml` | Issue | ラベル `🐛 bug` ＋ LLM判定 |
-| 端末エミュレータ | alacritty/alacritty | `alacritty.yaml` | Issue | ラベル `B - bug` / `B - crash` / `B - regression` のいずれか ＋ LLM判定 |
-| CLIツール | sharkdp/bat | `bat.yaml` | Issue | ラベル `bug` ＋ LLM判定 |
-| 画像処理 | image-rs/image | `image.yaml` | Issue | ラベル `kind: bug` / `kind: panic` のいずれか ＋ LLM判定 |
-| 設定ファイルパーサ | toml-rs/toml | `toml.yaml` | Issue | ラベル `C-bug` ＋ LLM判定 |
+| 分野 | プロジェクト | YAML |
+|---|---|---|
+| CLI引数パーサ | clap-rs/clap | `clap.yaml` |
+| シリアライズ | serde-rs/serde | `serde.yaml` |
+| 検索ツール | BurntSushi/ripgrep | `ripgrep.yaml` |
+| 非同期ランタイム | tokio-rs/tokio | `tokio.yaml` |
+| HTTPライブラリ | hyperium/hyper | `hyper.yaml` |
+| ロギング・計装 | tokio-rs/tracing | `tracing.yaml` |
+| テキストエディタ | helix-editor/helix | `helix.yaml` |
+| シェル | nushell/nushell | `nushell.yaml` |
+| シェルプロンプト | starship/starship | `starship.yaml` |
+| 端末エミュレータ | alacritty/alacritty | `alacritty.yaml` |
+| CLIツール | sharkdp/bat | `bat.yaml` |
+| 画像処理 | image-rs/image | `image.yaml` |
+| 設定ファイルパーサ | toml-rs/toml | `toml.yaml` |
 
-- `search.labels` に複数書くと、いずれかのラベルが付いた Issue（OR）を探す。
+- Issue 起点を使う場合、`search.labels` に複数書くと、いずれかのラベルが付いた Issue（OR）を探す。
 - helix・nushell は `rust-toolchain.toml` で Rust の版を固定しているため、初回の検証時に rustup がその版を
   ダウンロードする（ネットワークが必要）。
 - typst は対象から外した（回帰テストの大半が独自ハーネスの `.typ` テストで、成功したテスト名を `--verbose` 時しか

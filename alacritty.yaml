@@ -14,10 +14,10 @@ tracker:
     token: ${GITHUB_TOKEN}
 
 search:
-  # いずれかのラベルが付いた Issue（OR）
-  labels: ["B - bug", "B - crash", "B - regression"]
+  # Issue 起点（sources.issues）は無効なので使われない。PR のラベルはバグ判定（classify_bugs）に渡される
+  labels: []
   state: closed
-  limit: null                   # 上限なし（期間で絞る）
+  limit: null
   # 2022年以降に作成された Issue（PR起点ではマージされた PR）が対象。古いコミットは今のツールチェインで
   # ビルドできないことが多いため
   since: "2022-01-01"
@@ -73,8 +73,7 @@ llm:
   # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
   #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
   screening: true
-  # Issue のラベルに加えてLLMでバグ修正かを判定する。ラベルの付け間違いや、Issue と無関係なPRの紐付け
-  # （unrelated_fix）を除く（doc/collection-quality-fix.md 4.1節）
+  # PR起点はバグ報告が無いので、機能追加等を除くためにバグか判定する（doc/collection-quality-fix.md 4.1節）
   classify_bugs: true
   claude_code:
     command: "claude"
@@ -95,10 +94,10 @@ fix_checks:
 # 収集元（doc/pr-collection.md）。bp collect --source <name> で一時的に上書きできる
 sources:
   issues:
-    enabled: true
+    enabled: false
   # Issueに紐付かないマージ済みPR
   pull_requests:
-    enabled: false
+    enabled: true
     title_keywords: null      # 例: [fix, bug, panic]。null なら絞らない（LLMバグ判定に任せる）
     title_exclude_keywords: [typo, docs, chore]  # 含まれていれば除外（title_keywords の後に適用）
     max_source_lines: 2000
