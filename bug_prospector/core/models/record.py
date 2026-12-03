@@ -166,6 +166,8 @@ class GeneratedTestInfo:
     # そのうちバグ状態で失敗したケース名
     reproducing_cases: list[str] = field(default_factory=list)
     buggy_outcome: str = BUGGY_FAILED   # BUGGY_*
+    # 生成テストのケースのうち、繰り返し実行で結果が揺れたため再現に数えなかったもの
+    flaky_cases: list[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, d: dict) -> GeneratedTestInfo:
@@ -183,6 +185,7 @@ class GeneratedTestInfo:
             case_names=d.get("case_names", []),
             reproducing_cases=d.get("reproducing_cases", []),
             buggy_outcome=d.get("buggy_outcome", BUGGY_FAILED),
+            flaky_cases=d.get("flaky_cases", []),
         )
 
 
@@ -350,6 +353,10 @@ class ValidationResult:
     detail: str = ""
     # バグ状態の結果。"failed"（テストが失敗した）/ "not_built"（ビルド失敗を再現とみなした）/ ""（valid 以外）
     buggy_outcome: str = ""
+    # fix:PASS / バグ状態:FAIL の候補を確かめるために、各状態でテストを実行した回数（validation.repeat）
+    repeats: int = 1
+    # 繰り返し実行で結果が揺れたため、判定から外したテスト（TestCaseResult.key）
+    flaky_tests: list[str] = field(default_factory=list)
 
     @property
     def is_confirmed_bug(self) -> bool:
@@ -364,6 +371,8 @@ class ValidationResult:
             buggy_result=TestRunResult.from_dict(d["buggy_result"]) if d.get("buggy_result") else None,
             detail=d.get("detail", ""),
             buggy_outcome=d.get("buggy_outcome", ""),
+            repeats=d.get("repeats", 1),
+            flaky_tests=d.get("flaky_tests", []),
         )
 
 

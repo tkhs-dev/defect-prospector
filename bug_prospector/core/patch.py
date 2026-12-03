@@ -91,11 +91,17 @@ def diff_files(unified_diff: str) -> list[str]:
     return files
 
 
+def apply_patch(repo_path: Path, diff: str, unidiff_zero: bool = False) -> tuple[bool, str]:
+    """diff を順方向に適用する（逆パッチしたバグ状態から fix 状態へ戻す等）。Returns: (success, error_message)。"""
+    return apply_reverse_patch(repo_path, diff, unidiff_zero=unidiff_zero, reverse=False)
+
+
 def apply_reverse_patch(
     repo_path: Path,
     diff: str,
     save_path: Path | None = None,
     unidiff_zero: bool = False,
+    reverse: bool = True,
 ) -> tuple[bool, str]:
     """
     diff の逆パッチをワーキングツリーに適用する。
@@ -122,10 +128,11 @@ def apply_reverse_patch(
     try:
         content = diff if diff.endswith("\n") else diff + "\n"
         patch_path.write_text(content, encoding="utf-8", newline="\n")
-        cmd = ["git", "apply", "--reverse"] + (["--unidiff-zero"] if unidiff_zero else []) + [str(patch_path)]
+        cmd = ["git", "apply"] + (["--reverse"] if reverse else []) + (["--unidiff-zero"] if unidiff_zero else []) \
+            + [str(patch_path)]
         result = subprocess.run(cmd, cwd=repo_path, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.stdout or result.stderr:
-            logger.debug(f"git apply --reverse: {result.stdout}{result.stderr}")
+            logger.debug(f"git apply{' --reverse' if reverse else ''}: {result.stdout}{result.stderr}")
         return result.returncode == 0, result.stderr
     finally:
         if cleanup:

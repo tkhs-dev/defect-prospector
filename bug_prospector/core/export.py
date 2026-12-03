@@ -81,6 +81,8 @@ def evaluate(
     g = record.reproduction.generated_test
     if status == LLM_VALID and g is not None and g.buggy_outcome == "not_built":
         flags.append("generated_test_reproduced_by_build_failure")
+    if v is not None and v.flaky_tests:
+        flags.append("flaky_tests_excluded")
     if v is not None and "changed package not covered by test command" in (v.detail or ""):
         flags.append("changed_package_not_tested")
     if kind != KIND_ISSUE:
@@ -129,7 +131,9 @@ def summarize(record: BugRecord, flags: list[str]) -> dict:
             "status": v.status if v else None,
             "buggy_outcome": v.buggy_outcome if v else "",
             "detail": v.detail if v else "",
-            "fixed_tests": fixed_tests,
+            "fixed_tests": [k for k in fixed_tests if not v or k not in v.flaky_tests],
+            "flaky_tests": v.flaky_tests if v else [],
+            "repeats": v.repeats if v else 1,
         },
         "existing_test": {"files": record.reproduction.existing_test.files} if record.reproduction.existing_test else None,
         "generated_test": {

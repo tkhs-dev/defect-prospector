@@ -47,7 +47,7 @@ from .models.record import (
     TestRunResult,
     ValidationResult,
 )
-from .patch import SplitDiff, apply_reverse_patch, diff_files, is_test_file, split_commit_diff, split_diff
+from .patch import SplitDiff, apply_patch, apply_reverse_patch, diff_files, is_test_file, split_commit_diff, split_diff
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +62,7 @@ REASON_PATCH_FAILED = "patch_failed"        # ソース差分の逆パッチに�
 REASON_BUGGY_TIMEOUT = "buggy_timeout"      # バグ状態のテスト実行がタイムアウトした
 REASON_NOT_BUILT = "not_built"              # バグ状態で生成テストのケースが実行されなかった（ビルド失敗等）
 REASON_NOT_REPRODUCED = "not_reproduced"    # バグ状態でも生成テストのケースがすべて成功した
+REASON_FLAKY = "flaky"                      # 繰り返し実行で、生成テストの結果が毎回同じにならなかった
 
 _REASON_MESSAGES = {
     REASON_NO_TEST_FILE: "no new or modified file matching test_patterns",
@@ -71,6 +72,7 @@ _REASON_MESSAGES = {
     REASON_BUGGY_TIMEOUT: "test run timed out at buggy state",
     REASON_NOT_BUILT: "generated test was not built/run at buggy state",
     REASON_NOT_REPRODUCED: "generated test did not fail at buggy state",
+    REASON_FLAKY: "generated test gave inconsistent results across repeated runs",
 }
 
 
@@ -87,6 +89,7 @@ class AttemptJudgement:
     files: list[GeneratedTestFile] = field(default_factory=list)
     case_names: list[str] = field(default_factory=list)
     reproducing_cases: list[str] = field(default_factory=list)
+    flaky_cases: list[str] = field(default_factory=list)   # 繰り返し実行で結果が揺れた生成ケース
     buggy_outcome: str = ""                # BUGGY_*（バグ状態まで進んだときのみ）
     # 同じテスト実行から作った既存テストだけの検証結果（作れなければ None）
     existing: ValidationResult | None = None
@@ -298,13 +301,73 @@ class Validator:
 
         if buggy_result.build_failed:
             return self._buggy_build_failed(fix_result, buggy_result)
-        valid = _is_valid(fix_result, buggy_result)
-        return ValidationResult(
-            status=_VALID if valid else _INVALID,
+        candidates = _flipped(fix_result, buggy_result)
+        if not candidates:
+            valid = _is_valid(fix_result, buggy_result)
+            return ValidationResult(
+                status=_VALID if valid else _INVALID,
+                fix_result=fix_result,
+                buggy_result=buggy_result,
+                buggy_outcome="failed" if valid else "",
+            )
+        stable, flaky, runs = self._confirm_by_repeating(worktree, patch, candidates)
+        return _with_repeats(ValidationResult(
+            status=_VALID if stable else _INVALID,
             fix_result=fix_result,
             buggy_result=buggy_result,
-            buggy_outcome="failed" if valid else "",
-        )
+            buggy_outcome="failed" if stable else "",
+        ), flaky, runs)
+
+    def _confirm_by_repeating(
+        self, worktree: Path, patch: SplitDiff, candidates: list[str],
+    ) -> tuple[list[str], list[str], int]:
+        """
+        フレーキーなテストを除く。candidates（fix で PASS・バグ状態で FAIL だったケースの識別子）について、
+        バグ状態・fix 状態をそれぞれ合計 validation.repeat 回まで実行し、毎回同じ結果だったものだけを残す。
+
+        呼び出し時の worktree はバグ状態（ソース差分を逆パッチ済み）。バグ状態の残りの回数を実行したあと、
+        ソース差分を当て直して fix 状態に戻し、fix 状態の残りの回数を実行する（生成テスト等の未追跡ファイルを
+        残すため reset はしない）。呼び出し後の worktree は fix 状態。
+        候補がすべて揺れた時点で打ち切る。テストを実行しない場合（repeat <= 1）は候補をそのまま返す。
+
+        Returns: (安定していた候補, 揺れた候補, 各状態での実行回数)
+        """
+        n = max(1, self._val.repeat)
+        if n == 1 or not candidates:
+            return list(candidates), [], 1
+        unstable: set[str] = set()
+
+        def check(want_passed: bool) -> None:
+            r = self._run_parsed(worktree)
+            keys = set(_case_names(r))
+            for k in candidates:
+                if k not in unstable and (k not in keys or _case_passed(r, k) != want_passed):
+                    unstable.add(k)
+
+        for _ in range(n - 1):
+            if len(unstable) == len(candidates):
+                break
+            check(want_passed=False)
+        if len(unstable) < len(candidates):
+            ok, err = apply_patch(worktree, patch.source_patch, unidiff_zero=patch.unidiff_zero)
+            if not ok:
+                logger.warning(f"  could not return to the fix state for repeated runs: {err[:300]}")
+                return [], list(candidates), n
+            for _ in range(n - 1):
+                if len(unstable) == len(candidates):
+                    break
+                check(want_passed=True)
+        stable = [k for k in candidates if k not in unstable]
+        flaky = [k for k in candidates if k in unstable]
+        if flaky:
+            logger.info(f"  flaky test(s) excluded after {n} runs: {', '.join(flaky[:5])}")
+        return stable, flaky, n
+
+    def _run_parsed(self, worktree: Path) -> TestRunResult:
+        result = self._run_tests(worktree)
+        if self._lang_adapter:
+            result.test_cases = self._lang_adapter.parse_test_output(result.stdout, result.stderr)
+        return result
 
     def _buggy_build_failed(self, fix_result: TestRunResult, buggy_result: TestRunResult) -> ValidationResult:
         """
@@ -674,10 +737,42 @@ class Validator:
         if combine and present:
             existing = _combined_existing_validation(fix_result, buggy_result, set(generated))
 
+        # フレーキーなテストを除く: 生成テストの再現ケースと、同じ実行での既存テストの FAIL→PASS を
+        # まとめて繰り返し実行で確かめる（呼び出し後の worktree は fix 状態）
+        existing_flips = (
+            _flipped(existing.fix_result, existing.buggy_result)
+            if existing is not None and existing.fix_result and existing.buggy_result else []
+        )
+        candidates = list(dict.fromkeys(reproducing + existing_flips))
+        flaky_gen: list[str] = []
+        if candidates:
+            stable, flaky, runs = self._confirm_by_repeating(worktree, patch, candidates)
+            flaky_gen = [k for k in reproducing if k in flaky]
+            if existing is not None and existing_flips:
+                kept = [k for k in existing_flips if k in stable]
+                existing = _with_repeats(replace(
+                    existing,
+                    status=_VALID if kept else _INVALID,
+                    buggy_outcome="failed" if kept else "",
+                ), [k for k in existing_flips if k in flaky], runs)
+            if reproducing and not [k for k in reproducing if k in stable]:
+                return AttemptJudgement(
+                    confirmed=False, reason=REASON_FLAKY, files=files, case_names=generated,
+                    flaky_cases=flaky_gen, existing=existing,
+                    feedback=(
+                        f"The generated test did not give the same result in every one of {runs} runs "
+                        "(it must pass every time against the FIX commit and fail every time with the fix "
+                        f"reverted). Inconsistent test case(s): {', '.join(flaky_gen)}. Remove sources of "
+                        "nondeterminism such as timing, thread scheduling, randomness, hash iteration order, "
+                        "the current time or shared global state."
+                    ),
+                )
+            reproducing = [k for k in reproducing if k in stable]
+
         if reproducing:
             return AttemptJudgement(
                 confirmed=True, files=files, case_names=generated, reproducing_cases=reproducing,
-                buggy_outcome=BUGGY_FAILED, existing=existing,
+                flaky_cases=flaky_gen, buggy_outcome=BUGGY_FAILED, existing=existing,
             )
         if buggy_result.timed_out:
             return AttemptJudgement(
@@ -1017,6 +1112,24 @@ def _case_names(result: TestRunResult) -> list[str]:
     return list(dict.fromkeys(tc.key for tc in result.test_cases))
 
 
+def _flipped(fix_result: TestRunResult, buggy_result: TestRunResult) -> list[str]:
+    """fix で PASS・バグ状態で FAIL だったケースの識別子（どちらかにケース単位の結果が無ければ空）。"""
+    if not fix_result.test_cases or not buggy_result.test_cases:
+        return []
+    fix_passed = {tc.key for tc in fix_result.test_cases if tc.passed}
+    return [k for k in _case_names(buggy_result) if k in fix_passed and not _case_passed(buggy_result, k)]
+
+
+def _with_repeats(result: ValidationResult, flaky: list[str], runs: int) -> ValidationResult:
+    """繰り返し実行の結果（回数・除外したフレーキーなテスト）を ValidationResult に残す。"""
+    if not flaky:
+        return replace(result, repeats=runs, flaky_tests=[])
+    note = f"flaky test(s) excluded after {runs} runs: {', '.join(flaky[:10])}" + (" ..." if len(flaky) > 10 else "")
+    return replace(
+        result, repeats=runs, flaky_tests=flaky, detail="\n".join(x for x in (result.detail, note) if x),
+    )
+
+
 def _case_passed(result: TestRunResult, key: str) -> bool:
     """key のケースがすべて PASS か（同じ識別子のケースが複数あれば1つでも FAIL なら False）。"""
     return all(tc.passed for tc in result.test_cases if tc.key == key)
@@ -1058,6 +1171,7 @@ def _build_generated_test(
         files=judgement.files,
         case_names=judgement.case_names,
         reproducing_cases=judgement.reproducing_cases,
+        flaky_cases=judgement.flaky_cases,
         buggy_outcome=judgement.buggy_outcome,
     )
 

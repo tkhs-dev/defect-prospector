@@ -107,6 +107,11 @@ bp stats
      ビルドに失敗したら、fix状態なら `build_failed`、バグ状態なら `buggy_build_failed`（既定では再現とみなさない）
    - Rust の `cargo test` には `--workspace` と `--no-fail-fast` を補う（ワークスペースの全クレートのテストを、
      途中で止めずに実行する）
+   - **フレーキーなテストの除外**: fix で PASS・バグ状態で FAIL のテストが見つかったら、バグ状態・fix 状態を
+     それぞれ合計 `validation.repeat` 回（既定 3）まで実行し、毎回同じ結果だったテストだけを再現に数える。
+     結果が揺れたテストは `validation.flaky_tests` に残して判定から外す（生成テストも同じ。揺れた生成テストは
+     確認済みにせず、非決定的な要素を除くようLLMにフィードバックする）。候補が無ければ繰り返さないので、
+     増える実行は再現できそうなレコードの分だけ
    - fix状態でテスト実行 → 基本PASSのはず
    - 逆パッチ後（＝バグ状態）でテスト実行 → 差分が有効なら FAIL するはず
    - buggyでFAILしていたテストがfixでPASSに変わっていれば `valid`（＝そのテストが
@@ -176,6 +181,7 @@ validation:
     enabled: false                # 既定で無効
     commands: []                  # 空なら言語アダプタの既定（Rust: cargo -Z direct-minimal-versions update）
   accept_build_failure: false     # true: バグ状態でテストがビルドできない場合も再現とみなす（derive マクロのバグ等。同梱テスト・生成テスト共通）
+  repeat: 3                       # フレーキーなテストを除くための実行回数（fix:PASS / バグ状態:FAIL が見つかったときだけ繰り返す。1 で無効）
 
 llm:
   enabled: false                  # true でLLMによる再現テスト生成を行う

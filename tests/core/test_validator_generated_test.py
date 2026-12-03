@@ -223,8 +223,9 @@ class TestValidateWithExistingTests:
         assert result.existing_validation.status == "valid"
         names = [tc.name for tc in result.existing_validation.fix_result.test_cases]
         assert not any("test_repro" in n for n in names)
-        # baseline / fix / buggy の3回だけ（既存テスト用の追加実行なし）
-        assert len(runs) == 3
+        # baseline / fix / buggy と、フレーキー除外の繰り返し（validation.repeat=3: バグ状態・fix 状態で各2回）。
+        # 既存テスト用の別の実行は無い（生成テストと既存テストの FAIL→PASS を同じ繰り返しでまとめて確かめる）
+        assert len(runs) == 3 + 2 * 2
 
     def test_falls_back_to_separate_validation_when_generation_never_passes(self, tmp_path, py_repo):
         llm = _WritingLLM("def test_repro():\n    assert False\n")
@@ -789,3 +790,79 @@ class TestEnvironment:
         v.apply_environment(env)
         assert env.os_hint
         assert env.test_commands == [v._lang.test_command]
+
+
+# ---------------------------------------------------------------------------
+# フレーキーなテストの除外（validation.repeat）
+# ---------------------------------------------------------------------------
+
+def _alternating_test(counter: Path, name: str = "test_flaky") -> str:
+    """実行のたびに PASS / FAIL が入れ替わるテスト（1回目 PASS・2回目 FAIL・3回目 PASS ...）。"""
+    return (
+        "from pathlib import Path\n\n"
+        f"def {name}():\n"
+        f"    p = Path({str(counter)!r})\n"
+        "    n = int(p.read_text()) + 1 if p.exists() else 1\n"
+        "    p.write_text(str(n))\n"
+        "    assert n % 2 == 1\n"
+    )
+
+
+def _repeat_validator(tmp_path, repeat: int) -> Validator:
+    return Validator(
+        LanguageConfig(type="python", test_patterns=TEST_PATTERNS,
+                       test_command=f'"{sys.executable}" -B -m pytest -v -p no:cacheprovider'),
+        ValidationConfig(enabled=True, repeat=repeat),
+        worktree_path=tmp_path / "wt",
+    )
+
+
+class TestFlakyExistingTests:
+    def test_flaky_flip_is_not_a_reproduction(self, tmp_path):
+        # 修正に同梱されたテストが「fix で PASS・バグ状態で FAIL」になったのは偶然（交互に結果が変わるだけ）
+        repo = _make_repo(tmp_path, "r", _FIXED, fix_tests={"tests/test_flaky.py": _alternating_test(tmp_path / "n")})
+        result = _validate(_repeat_validator(tmp_path, 3), repo)
+
+        assert result.status == "invalid"
+        assert result.repeats == 3
+        assert result.flaky_tests == ["tests/test_flaky.py::test_flaky"]
+        assert "flaky test(s) excluded after 3 runs" in result.detail
+
+    def test_stable_flip_survives_next_to_a_flaky_one(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED, fix_tests={
+            "tests/test_flaky.py": _alternating_test(tmp_path / "n"),
+            "tests/test_foo.py": _REPRO,
+        })
+        result = _validate(_repeat_validator(tmp_path, 3), repo)
+
+        assert result.status == "valid"
+        assert result.flaky_tests == ["tests/test_flaky.py::test_flaky"]
+
+    def test_repeat_one_disables_the_check(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED, fix_tests={"tests/test_flaky.py": _alternating_test(tmp_path / "n")})
+        result = _validate(_repeat_validator(tmp_path, 1), repo)
+        assert result.status == "valid" and result.repeats == 1
+
+    def test_stable_reproduction_records_repeats(self, tmp_path, py_repo):
+        result = _validate(_repeat_validator(tmp_path, 3), py_repo)
+        assert result.status == "valid"
+        assert (result.repeats, result.flaky_tests) == (3, [])
+
+
+class TestFlakyGeneratedTests:
+    def test_flaky_generated_test_is_rejected_with_feedback(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _FilesLLM({"tests/test_gen.py": _alternating_test(tmp_path / "n", "test_gen")})
+        result = _generate(tmp_path, repo, llm, max_attempts=1, validator=_repeat_validator(tmp_path, 3))
+
+        assert result.confirmed is False
+        assert result.judgement.reason == "flaky"
+        assert result.judgement.flaky_cases == ["tests/test_gen.py::test_gen"]
+        assert "same result in every one of 3 runs" in result.judgement.feedback
+
+    def test_stable_generated_test_is_confirmed(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        result = _generate(tmp_path, repo, _FilesLLM({"tests/test_gen.py": _REPRO}),
+                           validator=_repeat_validator(tmp_path, 3))
+        assert result.confirmed is True
+        assert result.generated_test.flaky_cases == []

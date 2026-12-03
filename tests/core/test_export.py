@@ -102,3 +102,15 @@ class TestExportDataset:
         assert (tmp_path / "bug-1" / "generated" / "generated.patch").read_text() == "D\n"
         [ex] = [json.loads(l) for l in (tmp_path / "excluded.jsonl").read_text().splitlines()]
         assert ex["id"] == "bug-2" and ex["reasons"][0].startswith("classified as not a bug")
+
+
+def test_flaky_tests_are_flagged_and_not_listed_as_fixed():
+    r = _record()
+    r.validation.flaky_tests = ["x::t::a"]
+    r.validation.repeats = 3
+    v = evaluate(r)
+    assert "flaky_tests_excluded" in v.flags
+    from bug_prospector.core.export import summarize
+    row = summarize(r, v.flags)
+    assert row["validation"]["fixed_tests"] == [] and row["validation"]["flaky_tests"] == ["x::t::a"]
+    assert row["validation"]["repeats"] == 3

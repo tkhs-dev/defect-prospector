@@ -95,6 +95,9 @@ class ValidationConfig:
     # serde の derive マクロのように、コンパイルの成否そのものがバグであるプロジェクト向け。
     # false（既定）: 修正で追加されたAPIを使ったテスト等を再現とみなさない（buggy_build_failed / not_built）
     accept_build_failure: bool = False
+    # フレーキーなテストを除くための実行回数。fix:PASS / バグ状態:FAIL のテストが見つかったときだけ、各状態で
+    # 合計この回数まで実行し、毎回同じ結果だったテストだけを再現に数える。1 なら繰り返さない
+    repeat: int = 3
 
 
 @dataclass
@@ -357,6 +360,7 @@ class ProjectConfig:
                 commands=pin_d.get("commands", []),
             ),
             accept_build_failure=val_d.get("accept_build_failure", False),
+            repeat=val_d.get("repeat", 3),
         )
         claude_code_d = llm_d.get("claude_code", {})
         llm = LLMConfig(

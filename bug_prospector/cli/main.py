@@ -345,6 +345,10 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
             key = gt.buggy_outcome or "failed"
             buggy_outcome_counts[key] = buggy_outcome_counts.get(key, 0) + 1
 
+    # --- flaky tests excluded by repeated runs (validation.repeat) ---
+    flaky_records = sum(1 for r in records if r.validation and r.validation.flaky_tests)
+    flaky_tests_total = sum(len(r.validation.flaky_tests) for r in records if r.validation)
+
     # --- why tests could not be measured (setup_failed / baseline_broken / timeout / ...) ---
     unmeasured_reasons: dict[str, dict[str, int]] = {}
     for r in records:
@@ -462,6 +466,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "test_generation": generation_counts,
         "generated_test_buggy_outcome": buggy_outcome_counts,
         "unmeasured_reasons": unmeasured_reasons,
+        "flaky": {"records": flaky_records, "tests": flaky_tests_total},
         "fix_lines_added": _stats(lines_added),
         "fix_lines_deleted": _stats(lines_deleted),
         "changed_files_per_bug": _stats(changed_files),
@@ -529,6 +534,9 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         n_conf = sum(buggy_outcome_counts.values())
         click.echo("\n[Confirmed generated tests by outcome at buggy state]  (not_built: accepted build failure)")
         _bar(buggy_outcome_counts, n_conf)
+
+    if flaky_records:
+        click.echo(f"\n[Flaky tests excluded by repeated runs]  {flaky_tests_total} test(s) in {flaky_records} record(s)")
 
     if unmeasured_reasons:
         click.echo("\n[Why tests could not be measured]")
