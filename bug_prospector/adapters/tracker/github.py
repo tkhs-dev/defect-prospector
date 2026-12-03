@@ -49,7 +49,8 @@ class GitHubAdapter(IssueTrackerAdapter):
         slug = self.parse_slug(query.repo_url)
         label_terms = "".join(f" label:{_quote_label(l)}" for l in query.labels)
         linked_pr_term = " linked:pr" if query.linked_pr else ""
-        base_q = f"repo:{slug} is:issue is:closed{label_terms}{linked_pr_term}"
+        # reason:completed: 「対応しない」「重複」で閉じた Issue を除く（doc/collection-quality-fix.md 4.10節）
+        base_q = f"repo:{slug} is:issue is:closed reason:completed{label_terms}{linked_pr_term}"
 
         since = query.since.date() if query.since else _GITHUB_EPOCH
         until = query.until.date() if query.until else datetime.now(timezone.utc).date()
@@ -194,16 +195,17 @@ class GitHubAdapter(IssueTrackerAdapter):
     # PR 特定（旧 get_fix_commit の上位互換）
     # ------------------------------------------------------------------
 
-    def get_linked_pr(self, issue_number: int, repo_slug: str) -> PRInfo | None:
+    def get_linked_pr(self, issue_number: int, repo_slug: str, accept_mentioned: bool = False) -> PRInfo | None:
         """
         Issue に紐付いたマージ済み PR を返す。
 
         探索順:
-          1. Timeline API の cross-referenced イベント（最も正確）
+          1. Timeline API の cross-referenced イベント。"Fixes #N" 等で修正を明言しているPRか、Issue を閉じた
+             コミットがそのPRのマージコミットであるものに限る（accept_mentioned なら言及しただけのPRも採る）
           2. Issue events の closed イベント（PRマージ時にセットされる commit_id）
         """
         # --- Method 1: Timeline API ---
-        pr = self._find_pr_via_timeline(issue_number, repo_slug)
+        pr = self._find_pr_via_timeline(issue_number, repo_slug, accept_mentioned)
         if pr:
             return pr
 
@@ -233,7 +235,9 @@ class GitHubAdapter(IssueTrackerAdapter):
     # private helpers
     # ------------------------------------------------------------------
 
-    def _find_pr_via_timeline(self, issue_number: int, repo_slug: str) -> PRInfo | None:
+    def _find_pr_via_timeline(
+        self, issue_number: int, repo_slug: str, accept_mentioned: bool = False,
+    ) -> PRInfo | None:
         """GitHub Timeline API で cross-referenced なマージ済みPRを探す。"""
         headers = {
             "Accept": "application/vnd.github+json",
@@ -243,6 +247,7 @@ class GitHubAdapter(IssueTrackerAdapter):
             headers["Authorization"] = f"Bearer {self._token}"
 
         candidates: list[dict] = []
+        closing_commits: set[str] = set()   # Issue を閉じたコミット（PRのマージで閉じたならそのマージコミット）
         page = 1
         while True:
             try:
@@ -262,6 +267,8 @@ class GitHubAdapter(IssueTrackerAdapter):
 
             items = resp.json()
             for item in items:
+                if item.get("event") == "closed" and item.get("commit_id"):
+                    closing_commits.add(item["commit_id"])
                 if item.get("event") != "cross-referenced":
                     continue
                 source = item.get("source", {})
@@ -289,6 +296,10 @@ class GitHubAdapter(IssueTrackerAdapter):
             try:
                 repo = self._gh.get_repo(repo_slug)
                 pr = repo.get_pull(pr_number)
+                closes = pr.merge_commit_sha in closing_commits
+                if not (accept_mentioned or closes or _mentions_fix(pr_data, issue_number)):
+                    logger.debug(f"  PR #{pr_number} only mentions issue #{issue_number}; not taken as the fix")
+                    continue
                 if pr.merged and pr.merge_commit_sha:
                     return PRInfo(
                         pr_number=pr.number,

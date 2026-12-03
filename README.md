@@ -87,17 +87,26 @@ bp stats
 `bp collect --project <project>.yaml` を実行すると、対象リポジトリの各Issueについて
 次の処理を行う（`bug_prospector/core/collector.py` の `Collector._build_record`）。
 
-1. **Issue検索**: `search.labels` 等の条件でGitHub Issue検索APIを叩く（`state:closed`
-   かつ `linked:pr` で、マージ済みPRが紐付くものだけを対象にする）。
-2. **PR特定**: IssueのタイムラインからリンクされたマージPRを取得し、その
-   `merge_commit` を **fixコミット**、その親コミットを **buggyコミット** とする。
+1. **Issue検索**: `search.labels` 等の条件でGitHub Issue検索APIを叩く（完了として閉じた
+   `is:closed reason:completed` の Issue。「対応しない」「重複」で閉じたものは除く）。
+2. **PR特定**: Issueのタイムラインから、"Fixes #N" 等で修正を明言しているか、そのマージで Issue を閉じた
+   マージ済みPRを取得する（言及しただけのPRは `search.accept_mentioned_prs: true` のときだけ採る）。
+   マージ先がデフォルトブランチでないPRは除く。**fixコミット**はPRのマージコミット、**buggyコミット**は
+   マージ方式（マージコミット / squash / rebase）に応じて決める（rebase ならPRの全コミットの手前）。
 3. **diff取得**: buggy→fix の unified diff、変更ファイル一覧、追加/削除行数を取得。
    - `llm.classify_bugs: true` のときは、ここでLLMに「バグ報告とその修正か」を判定させ、
      そうでなければテスト検証をせず `not_bug` として保存する。ラベルでバグを管理していない
      プロジェクト（serde等）で `search.labels: []` と組み合わせて使う（[doc/bug-classification.md](doc/bug-classification.md)）。
 4. **テスト検証**（`validation.enabled: true` のとき）:
-   `reverse_patch_source` 戦略 — fixコミットのワークツリーでソースファイルだけを
-   逆パッチ適用し（**テストファイルはfix版のまま残す**）、
+   `reverse_patch_source` 戦略 — fixコミットのワークツリーでソースだけを逆パッチ適用し
+   （**テストはfix版のまま残す**）、
+   - 逆パッチはコミットから `git diff --binary` で作る（バイナリも戻し、空白は書き換えない）。テストファイル
+     （`test_patterns`）に加えて、ソースファイル内のテスト（Rust の `#[cfg(test)]` / `#[test]`）の変更も
+     hunk 単位でテストとして残す（[doc/collection-quality-fix.md](doc/collection-quality-fix.md) 4.5・4.7節）
+   - テストの実行前に、テストだけをビルドする（Rust: `cargo test --no-run`。`build_timeout` で時間を別に数える）。
+     ビルドに失敗したら、fix状態なら `build_failed`、バグ状態なら `buggy_build_failed`（既定では再現とみなさない）
+   - Rust の `cargo test` には `--workspace` と `--no-fail-fast` を補う（ワークスペースの全クレートのテストを、
+     途中で止めずに実行する）
    - fix状態でテスト実行 → 基本PASSのはず
    - 逆パッチ後（＝バグ状態）でテスト実行 → 差分が有効なら FAIL するはず
    - buggyでFAILしていたテストがfixでPASSに変わっていれば `valid`（＝そのテストが
@@ -109,6 +118,7 @@ bp stats
      （既存テストで `valid` ならそのまま）。生成に失敗したら既存テストの検証結果だけを残し、
      `reproduction.generation.status` に `failed` / `error` / `not_testable` を記録する（後述）。
 5. 上記すべてを `BugRecord` としてSQLite（`<dataset-dir>/dataset.db`）に保存する。
+   実行環境（ツールチェインの版・OS・実際のテストコマンド）を `reproduction.environment` に記録する。
    同じIssueは再実行時にスキップされる（べき等）。
 
 **注意**: 4は実際にビルド・テストスイートを実行するため、収集は低速かつ環境依存
@@ -144,15 +154,18 @@ search:
   limit: 500                      # GitHub検索で取得する最大件数
   since: "2011-01-01"
   require_pr: true                # true: マージ済みPRが紐付かないIssueはスキップ
+  accept_mentioned_prs: false     # true: Issue に言及しただけのPRも修正として採る
 
 language:
   type: rust                      # rust | java | python（言語アダプタ名）
   test_patterns:                  # テストファイル判定パターン（リバースパッチのソース/テスト分割用）
     - "tests/**"
-  setup_commands:                 # テスト実行前に一度だけ実行する環境構築コマンド
-    - "RUSTFLAGS=--cap-lints=warn cargo build --quiet"
-  test_command: "RUSTFLAGS=--cap-lints=warn cargo test"  # テスト実行コマンド
-  test_timeout: 120               # テスト実行タイムアウト（秒）
+  setup_commands: []              # テスト実行前に一度だけ実行する追加の環境構築コマンド（Rust はテストのビルドを別に行うので通常不要）
+  test_command: "RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"  # テスト実行コマンド
+  normalize_test_command: true    # true: Rust の cargo test に --workspace / --no-fail-fast が無ければ補う
+  test_timeout: 120               # テスト実行タイムアウト（秒。ビルドは含まない）。超えると validation.status=timeout
+  build_timeout: 1800             # テストのビルド（cargo test --no-run）のタイムアウト（秒）
+  setup_timeout: 300              # setup_commands 1コマンドあたりのタイムアウト（秒）
 
 validation:
   enabled: true                   # false にするとテスト実行なし（diff解析のみ）
@@ -162,6 +175,7 @@ validation:
   dependency_pinning:             # 依存を「そのコミットの時代」のバージョンに寄せる
     enabled: false                # 既定で無効
     commands: []                  # 空なら言語アダプタの既定（Rust: cargo -Z direct-minimal-versions update）
+  accept_build_failure: false     # true: バグ状態でテストがビルドできない場合も再現とみなす（derive マクロのバグ等。同梱テスト・生成テスト共通）
 
 llm:
   enabled: false                  # true でLLMによる再現テスト生成を行う
@@ -171,6 +185,7 @@ llm:
   max_context_chars: 20000        # プロンプトに埋め込むIssue本文/diffの文字数上限
   screening: false                # true で生成前にLLMへ「テストで再現可能か」を尋ね、不可能なものを除外する
   classify_bugs: false            # true で bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、違えば not_bug として記録
+                                  # （PR起点・直接コミットを有効にするなら必須。無いと設定エラー）
   claude_code:
     command: "claude"             # PATH上のclaudeコマンド名、またはフルパス
     model: ""                     # classify_model/generate_modelが空のときのフォールバック。空ならclaudeの既定
@@ -188,9 +203,10 @@ fix_checks:                       # 修正の機械的な確認。off / record /
 
 sources:                          # 収集元のオンオフ（doc/pr-collection.md）
   issues: {enabled: true}
-  pull_requests: {enabled: false} # Issueに紐付かないマージ済みPR
-  commits: {enabled: false}       # PRを経由しない直接コミット
+  pull_requests: {enabled: false} # Issueに紐付かないマージ済みPR（llm.classify_bugs: true が必要）
+  commits: {enabled: false}       # PRを経由しない直接コミット（llm.classify_bugs: true が必要）
   # 各収集元に fix_checks: を書くと、上の既定値をキー単位で上書きできる
+  # PR起点・直接コミットでバグ判定を外すには require_classification: false（機能追加等が混入する）
 ```
 
 `--project` を使わない簡易実行もできる（`bp collect --tracker-url <url> --token <token>`）。
@@ -223,6 +239,9 @@ bp stats [--tracker <URLの前方一致>] [--json]
 
 収集済みデータセット全体の統計を表示する: 言語・トラッカー別件数、fixのサイズ
 （追加/削除行数、変更ファイル数）、Issueのクローズまでの日数、検証ステータスの内訳、
+テスト生成の結果（`generation.status`）と確認済み生成テストのバグ状態での結果（失敗 / ビルドされず）、
+計測できなかった理由（`setup_failed` / `build_failed` / `buggy_build_failed` / `baseline_broken` / `timeout` 等の
+`validation.detail`）、
 テストケース単位のFAIL→PASS集計。
 
 ### `bp delete`
@@ -288,8 +307,14 @@ bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--s
 - 生成を試みた結果は経路（collect / generate-tests）に関わらず `reproduction.generation` に記録される:
   `status`（`confirmed` / `failed` / `error` / `not_testable`）、`attempts`、`detail`（失敗時の最後の
   フィードバック）、`route`（`collect` / `generate-tests`）、`attempted_at`。
-- 生成テストのソースは `BugRecord.reproduction.generated_test.source_code` として
-  `dataset.db` に保存される。ファイルとして確認したい場合は `bp export-tests` で書き出す。
+- **生成テストの判定**: 生成前に素の fix 状態で流した実行には無く、生成後の fix 状態の実行に**新しく現れた
+  テストケース**を生成テストとみなし、そのケースの結果だけで判定する（名前は完全一致。スイート全体の成否では
+  判定しない）。新しいケースが現れなければ確認済みにしない。バグ状態で生成テストのケースが1つ以上 FAIL すれば
+  確認済み。バグ状態でビルドされず実行されなかった場合（修正で追加されたAPIを使った等）は、既定では再現と
+  みなさない（`validation.accept_build_failure`）。詳細は [doc/generated-test-verification-fix.md](doc/generated-test-verification-fix.md)。
+- 生成テストは `BugRecord.reproduction.generated_test` に保存される。作成・変更したテストファイルすべて
+  （`files`。内容と fix コミットからの差分）、生成ケース名（`case_names`）、バグ状態で失敗したケース名
+  （`reproducing_cases`）を持つ。ファイルとして確認したい場合は `bp export-tests` で書き出す。
 - `claude -p` 1回ごとのトークン使用量・コスト・ターン数は
   `<dataset-dir>/llm-usage/<project_id>.jsonl` に追記され、実行終了時にレコード単位の集計表が表示される。
 
@@ -312,12 +337,33 @@ bp export-tests [--tracker <URLの前方一致>] [--bug-id <ID>]... [--out-dir <
 
 `bp generate-tests` が `dataset.db` に保存した再現テストをファイルとして書き出す。
 出力先（デフォルト `<dataset-dir>/generated-tests`）の下に、レコードごとに
-`<bug_id>/<生成時のテストファイルパス>` と、Issue URL・buggy/fixコミット・モデル・試行回数等を
+`<bug_id>/<生成時のテストファイルパス>`（作成・変更したテストファイルすべて）、fix コミットに `git apply` で
+当てられる `<bug_id>/generated.patch`、Issue URL・buggy/fixコミット・モデル・試行回数・生成ケース名等を
 記録した `<bug_id>/meta.json` を作る。既存ファイルは上書きする。
 
 ```bash
 bp export-tests --tracker https://github.com/clap-rs/clap
 ```
+
+### `bp export-dataset`
+
+```
+bp export-dataset [--project <project>.yaml | --tracker <URLの前方一致>] [--out <dir>]
+                  [--profile strict|default|lenient] [--include-status valid,llm_valid] [--exclude-check revert,...]
+```
+
+配布用に、品質の条件でレコードを選んで書き出す（[doc/collection-quality-fix.md](doc/collection-quality-fix.md) 4.9節）。
+
+| プロファイル | 含める検証ステータス | バグ判定 | 除外する修正の確認 |
+|---|---|---|---|
+| `strict` | `valid` | 必須 | `revert` / `follow_up_fix` / `ci` の不合格 |
+| `default` | `valid` / `llm_valid` | 必須（Issue 起点は判定が無くても含め、`quality_flags` で知らせる） | `revert` の不合格 |
+| `lenient` | `valid` / `llm_valid` | 問わない（`not_bug` は除く） | なし |
+
+出力先（既定 `<dataset-dir>/export`）に、`dataset.jsonl`（1行1レコード。テスト出力の全文は含めない）、
+`excluded.jsonl`（除外したレコードと理由）、レコードごとの `<bug_id>/`（`fix.patch`、`existing_test.patch`、
+確認済みの生成テスト、`meta.json`）を書く。含めたレコードには `quality_flags`（修正の修正の疑い、ビルド失敗による
+再現、独立したバグ報告が無い、等）が付く。
 
 ## 出力されるメトリクスの意味
 
@@ -325,12 +371,15 @@ bp export-tests --tracker https://github.com/clap-rs/clap
 
 | ステータス | 意味 |
 |---|---|
-| `valid` | buggy状態でFAILし、fix状態でPASSしたテストが1件以上ある＝バグを検出する回帰テストが機能している |
+| `valid` | buggy状態でFAILし、fix状態でPASSしたテストが1件以上ある＝バグを検出する回帰テストが機能している（テストはテスト対象と名前の組で照合する） |
 | `llm_valid` | 元のfixにはテストが無かったが、`bp generate-tests` がLLMで合成した再現テストでFAIL→PASSを確認できた（`valid`とは出自が異なるため区別している。[doc/test-generation.md](doc/test-generation.md)参照） |
 | `invalid` | 逆パッチしても差分に反応するテストが無かった（両方PASS/両方FAIL）＝そのテストではこのバグを再現できない |
 | `baseline_broken` | fix状態（無改変の upstream コミット）でテストが1件も実行できなかった。逆パッチ前から環境が壊れているので「再現できない」の証拠にならず、`invalid` と区別して記録する（下の「古いコミットの検証」参照） |
+| `timeout` | fix状態のテスト実行が `test_timeout` を超えた（`baseline_broken` と同じく計測不能。`validation.detail` に理由） |
 | `patch_failed` | 逆パッチの適用に失敗した |
-| `setup_failed` | 環境構築コマンド（`setup_commands`）が失敗した |
+| `setup_failed` | 環境構築コマンド（`setup_commands`）が失敗またはタイムアウトした（`validation.detail` に出力の末尾） |
+| `build_failed` | fix状態でテストのビルド（`cargo test --no-run`）に失敗またはタイムアウトした（計測不能） |
+| `buggy_build_failed` | fix状態ではビルドできたが、逆パッチしたバグ状態でテストがビルドできなかった（修正で追加されたAPIをテストが使っている等）。動作の再現ではないので既定では `valid` にしない。`validation.accept_build_failure: true` なら `valid`（`validation.buggy_outcome = "not_built"`） |
 | `error` | 検証処理自体で例外が発生した |
 | `skipped` | `validation.enabled: false` のため検証を行わなかった |
 | `fix_rejected` | `fix_checks` で `exclude` にした確認（リバート・修正の修正・未リリース・CI失敗）に落ちた（テスト検証せず。[doc/fix-checks.md](doc/fix-checks.md)） |
@@ -369,7 +418,7 @@ nightly 未導入で全件が `setup_failed` になることはない。
 
 | 言語 | テスト出力パーサ | 既知の制約 |
 |---|---|---|
-| Rust | `cargo test` の verbose/quiet両対応（`adapters/language/rust.py`） | ワークスペース構成では、生成テストの置き場所（ルートの `tests/` か各クレートの `tests/` か）によって `cargo test` の対象が変わる。また、古いコミットは `#![deny(warnings)]` 等でlintをエラー化しているため、当時存在しなかったlintが今のrustcで検出されるとバグと無関係にビルドが落ちる（→ `setup_commands` / `test_command` に `RUSTFLAGS=--cap-lints=warn` を付ける） |
+| Rust | `cargo test` の verbose/quiet両対応、テスト対象（`Running ...` / `Doc-tests ...`）つき（`adapters/language/rust.py`） | `cargo test` には `--workspace` / `--no-fail-fast` を補い、テストのビルドは `cargo test --no-run` で分けて行う。ソースファイル内のテスト（`#[cfg(test)]` / `#[test]`）は簡易な字句解析で範囲を求めるため、マクロで生成されるテストモジュールは検出できない（その場合はソース扱い）。テストとソースの変更が同じ行や連続した行にあって分けられない場合も、ソース扱いにして `validation.detail` に残す。古いコミットは `#![deny(warnings)]` 等でlintをエラー化しているため、当時存在しなかったlintが今のrustcで検出されるとバグと無関係にビルドが落ちる（→ `test_command` に `RUSTFLAGS=--cap-lints=warn` を付ける） |
 | Java | Maven Surefire / Gradle test（`adapters/language/java.py`） | マルチモジュールプロジェクトは `language.test_command` を対象モジュールに明示的に絞り込む必要がある（`mvn test -pl <module> -am` 等）。Surefire / Gradle の標準出力からは失敗したテスト名しか取れないため、ケース単位の判定は全体の終了コードへのフォールバックに頼る場面が多い |
 | Python | pytest（verbose/quiet両対応、`adapters/language/python.py`） | ラベル表記（`bug` / `Bug` 等）やテスト依存関係のインストール方法（extras名 or requirements ファイル）がプロジェクトごとに違うため、`setup_commands` を個別に確認する必要がある |
 

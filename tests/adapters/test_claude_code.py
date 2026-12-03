@@ -251,6 +251,27 @@ class TestClassifyBug:
         schema = json.loads(cmd[cmd.index("--json-schema") + 1])
         assert "feature_request" in schema["properties"]["category"]["enum"]
 
+    @pytest.mark.parametrize("kind", ["issue", "pull_request", "commit"])
+    def test_prompt_has_labels_and_feature_criteria(self, monkeypatch, kind):
+        # PR起点でも機能追加（ファイル種別の追加等）をバグ修正と区別できるよう、判定基準と
+        # ラベルを渡す（doc/collection-quality-fix.md 4.1節）
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return _completed(_screening_output({"is_bug": False, "category": "feature_request", "reason": "r"}))
+
+        monkeypatch.setattr(subprocess, "run", fake_run)
+        task = _task()
+        task.source_kind = kind
+        task.labels = ["C-bug", "A-printer"]
+        ClaudeCodeAdapter(ClaudeCodeConfig()).classify_bug(task)
+
+        prompt = captured["cmd"][captured["cmd"].index("-p") + 1]
+        assert "Labels: C-bug, A-printer" in prompt
+        assert "adding a file type" in prompt
+        assert "BEFORE the change was wrong" in prompt
+
     def test_parses_negative_verdict_and_records_kind(self, monkeypatch):
         monkeypatch.setattr(
             subprocess, "run",

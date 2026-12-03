@@ -23,6 +23,8 @@ class TestGenerationTask:
     fix_title: str = ""           # 修正PRのタイトル（コミット直接の修正ならコミットメッセージ1行目）
     # レコードの出自（IssueInfo.kind）。issue 以外では issue_title/issue_body に PR本文 or コミットメッセージが入る
     source_kind: str = "issue"
+    # Issue / PR に付いているラベル（バグ判定の入力。PRにバグラベルが付いていれば判定の手掛かりになる）
+    labels: list[str] = field(default_factory=list)
 
 
 @dataclass

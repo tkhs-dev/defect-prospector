@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -26,6 +29,9 @@ class SearchConfig:
     until: str | None = None
     # True の場合、マージ済みPRが紐付いていないIssueはスキップする
     require_pr: bool = True
+    # True: Issue に言及しただけのPR（"Fixes #N" 等で修正を明言せず、Issue を閉じたコミットでもない）も
+    # 修正として採る。既定は False（doc/collection-quality-fix.md 4.10節）
+    accept_mentioned_prs: bool = False
 
 
 @dataclass
@@ -42,6 +48,12 @@ class LanguageConfig:
     test_command: str = "pytest --tb=short -q"
     # テスト実行タイムアウト（秒）
     test_timeout: int = 120
+    # setup_commands（と依存のピン留め）の1コマンドあたりのタイムアウト（秒）
+    setup_timeout: int = 300
+    # true: 言語アダプタがテストコマンドを補う（Rust: cargo test に --workspace / --no-fail-fast）
+    normalize_test_command: bool = True
+    # テスト実行前のビルド（Rust: cargo test --no-run）のタイムアウト（秒）。test_timeout とは別に数える
+    build_timeout: int = 1800
 
 
 @dataclass
@@ -79,6 +91,10 @@ class ValidationConfig:
     show_failed_tests: bool = False
     # 依存を当時のバージョンに寄せる（既定で無効）
     dependency_pinning: DependencyPinningConfig = field(default_factory=DependencyPinningConfig)
+    # true: バグ状態でテストがビルドできず実行されなかった場合も再現とみなす（同梱テスト・生成テストの両方）。
+    # serde の derive マクロのように、コンパイルの成否そのものがバグであるプロジェクト向け。
+    # false（既定）: 修正で追加されたAPIを使ったテスト等を再現とみなさない（buggy_build_failed / not_built）
+    accept_build_failure: bool = False
 
 
 @dataclass
@@ -200,6 +216,9 @@ class PullRequestSourceConfig:
     ignore_paths: list[str] = field(default_factory=lambda: list(DEFAULT_IGNORE_PATHS))
     limit: int | None = None
     fix_checks: FixCheckConfig = field(default_factory=FixCheckConfig)
+    # true（既定）: 独立したバグ報告が無いので、llm.classify_bugs によるバグ判定を必須にする
+    # （doc/collection-quality-fix.md 4.1節）。false で外せるが、機能追加等が混入する
+    require_classification: bool = True
 
 
 @dataclass
@@ -216,6 +235,8 @@ class CommitSourceConfig:
     exclude_pr_commits: bool = True
     limit: int | None = None
     fix_checks: FixCheckConfig = field(default_factory=FixCheckConfig)
+    # PullRequestSourceConfig.require_classification と同じ
+    require_classification: bool = True
 
 
 @dataclass
@@ -252,6 +273,7 @@ def _parse_sources(d: dict, default_checks: FixCheckConfig) -> SourcesConfig:
             ignore_paths=prs_d.get("ignore_paths", prs_default.ignore_paths),
             limit=prs_d.get("limit"),
             fix_checks=checks(prs_d),
+            require_classification=prs_d.get("require_classification", True),
         ),
         commits=CommitSourceConfig(
             enabled=commits_d.get("enabled", False),
@@ -263,6 +285,7 @@ def _parse_sources(d: dict, default_checks: FixCheckConfig) -> SourcesConfig:
             exclude_pr_commits=commits_d.get("exclude_pr_commits", True),
             limit=commits_d.get("limit"),
             fix_checks=checks(commits_d),
+            require_classification=commits_d.get("require_classification", True),
         ),
     )
 
@@ -311,6 +334,7 @@ class ProjectConfig:
             since=search_d.get("since"),
             until=search_d.get("until"),
             require_pr=search_d.get("require_pr", True),
+            accept_mentioned_prs=search_d.get("accept_mentioned_prs", False),
         )
         language = LanguageConfig(
             type=lang_d.get("type", "python"),
@@ -318,6 +342,9 @@ class ProjectConfig:
             setup_commands=lang_d.get("setup_commands", []),
             test_command=lang_d.get("test_command", "pytest --tb=short -q"),
             test_timeout=lang_d.get("test_timeout", 120),
+            setup_timeout=lang_d.get("setup_timeout", 300),
+            normalize_test_command=lang_d.get("normalize_test_command", True),
+            build_timeout=lang_d.get("build_timeout", 1800),
         )
         pin_d = val_d.get("dependency_pinning", {}) or {}
         validation = ValidationConfig(
@@ -329,6 +356,7 @@ class ProjectConfig:
                 enabled=pin_d.get("enabled", False),
                 commands=pin_d.get("commands", []),
             ),
+            accept_build_failure=val_d.get("accept_build_failure", False),
         )
         claude_code_d = llm_d.get("claude_code", {})
         llm = LLMConfig(
@@ -354,7 +382,7 @@ class ProjectConfig:
         sources = _parse_sources(d.get("sources", {}) or {}, fix_checks)
 
         tracker_d = d.get("tracker", {})
-        return cls(
+        project = cls(
             project_id=d.get("project_id", ""),
             repo_url=d.get("repo", {}).get("url", "") or d.get("repo_url", ""),
             tracker_url=tracker_d.get("url", "") or d.get("tracker_url", ""),
@@ -368,6 +396,27 @@ class ProjectConfig:
             fix_checks=fix_checks,
             sources=sources,
         )
+        project.check()
+        return project
+
+    def check(self) -> None:
+        """
+        設定の組み合わせを検査する。独立したバグ報告を持たない収集元（PR起点・直接コミット）を
+        バグ判定なしで有効にしていればエラーにする（doc/collection-quality-fix.md 4.1節）。
+        """
+        for name in ("pull_requests", "commits"):
+            src = getattr(self.sources, name)
+            if not src.enabled or self.llm.classify_bugs:
+                continue
+            if src.require_classification:
+                raise ValueError(
+                    f"sources.{name} is enabled without llm.classify_bugs: true. Merged changes without an "
+                    "independent bug report include features and refactorings, so each one must be classified. "
+                    f"Set llm.classify_bugs: true (or sources.{name}.require_classification: false to opt out)."
+                )
+            logger.warning(
+                f"sources.{name} is enabled without bug classification; non-bug changes will be collected"
+            )
 
 
 def _env(value: str) -> str:

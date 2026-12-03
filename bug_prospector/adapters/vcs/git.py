@@ -100,24 +100,34 @@ class GitAdapter(VCSAdapter):
             return fix_commit.parents[0].hexsha
         return fix_commit.hexsha
 
-    def detect_language(self, repo_path: Path) -> str | None:
+    def detect_language(self, repo_path: Path, ref: str | None = None) -> str | None:
+        """
+        リポジトリの主な言語を推定する（設定の language.type が無いときだけ使う。doc/collection-quality-fix.md 4.11節）。
+
+        ref（修正コミット等）を渡すとそのコミットのファイル一覧で、無ければ作業ツリーで判定する。
+        ソースファイルの拡張子の多数決を優先し、pyproject.toml 等の補助的なファイルは、拡張子で決まらない
+        ときだけ使う（Rust のリポジトリにドキュメント用の pyproject.toml がある、等で誤らないように）。
+        """
+        files: list[str]
+        if ref is not None:
+            try:
+                files = git.Repo(repo_path).git.ls_tree("-r", "--name-only", ref).splitlines()
+            except git.GitCommandError:
+                files = []
+        else:
+            files = [
+                p.relative_to(repo_path).as_posix() for p in repo_path.rglob("*")
+                if p.is_file() and not any(part.startswith(".") for part in p.relative_to(repo_path).parts)
+            ]
+        ext_counts: dict[str, int] = {}
+        for f in files:
+            ext = Path(f).suffix.lower()
+            if ext in _EXT_TO_LANG:
+                ext_counts[ext] = ext_counts.get(ext, 0) + 1
+        if ext_counts:
+            return _EXT_TO_LANG[max(ext_counts, key=lambda e: ext_counts[e])]
+        names = {Path(f).name for f in files if "/" not in f}
         for lang, indicators in _LANG_INDICATORS.items():
-            if any((repo_path / f).exists() for f in indicators):
+            if any(i in names for i in indicators):
                 return lang
-        # Fallback: most frequent source file extension
-        try:
-            ext_counts: dict[str, int] = {}
-            for p in repo_path.rglob("*"):
-                if not p.is_file():
-                    continue
-                if any(part.startswith(".") for part in p.relative_to(repo_path).parts):
-                    continue
-                ext = p.suffix.lower()
-                if ext in _EXT_TO_LANG:
-                    ext_counts[ext] = ext_counts.get(ext, 0) + 1
-            if ext_counts:
-                best_ext = max(ext_counts, key=lambda e: ext_counts[e])
-                return _EXT_TO_LANG[best_ext]
-        except Exception:
-            pass
         return None

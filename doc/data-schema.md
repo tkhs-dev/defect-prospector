@@ -116,7 +116,7 @@ BugRecord
 |---|---|---|
 | `collected_at` | datetime | 収集日時（UTC） |
 | `collector_version` | str | ツールバージョン |
-| `schema_version` | str | データスキーマバージョン（例: `1.0`） |
+| `schema_version` | str | データスキーマバージョン（現行 `2.0`。ビルド結果・テスト対象つきのケース・実行環境・生成テストの全ファイル等。旧データとの互換は持たない。[collection-quality-fix.md](collection-quality-fix.md)） |
 | `notes` | str \| None | 補足メモ |
 
 ## 4. バグID命名規則

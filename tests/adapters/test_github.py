@@ -117,3 +117,59 @@ class TestParseSlug:
     def test_invalid_url_raises(self):
         with pytest.raises(ValueError):
             GitHubAdapter.parse_slug("not-a-url")
+
+
+class TestIssueSearchQuery:
+    def test_excludes_issues_not_closed_as_completed(self):
+        fake = _FakeGithub(date(2020, 1, 1), 3)
+        _adapter(fake).search_bugs(IssueQuery(repo_url="https://github.com/o/r", labels=[]))
+        assert "reason:completed" in fake.queries[0]
+
+
+class _Resp:
+    def __init__(self, items):
+        self.status_code = 200
+        self._items = items
+
+    def json(self):
+        return self._items
+
+
+def _xref(number: int, body: str) -> dict:
+    return {"event": "cross-referenced", "source": {"type": "issue", "issue": {
+        "number": number, "title": "Some PR", "body": body,
+        "pull_request": {"merged_at": "2024-01-01T00:00:00Z"}, "repository": {"full_name": "o/r"},
+    }}}
+
+
+class _Repo:
+    def get_pull(self, n):
+        from types import SimpleNamespace
+        return SimpleNamespace(number=n, merged=True, merge_commit_sha=f"m{n}", html_url=f"u{n}", title="t",
+                               head=SimpleNamespace(sha=f"h{n}"))
+
+
+class TestLinkedPrSelection:
+    """Issue に言及しただけのPRを修正として採らない（doc/collection-quality-fix.md 4.10節）。"""
+
+    def _find(self, monkeypatch, items, accept_mentioned=False):
+        from types import SimpleNamespace
+        import bug_prospector.adapters.tracker.github as gh_module
+        monkeypatch.setattr(gh_module._requests, "get", lambda *a, **k: _Resp(items))
+        adapter = GitHubAdapter(token="")
+        adapter._gh = SimpleNamespace(get_repo=lambda slug: _Repo())  # type: ignore[assignment]
+        return adapter._find_pr_via_timeline(7, "o/r", accept_mentioned)
+
+    def test_mention_only_pr_is_not_taken(self, monkeypatch):
+        assert self._find(monkeypatch, [_xref(10, "Related to #7")]) is None
+
+    def test_pr_that_states_the_fix_is_taken(self, monkeypatch):
+        pr = self._find(monkeypatch, [_xref(10, "Related to #7"), _xref(11, "Fixes #7")])
+        assert pr.pr_number == 11
+
+    def test_pr_whose_merge_closed_the_issue_is_taken(self, monkeypatch):
+        items = [_xref(10, "Related to #7"), {"event": "closed", "commit_id": "m10"}]
+        assert self._find(monkeypatch, items).pr_number == 10
+
+    def test_mentioned_pr_is_taken_when_allowed(self, monkeypatch):
+        assert self._find(monkeypatch, [_xref(10, "Related to #7")], accept_mentioned=True).pr_number == 10

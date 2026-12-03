@@ -261,7 +261,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
 
     from bug_prospector.core.storage import Storage
     from bug_prospector.core.models.record import (
-        BASELINE_BROKEN, PATCH_FAILED, SETUP_FAILED, TIMEOUT, ERROR, SKIPPED,
+        BASELINE_BROKEN, BUGGY_BUILD_FAILED, BUILD_FAILED, PATCH_FAILED, SETUP_FAILED, TIMEOUT, ERROR, SKIPPED,
     )
 
     dataset_dir: Path = ctx.obj["dataset_dir"]
@@ -333,6 +333,30 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         key = "testable" if t.testable else f"not testable: {t.category}"
         screening_counts[key] = screening_counts.get(key, 0) + 1
 
+    # --- generated tests (doc/generated-test-verification-fix.md) ---
+    generation_counts: dict[str, int] = {}
+    buggy_outcome_counts: dict[str, int] = {}
+    for r in records:
+        g = r.reproduction.generation
+        if g is not None:
+            generation_counts[g.status] = generation_counts.get(g.status, 0) + 1
+        gt = r.reproduction.generated_test
+        if gt is not None and gt.confirmed:
+            key = gt.buggy_outcome or "failed"
+            buggy_outcome_counts[key] = buggy_outcome_counts.get(key, 0) + 1
+
+    # --- why tests could not be measured (setup_failed / baseline_broken / timeout / ...) ---
+    unmeasured_reasons: dict[str, dict[str, int]] = {}
+    for r in records:
+        v = r.validation
+        if v is None or v.status not in (
+            SETUP_FAILED, BUILD_FAILED, BUGGY_BUILD_FAILED, BASELINE_BROKEN, TIMEOUT, PATCH_FAILED, ERROR,
+        ):
+            continue
+        reason = (v.detail.strip().splitlines() or ["(no detail recorded)"])[0][:70]
+        per = unmeasured_reasons.setdefault(v.status, {})
+        per[reason] = per.get(reason, 0) + 1
+
     # --- fix size stats ---
     lines_added = [r.fix.lines_added for r in records]
     lines_deleted = [r.fix.lines_deleted for r in records]
@@ -363,7 +387,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
 
     # テスト実行自体の失敗内訳
     exec_fail_counts: dict[str, int] = {}
-    for s in (PATCH_FAILED, SETUP_FAILED, BASELINE_BROKEN, TIMEOUT, ERROR):
+    for s in (PATCH_FAILED, SETUP_FAILED, BUILD_FAILED, BUGGY_BUILD_FAILED, BASELINE_BROKEN, TIMEOUT, ERROR):
         n = val_counts.get(s, 0)
         if n:
             exec_fail_counts[s] = n
@@ -435,6 +459,9 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "fix_checks": check_counts,
         "bug_classification": classification_counts,
         "testability_screening": screening_counts,
+        "test_generation": generation_counts,
+        "generated_test_buggy_outcome": buggy_outcome_counts,
+        "unmeasured_reasons": unmeasured_reasons,
         "fix_lines_added": _stats(lines_added),
         "fix_lines_deleted": _stats(lines_deleted),
         "changed_files_per_bug": _stats(changed_files),
@@ -493,6 +520,22 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         n_screened = sum(screening_counts.values())
         click.echo(f"\n[LLM testability screening]  (screened: {n_screened})")
         _bar(screening_counts, n_screened)
+
+    if generation_counts:
+        n_gen = sum(generation_counts.values())
+        click.echo(f"\n[Test generation]  (attempted: {n_gen})")
+        _bar(generation_counts, n_gen)
+    if buggy_outcome_counts:
+        n_conf = sum(buggy_outcome_counts.values())
+        click.echo("\n[Confirmed generated tests by outcome at buggy state]  (not_built: accepted build failure)")
+        _bar(buggy_outcome_counts, n_conf)
+
+    if unmeasured_reasons:
+        click.echo("\n[Why tests could not be measured]")
+        for status, per in unmeasured_reasons.items():
+            click.echo(f"  {status}")
+            for reason, n in sorted(per.items(), key=lambda x: -x[1])[:5]:
+                click.echo(f"    {n:>5}  {reason}")
 
     click.echo("\n[Fix size]")
     click.echo(f"  lines added   : {_fmt_stats(_stats(lines_added))}")
@@ -676,6 +719,62 @@ def export_tests(
         g = r.reproduction.generated_test
         status = "confirmed" if g.confirmed else "unconfirmed"
         click.echo(f"  {r.id}  ({status}, {g.attempts} attempt(s))  {path.relative_to(target_dir)}")
+
+
+@cli.command(name="export-dataset")
+@click.option("--project", "-p", "project_file", default=None, type=click.Path(exists=True),
+              help="Export the records of this project's tracker")
+@click.option("--tracker", default=None, help="Filter by tracker URL (prefix match)")
+@click.option("--out", "out_dir", default=None, type=click.Path(file_okay=False),
+              help="Output directory (default: <dataset-dir>/export)")
+@click.option("--profile", type=click.Choice(["strict", "default", "lenient"]), default="default", show_default=True,
+              help="strict: valid only, bug classification required, revert/follow_up_fix/ci failures excluded. "
+                   "default: valid/llm_valid, classification required except issue-sourced records, revert "
+                   "failures excluded. lenient: valid/llm_valid regardless of classification and fix checks.")
+@click.option("--include-status", default=None,
+              help="Comma-separated validation statuses to include (overrides the profile)")
+@click.option("--exclude-check", default=None,
+              help="Comma-separated fix checks whose failure excludes a record (overrides the profile; '' for none)")
+@click.pass_context
+def export_dataset_cmd(
+    ctx: click.Context,
+    project_file: str | None,
+    tracker: str | None,
+    out_dir: str | None,
+    profile: str,
+    include_status: str | None,
+    exclude_check: str | None,
+) -> None:
+    """Export the dataset for distribution, filtered by quality.
+
+    Writes dataset.jsonl (one record per line, without full test output),
+    excluded.jsonl (excluded record ids with reasons) and, per record, the fix
+    patch, the tests shipped with the fix, confirmed generated tests and
+    meta.json. Included records carry quality_flags (e.g. a follow-up fix was
+    found, the bug was reproduced only by a build failure, or there is no
+    independent bug report). See doc/collection-quality-fix.md 4.9.
+
+    \b
+    Examples:
+      bp export-dataset
+      bp export-dataset --project ripgrep.yaml --profile strict --out ./ripgrep-dataset
+    """
+    from bug_prospector.config import ProjectConfig
+    from bug_prospector.core.export import export_dataset
+    from bug_prospector.core.storage import Storage
+
+    dataset_dir: Path = ctx.obj["dataset_dir"]
+    records = Storage(dataset_dir).list_all()
+    prefix = tracker or (ProjectConfig.from_file(Path(project_file)).tracker_url if project_file else None)
+    if prefix:
+        records = [r for r in records if r.source.tracker_url.startswith(prefix)]
+    target = Path(out_dir) if out_dir else dataset_dir / "export"
+    statuses = {s.strip() for s in include_status.split(",") if s.strip()} if include_status else None
+    checks = {s.strip() for s in exclude_check.split(",") if s.strip()} if exclude_check is not None else None
+    included, excluded = export_dataset(
+        records, target, profile=profile, include_status=statuses, exclude_checks=checks,
+    )
+    click.echo(f"Exported {included} record(s) to {target} ({excluded} excluded; see excluded.jsonl)")
 
 
 @cli.command(name="generate-tests")

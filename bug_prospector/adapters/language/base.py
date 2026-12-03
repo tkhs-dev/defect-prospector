@@ -57,3 +57,50 @@ class LanguageAdapter(ABC):
         コミットをまたいで再利用しても問題ないので対象にしない。
         """
         return []
+
+    def invalidate_build_for(self, worktree: Path, added_paths: list[str]) -> None:
+        """
+        新しく追加したテストファイルが、次のテスト実行で確実にビルドされるようにする。
+
+        ディレクトリを読み込んでモジュールを生成するマクロ（Rust の automod::dir! 等）は、ファイルの
+        追加をビルドツールに依存として伝えないため、インクリメンタルビルドでは新しいファイルが
+        無視され、生成テストが実行されない（serde の test_suite/tests/regression/ で確認）。
+        既定では何もしない。
+        """
+        return None
+
+    def prepare_test_command(self, command: str, worktree: Path) -> str:
+        """
+        テスト実行前にテストコマンドを補う（language.normalize_test_command）。
+        既定では何もしない。Rust ではワークスペース全体を対象にし、失敗で止めない（doc/collection-quality-fix.md 4.2節）。
+        """
+        return command
+
+    def uncovered_packages(self, worktree: Path, command: str, changed_files: list[str]) -> list[str]:
+        """
+        changed_files（ソースとして変更したファイル）を含むパッケージのうち、command のテスト対象に
+        入っていないものを返す。判定できない言語・状況では空リスト。
+        """
+        return []
+
+    def build_command(self, test_command: str) -> str | None:
+        """
+        テストを実行せずにビルドだけ行うコマンド（language.build_timeout で別に時間を数える）。
+        None ならビルドを分けない。doc/collection-quality-fix.md 4.3節。
+        """
+        return None
+
+    def failed_build_targets(self, output: str) -> list[str]:
+        """ビルドの出力から、ビルドに失敗したターゲットを取り出す。"""
+        return []
+
+    def inline_test_ranges(self, path: str, content: str) -> list[tuple[int, int]]:
+        """
+        ソースファイル内に書かれたテストの範囲（1始まりの行番号の閉区間）。Rust の `#[cfg(test)] mod tests` 等。
+        ここに入る変更はテストとして扱い、逆パッチしない（doc/collection-quality-fix.md 4.5節）。既定は空。
+        """
+        return []
+
+    def toolchain_version(self, worktree: Path) -> str | None:
+        """worktree で使われるツールチェインの版（例: rustc の -V）。取れなければ None。"""
+        return None

@@ -31,10 +31,11 @@ language:
   # 当時のnightlyには無かったlint（unexpected_cfgs, mismatched_lifetime_syntaxes等）が今のrustcで
   # 新たに引っかかりビルド自体が失敗する。cap-lintsで全lintをwarn以下に落とし、バグ修正と無関係な
   # 理由でfix側がFAILしてvalidationが全滅するのを防ぐ（型エラー等の本物のエラーはcap-lints対象外）
-  setup_commands:
-    - 'RUSTFLAGS=--cap-lints=warn cargo build --workspace --quiet'
+  # テストのビルドは test_command から作る `cargo test --no-run` で、テスト実行の前に build_timeout
+  # （既定 1800 秒）の範囲で行う（doc/collection-quality-fix.md 4.3節）。ここには追加の環境構築だけを書く
+  setup_commands: []
   # テスト実行コマンド（ワークスペース全体: crates/* + ルートの統合テスト）。テスト数が多いため長めに設定
-  test_command: 'RUSTFLAGS=--cap-lints=warn cargo test --workspace'
+  test_command: 'RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast'
   # タイムアウト（秒）
   test_timeout: 900
 
@@ -68,6 +69,8 @@ llm:
   # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
   #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
   screening: true
+  # PR起点はバグ報告が無いので、機能追加等を除くためにバグか判定する（doc/collection-quality-fix.md 4.1節）
+  classify_bugs: true
   claude_code:
     command: "claude"
     classify_model: "haiku"

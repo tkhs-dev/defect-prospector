@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..adapters.language import get_language_adapter
 from ..adapters.llm import LLMAdapter, TestGenerationTask, get_llm_adapter
 from ..adapters.tracker.github import GitHubAdapter
 from ..adapters.vcs.git import GitAdapter
@@ -43,6 +44,7 @@ from .models.query import IssueQuery
 from .models.record import (
     BugClassificationInfo,
     BugRecord,
+    ExistingTestInfo,
     FixInfo,
     MetaInfo,
     PRInfo,
@@ -53,7 +55,7 @@ from .models.record import (
     NOT_BUG,
     SKIPPED,
 )
-from .patch import split_diff
+from .patch import diff_files, split_commit_diff, split_diff
 from .sources import (
     closing_issue_refs,
     first_parent_commits,
@@ -184,11 +186,11 @@ class Collector:
         self.generator = run.generator
 
         enabled = [n for n in SOURCE_NAMES if getattr(project.sources, n).enabled]
-        needs_branch = any(n != "issues" for n in enabled) or any(
-            getattr(project.sources, n).fix_checks.any_enabled() for n in enabled
-        )
-        if needs_branch:
+        # Issue 起点でも、PR のマージ先の確認と修正範囲の決定にデフォルトブランチを使う
+        if enabled:
             run.default_branch = tracker.get_default_branch(slug)
+        needs_checker = any(getattr(project.sources, n).fix_checks.any_enabled() for n in enabled)
+        if needs_checker:
             if not dry_run:
                 run.checker = FixChecker(
                     local_repo, f"origin/{run.default_branch}",
@@ -289,6 +291,7 @@ class Collector:
                     local_repo=run.local_repo, tracker=run.tracker, vcs=run.vcs,
                     validator=run.validator, dry_run=run.dry_run,
                     classifier=run.classifier, checker=run.checker, generator=run.generator,
+                    default_branch=run.default_branch,
                 )
             except Exception as e:
                 tally.failed += 1
@@ -314,10 +317,13 @@ class Collector:
         classifier: LLMAdapter | None = None,
         checker: FixChecker | None = None,
         generator: TestGenerator | None = None,
+        default_branch: str = "",
     ) -> BugRecord | None:
 
         # --- PR 特定 ---
-        pr_info: PRInfo | None = tracker.get_linked_pr(int(issue.issue_id), slug)
+        pr_info: PRInfo | None = tracker.get_linked_pr(
+            int(issue.issue_id), slug, accept_mentioned=project.search.accept_mentioned_prs,
+        )
 
         if pr_info is None:
             if project.search.require_pr:
@@ -330,7 +336,15 @@ class Collector:
         if dry_run:
             return self._dry_record(bug_id, issue, project, fix_sha, pr_info)
 
-        buggy_sha = vcs.find_buggy_commit(local_repo, fix_sha)
+        if pr_info.pr_number:
+            # PR 起点と同じ方法で修正範囲を決める（rebase で取り込まれたPRの全コミットを含める等。
+            # doc/collection-quality-fix.md 4.10節）
+            resolved = self._resolve_linked_pr(bug_id, pr_info, slug, local_repo, tracker, default_branch)
+            if resolved is None:
+                return None
+            fix_sha, buggy_sha = resolved
+        else:
+            buggy_sha = vcs.find_buggy_commit(local_repo, fix_sha)
         diff = vcs.get_diff(local_repo, buggy_sha, fix_sha)
         return self._finish_record(
             bug_id=bug_id, source=issue, pr_info=pr_info, fix_sha=fix_sha, buggy_sha=buggy_sha,
@@ -338,6 +352,28 @@ class Collector:
             classifier=classifier, checker=checker, checks=project.sources.issues.fix_checks,
             generator=generator,
         )
+
+    def _resolve_linked_pr(
+        self, bug_id: str, pr_info: PRInfo, slug: str, local_repo: Path, tracker: GitHubAdapter,
+        default_branch: str,
+    ) -> tuple[str, str] | None:
+        """Issue に紐付いたPRの (fix, buggy)。マージ先がデフォルトブランチでない・クローンに無いなら None。"""
+        d = tracker.get_pull_details(slug, pr_info.pr_number)
+        if default_branch and d["base_ref"] != default_branch:
+            logger.debug(f"  [{bug_id}] skip: PR #{pr_info.pr_number} is based on {d['base_ref']}, not {default_branch}")
+            return None
+        branch_ref = f"origin/{default_branch}" if default_branch else "HEAD"
+        resolved = resolve_fix_commit(
+            local_repo, d["merge_commit_sha"] or pr_info.merge_commit, d["head_sha"], branch_ref,
+        )
+        if resolved is None:
+            logger.debug(f"  [{bug_id}] skip: neither the merge commit nor the head of PR #{pr_info.pr_number} is in the clone")
+            return None
+        fix_sha, _origin = resolved
+        rng = resolve_pr_fix_range(local_repo, fix_sha, d["commit_subjects"])
+        pr_info.merge_commit = fix_sha
+        pr_info.merge_method = rng.merge_method
+        return fix_sha, rng.buggy_sha
 
     # ------------------------------------------------------------------
     # PR起点
@@ -565,7 +601,8 @@ class Collector:
         generator: TestGenerator | None = None,
     ) -> BugRecord:
         commit = vcs.get_commit_info(local_repo, fix_sha)
-        language = vcs.detect_language(local_repo)
+        # 言語は設定を正とし、設定が無いときだけ修正コミットのファイルから推定する
+        language = project.language.type or vcs.detect_language(local_repo, fix_sha)
 
         fix = FixInfo(
             commit=fix_sha,
@@ -584,7 +621,7 @@ class Collector:
             fix_commit=fix_sha,
             buggy_files=diff.changed_files,
         )
-        environment = EnvironmentInfo(language=language or project.language.type)
+        environment = EnvironmentInfo(language=language)
 
         # --- 修正の機械的な確認（fix_checks） ---
         fix_checks = {}
@@ -616,7 +653,7 @@ class Collector:
             repository=repo_info,
             reproduction=ReproInfo(
                 environment=environment,
-                existing_test=extract_existing_test(diff.unified_diff, project.language.test_patterns),
+                existing_test=_existing_test(local_repo, buggy_sha, fix_sha, diff.unified_diff, project),
             ),
             fix=fix,
             metadata=MetaInfo(
@@ -642,7 +679,9 @@ class Collector:
                     fix_ref=fix_sha,
                     unified_diff=diff.unified_diff,
                     bug_id=bug_id,
+                    buggy_ref=buggy_sha,
                 )
+                validator.apply_environment(record.reproduction.environment)
         return record
 
     def _classify(
@@ -666,6 +705,7 @@ class Collector:
             bug_id=bug_id,
             fix_title=fix_title,
             source_kind=getattr(issue, "kind", "issue"),
+            labels=list(issue.labels or []),
         )
         try:
             verdict = classifier.classify_bug(task)
@@ -722,6 +762,26 @@ class Collector:
             ),
             validation=ValidationResult(status=SKIPPED),
         )
+
+
+def _existing_test(
+    local_repo: Path, buggy_sha: str, fix_sha: str, unified_diff: str, project: ProjectConfig,
+) -> ExistingTestInfo | None:
+    """
+    修正に同梱されたテストの差分。ソースファイル内のテスト（Rust の #[cfg(test)] 等）の変更も含める
+    （doc/collection-quality-fix.md 4.5節）。コミットから作れなければ差分テキストのファイル単位の分割に戻る。
+    """
+    adapter = get_language_adapter(project.language.type)
+    try:
+        split = split_commit_diff(
+            local_repo, buggy_sha, fix_sha, project.language.test_patterns,
+            adapter.inline_test_ranges if adapter else None, binary=False,
+        )
+    except RuntimeError:
+        return extract_existing_test(unified_diff, project.language.test_patterns)
+    if not split.test_patch.strip():
+        return None
+    return ExistingTestInfo(diff=split.test_patch, files=diff_files(split.test_patch))
 
 
 def generates_on_collect(project: ProjectConfig) -> bool:

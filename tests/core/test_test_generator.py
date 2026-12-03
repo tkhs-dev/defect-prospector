@@ -29,6 +29,7 @@ from bug_prospector.core.models.record import (
     ValidationResult,
 )
 from bug_prospector.core.storage import Storage
+from bug_prospector.core.models.record import FILE_ADDED, FILE_MODIFIED, GeneratedTestFile
 from bug_prospector.core.test_generator import (
     ROUTE_COLLECT,
     ROUTE_GENERATE_TESTS,
@@ -232,6 +233,9 @@ class _FakeValidator:
     def validate(self, *, bug_id: str, **kwargs) -> ValidationResult:
         self.validated_alone.append(bug_id)
         return ValidationResult(status=INVALID)
+
+    def apply_environment(self, environment) -> None:
+        environment.os_hint = "fake-os"
 
 
 def _generator(tmp_path, llm: _FakeLLM, screening: bool = True):
@@ -459,3 +463,39 @@ class TestCollectRoute:
         storage = Storage(tmp_path / "rt")
         storage.save(record)
         assert storage.get("bug-1").reproduction.generation == record.reproduction.generation
+
+
+# ---------------------------------------------------------------------------
+# 生成テストの保存形式・旧データ・再検証（doc/generated-test-verification-fix.md）
+# ---------------------------------------------------------------------------
+
+class TestGeneratedTestSchema:
+    def test_new_fields_round_trip_through_storage(self, tmp_path):
+        g = _generated()
+        g.files = [GeneratedTestFile(path="tests/test_repro.py", change=FILE_ADDED, content="x", diff="d")]
+        g.case_names = ["tests/test_repro.py::test_repro"]
+        record = _record(generated_test=g)
+        record.validation = ValidationResult(status="timeout", detail="test run timed out after 1s")
+        storage = Storage(tmp_path / "dataset")
+        storage.save(record)
+
+        [loaded] = storage.list_all()
+        assert loaded.reproduction.generated_test.files == g.files
+        assert loaded.reproduction.generated_test.case_names == g.case_names
+        assert loaded.validation.detail == "test run timed out after 1s"
+
+
+class TestExportAllFiles:
+    def test_writes_every_file_and_patch(self, tmp_path):
+        g = _generated("tests/test_repro.py")
+        g.files = [
+            GeneratedTestFile(path="tests/test_repro.py", change=FILE_ADDED, content="def test_repro(): pass\n", diff="A\n"),
+            GeneratedTestFile(path="tests/tests.rs", change=FILE_MODIFIED, content="mod repro;\n", diff="B\n"),
+        ]
+        [(_, path)] = export_generated_tests([_record(generated_test=g)], tmp_path)
+
+        assert path == tmp_path / "bug-1" / "tests" / "test_repro.py"
+        assert (tmp_path / "bug-1" / "tests" / "tests.rs").read_text() == "mod repro;\n"
+        assert (tmp_path / "bug-1" / "generated.patch").read_text() == "A\nB\n"
+        meta = json.loads((tmp_path / "bug-1" / "meta.json").read_text())
+        assert [f["path"] for f in meta["files"]] == ["tests/test_repro.py", "tests/tests.rs"]

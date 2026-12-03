@@ -171,8 +171,10 @@ class TestGenerator:
             bug_id=record.id,
             max_attempts=self._llm_config.max_attempts,
             existing_diff=record.fix.diff if with_existing else None,
+            buggy_ref=record.repository.buggy_commit or None,
         )
         self.outcomes[record.id] = (result.confirmed, result.attempts)
+        self._validator.apply_environment(record.reproduction.environment)
 
         if with_existing:
             record.validation = result.existing_validation or ValidationResult(status=ERROR)
@@ -257,7 +259,9 @@ class TestGenerator:
         if with_existing:
             record.validation = self._validator.validate(
                 repo_path=repo_path, fix_ref=record.fix.commit, unified_diff=record.fix.diff, bug_id=record.id,
+                buggy_ref=record.repository.buggy_commit or None,
             )
+            self._validator.apply_environment(record.reproduction.environment)
             logger.info(f"  [{record.id}] existing tests only: validation={record.validation.status}")
         record.reproduction.generation = GenerationInfo(
             status=status,
@@ -312,8 +316,10 @@ def export_generated_tests(records: list[BugRecord], out_dir: Path) -> list[tupl
     """
     reproduction.generated_test を持つレコードのテストソースをファイルとして書き出す（bp export-tests）。
 
-    出力: <out_dir>/<bug_id>/<generated_test.file_path> と、同じディレクトリの meta.json。
-    Returns: 書き出した (レコード, テストファイルのパス) のリスト。
+    出力: <out_dir>/<bug_id>/ に、作成・変更したテストファイルすべて（generated_test.files。旧データは
+    主ファイルのみ）と meta.json。差分を持つデータでは、fix コミットに `git apply` で当てられる
+    generated.patch も書き出す。
+    Returns: 書き出した (レコード, 主ファイルのパス) のリスト。
     """
     exported: list[tuple[BugRecord, Path]] = []
     for record in records:
@@ -321,9 +327,16 @@ def export_generated_tests(records: list[BugRecord], out_dir: Path) -> list[tupl
         if g is None:
             continue
         bug_dir = out_dir / record.id
+        contents = {f.path: f.content for f in g.files} or {g.file_path: g.source_code}
+        contents.setdefault(g.file_path, g.source_code)
+        for rel, content in contents.items():
+            path = bug_dir / _safe_relative_path(rel)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
         test_path = bug_dir / _safe_relative_path(g.file_path)
-        test_path.parent.mkdir(parents=True, exist_ok=True)
-        test_path.write_text(g.source_code, encoding="utf-8")
+        patch = "".join(f.diff for f in g.files if f.diff)
+        if patch:
+            (bug_dir / "generated.patch").write_text(patch, encoding="utf-8")
 
         meta = {
             "bug_id": record.id,
@@ -333,7 +346,11 @@ def export_generated_tests(records: list[BugRecord], out_dir: Path) -> list[tupl
             "fix_commit": record.repository.fix_commit,
             "validation_status": record.validation.status if record.validation else None,
             "file_path": g.file_path,
+            "files": [{"path": f.path, "change": f.change} for f in g.files],
             "function_name": g.function_name,
+            "case_names": g.case_names,
+            "reproducing_cases": g.reproducing_cases,
+            "buggy_outcome": g.buggy_outcome,
             "framework": g.framework,
             "provider": g.provider,
             "model": g.model,

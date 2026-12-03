@@ -12,7 +12,7 @@ from bug_prospector.adapters.vcs.git import GitAdapter
 from bug_prospector.config import LanguageConfig, LLMConfig, ProjectConfig, SourcesConfig
 from bug_prospector.core.collector import Collector, SourceTally, _Run
 from bug_prospector.core.models.issue import KIND_COMMIT, KIND_PULL_REQUEST
-from bug_prospector.core.models.record import ValidationResult
+from bug_prospector.core.models.record import PRInfo, ValidationResult
 from bug_prospector.core.sources import (
     MERGE_COMMIT,
     REBASE,
@@ -169,6 +169,9 @@ class _FakeValidator:
     def validate(self, **kwargs):
         return ValidationResult(status="invalid")
 
+    def apply_environment(self, environment) -> None:
+        pass
+
 
 def _run(tmp_path: Path, repo: Path, tracker, sources: SourcesConfig) -> tuple[Collector, _Run]:
     project = ProjectConfig(
@@ -320,3 +323,45 @@ class TestFinishRecordChecks:
         assert run.checker.ci_shas == [sha]
         assert record.validation.status == "invalid"
         assert record.fix_checks["revert"].passed is False
+
+
+class TestIssueLinkedPrRange:
+    """Issue 起点でも PR 起点と同じ方法で修正範囲を決める（doc/collection-quality-fix.md 4.10節）。"""
+
+    def _tracker(self, details: dict):
+        return SimpleNamespace(get_pull_details=lambda slug, n: details[n])
+
+    def test_rebase_merged_pr_includes_all_commits(self, tmp_path, repo):
+        base = _git(repo, "rev-parse", "HEAD")
+        _commit(repo, "src/lib.rs", "b\n", "Fix one")
+        last = _commit(repo, "src/lib.rs", "c\n", "Fix two")
+        pr = PRInfo(pr_number=5, pr_url="u", title="Fix", merge_commit=last)
+        collector = Collector(Storage(tmp_path / "ds"), tmp_path / "ds")
+
+        fix, buggy = collector._resolve_linked_pr(
+            "b", pr, "o/r", repo, self._tracker({5: _pr_details(5, last, ["Fix one", "Fix two"])}), "main",
+        )
+        assert (fix, buggy) == (last, base)
+        assert pr.merge_method == REBASE
+
+    def test_pr_into_other_branch_is_skipped(self, tmp_path, repo):
+        sha = _git(repo, "rev-parse", "HEAD")
+        pr = PRInfo(pr_number=5, pr_url="u", title="Fix", merge_commit=sha)
+        collector = Collector(Storage(tmp_path / "ds"), tmp_path / "ds")
+        details = {5: _pr_details(5, sha, ["Fix"], base="release-1.x")}
+        assert collector._resolve_linked_pr("b", pr, "o/r", repo, self._tracker(details), "main") is None
+
+
+class TestDetectLanguage:
+    def test_extension_majority_wins_over_auxiliary_files(self, repo):
+        # Rust のリポジトリにドキュメント用の pyproject.toml がある
+        _commit(repo, "pyproject.toml", "[project]\n", "docs tooling")
+        _commit(repo, "src/main.rs", "fn main() {}\n", "add main")
+        sha = _git(repo, "rev-parse", "HEAD")
+        assert GitAdapter().detect_language(repo, sha) == "rust"
+
+    def test_uses_the_given_commit(self, repo):
+        first = _git(repo, "rev-parse", "HEAD")
+        _git(repo, "rm", "-q", "src/lib.rs")
+        _commit(repo, "a.py", "x = 1\n", "python now")
+        assert GitAdapter().detect_language(repo, first) == "rust"

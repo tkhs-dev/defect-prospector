@@ -55,7 +55,7 @@ class _FakeVCS:
     def get_commit_info(self, repo, sha):
         return SimpleNamespace(message="Fix f\n\nlonger body", author_name="a", committed_at=datetime.now(timezone.utc))
 
-    def detect_language(self, repo):
+    def detect_language(self, repo, ref=None):
         return "rust"
 
 
@@ -63,8 +63,22 @@ class _FakeTracker:
     def __init__(self, pr: PRInfo) -> None:
         self._pr = pr
 
-    def get_linked_pr(self, issue_number, slug):
+    def get_linked_pr(self, issue_number, slug, accept_mentioned=False):
         return self._pr
+
+    def get_pull_details(self, slug, number):
+        return {"base_ref": "main", "merge_commit_sha": self._pr.merge_commit, "head_sha": "head",
+                "commit_subjects": ["Fix f"]}
+
+
+@pytest.fixture(autouse=True)
+def _no_git_range_resolution(monkeypatch):
+    """修正範囲の決定（クローンを使う）はここでは対象外なので、マージコミットとその親を返す。"""
+    from bug_prospector.core import collector as collector_module
+    from bug_prospector.core.sources import FixRange
+    monkeypatch.setattr(collector_module, "resolve_fix_commit", lambda repo, merge, head, ref: (merge, "merge_commit"))
+    monkeypatch.setattr(collector_module, "resolve_pr_fix_range",
+                        lambda repo, sha, subjects: FixRange("buggy", sha, "squash"))
 
 
 class _FakeValidator:
@@ -74,6 +88,9 @@ class _FakeValidator:
     def validate(self, **kwargs):
         self.calls += 1
         return ValidationResult(status="valid")
+
+    def apply_environment(self, environment) -> None:
+        pass
 
 
 def _issue() -> IssueInfo:

@@ -17,6 +17,13 @@ class TestCaseResult:
     passed: bool
     duration_seconds: float | None = None
     message: str | None = None  # 失敗メッセージ
+    # テスト対象（テストバイナリ等）。別の対象にある同名テストを区別する（doc/collection-quality-fix.md 4.6節）
+    target: str = ""
+
+    @property
+    def key(self) -> str:
+        """判定に使う識別子。テスト対象が分かれば "<target>::<name>"。"""
+        return f"{self.target}::{self.name}" if self.target else self.name
 
     @classmethod
     def from_dict(cls, d: dict) -> TestCaseResult:
@@ -25,6 +32,7 @@ class TestCaseResult:
             passed=d["passed"],
             duration_seconds=d.get("duration_seconds"),
             message=d.get("message"),
+            target=d.get("target", ""),
         )
 
 
@@ -59,17 +67,44 @@ class PRInfo:
 # ---------------------------------------------------------------------------
 
 @dataclass
+class BuildResult:
+    """テスト実行前のビルド（language.build_timeout の範囲。doc/collection-quality-fix.md 4.3節）。"""
+    succeeded: bool
+    timed_out: bool = False
+    duration_seconds: float = 0.0
+    # ビルドに失敗したターゲット（例: 'serde_test_suite (test "regression")'）
+    failed_targets: list[str] = field(default_factory=list)
+    detail: str = ""          # 失敗時の出力の末尾
+
+    @classmethod
+    def from_dict(cls, d: dict) -> BuildResult:
+        return cls(
+            succeeded=d["succeeded"], timed_out=d.get("timed_out", False),
+            duration_seconds=d.get("duration_seconds", 0.0),
+            failed_targets=d.get("failed_targets", []), detail=d.get("detail", ""),
+        )
+
+
+@dataclass
 class TestRunResult:
     passed: bool
     exit_code: int
+    # 標準出力と標準エラーをまとめた出力（テスト対象の見出しと結果の行の順序を保つため。stderr は通常空）
     stdout: str = ""
     stderr: str = ""
-    duration_seconds: float = 0.0
+    duration_seconds: float = 0.0           # テスト実行（ビルドを除く）の時間
     test_cases: list[TestCaseResult] = field(default_factory=list)
+    timed_out: bool = False   # test_timeout を超えて打ち切られた（出力は残らない）
+    command: str = ""         # 実際に実行したテストコマンド（言語アダプタが補ったもの）
+    build: BuildResult | None = None   # 事前ビルドの結果（ビルドしない言語では None）
 
     @property
     def failed_tests(self) -> list[str]:
-        return [tc.name for tc in self.test_cases if not tc.passed]
+        return [tc.key for tc in self.test_cases if not tc.passed]
+
+    @property
+    def build_failed(self) -> bool:
+        return self.build is not None and not self.build.succeeded
 
     @classmethod
     def from_dict(cls, d: dict) -> TestRunResult:
@@ -80,6 +115,9 @@ class TestRunResult:
             stderr=d.get("stderr", ""),
             duration_seconds=d.get("duration_seconds", 0.0),
             test_cases=[TestCaseResult.from_dict(tc) for tc in d.get("test_cases", [])],
+            timed_out=d.get("timed_out", False),
+            command=d.get("command", ""),
+            build=BuildResult.from_dict(d["build"]) if d.get("build") else None,
         )
 
 
@@ -87,18 +125,47 @@ class TestRunResult:
 # LLMによる再現テスト生成結果
 # ---------------------------------------------------------------------------
 
+# GeneratedTestFile.change の値
+FILE_ADDED = "added"
+FILE_MODIFIED = "modified"
+
+
+@dataclass
+class GeneratedTestFile:
+    """生成テストのために作成・変更したテストファイル1つ（doc/generated-test-verification-fix.md 4.3節）。"""
+    path: str                 # リポジトリルートからの相対パス
+    change: str               # FILE_ADDED / FILE_MODIFIED
+    content: str              # 変更後のファイル全文
+    diff: str = ""            # fix コミットからの差分（unified diff）。fix コミットに git apply で再適用できる
+
+    @classmethod
+    def from_dict(cls, d: dict) -> GeneratedTestFile:
+        return cls(path=d["path"], change=d.get("change", FILE_ADDED), content=d["content"], diff=d.get("diff", ""))
+
+
+# GeneratedTestInfo.buggy_outcome の値
+BUGGY_FAILED = "failed"        # バグ状態で生成テストのケースが実行され、失敗した（動作の再現）
+BUGGY_NOT_BUILT = "not_built"  # バグ状態で生成テストのケースが実行されなかった（ビルド失敗等）。validation.accept_build_failure 時のみ
+
 @dataclass
 class GeneratedTestInfo:
-    """LLMが合成した再現テストの情報（doc/test-generation.md 参照）。"""
-    file_path: str            # テストファイルパス（リポジトリルートからの相対パス）
-    function_name: str | None  # 生成されたテスト関数/メソッド名
-    source_code: str          # 生成されたテストファイルの内容
+    """LLMが合成した再現テストの情報（doc/test-generation.md, doc/generated-test-verification-fix.md）。"""
+    file_path: str            # 主ファイル（生成ケースを含むファイル）のパス（リポジトリルートからの相対パス）
+    function_name: str | None  # 生成されたテスト関数名（case_names の先頭の末尾要素）
+    source_code: str          # 主ファイルの内容
     framework: str            # 言語種別（"rust" / "python" / "java" 等）
     provider: str             # LLMAdapter の実装名（"claude_code" 等）
     model: str                # 使用したモデル名（取得できなければ空文字）
     attempts: int              # confirmed に至るまでに要した試行回数
     confirmed: bool            # buggy:FAIL / fix:PASS を機械的に確認できたか
     generated_at: datetime
+    # 作成・変更したテストファイルすべて（主ファイル以外の登録用の変更、例: tests/tests.rs の mod 宣言も含む）
+    files: list[GeneratedTestFile] = field(default_factory=list)
+    # 生成前の fix 状態の実行には無く、生成後に新しく現れたテストケース名（＝生成テストのケース）
+    case_names: list[str] = field(default_factory=list)
+    # そのうちバグ状態で失敗したケース名
+    reproducing_cases: list[str] = field(default_factory=list)
+    buggy_outcome: str = BUGGY_FAILED   # BUGGY_*
 
     @classmethod
     def from_dict(cls, d: dict) -> GeneratedTestInfo:
@@ -112,6 +179,10 @@ class GeneratedTestInfo:
             attempts=d["attempts"],
             confirmed=d["confirmed"],
             generated_at=datetime.fromisoformat(d["generated_at"]),
+            files=[GeneratedTestFile.from_dict(f) for f in d.get("files", [])],
+            case_names=d.get("case_names", []),
+            reproducing_cases=d.get("reproducing_cases", []),
+            buggy_outcome=d.get("buggy_outcome", BUGGY_FAILED),
         )
 
 
@@ -257,6 +328,11 @@ INVALID = "invalid"       # 両方PASSまたは両方FAIL（テストが差分�
 BASELINE_BROKEN = "baseline_broken"
 PATCH_FAILED = "patch_failed"
 SETUP_FAILED = "setup_failed"
+# fix 状態（無改変の upstream コミット）でテストのビルドに失敗した（計測不能）
+BUILD_FAILED = "build_failed"
+# fix 状態ではビルドできたが、ソース差分を逆パッチしたバグ状態でビルドに失敗した。修正で追加された API を
+# テストが使っている場合など、動作の再現ではないので既定では valid にしない（validation.accept_build_failure）
+BUGGY_BUILD_FAILED = "buggy_build_failed"
 TIMEOUT = "timeout"
 ERROR = "error"
 SKIPPED = "skipped"
@@ -270,6 +346,10 @@ class ValidationResult:
     status: str
     fix_result: TestRunResult | None = None
     buggy_result: TestRunResult | None = None
+    # setup_failed / baseline_broken / timeout / patch_failed / error の理由（出力の末尾等）
+    detail: str = ""
+    # バグ状態の結果。"failed"（テストが失敗した）/ "not_built"（ビルド失敗を再現とみなした）/ ""（valid 以外）
+    buggy_outcome: str = ""
 
     @property
     def is_confirmed_bug(self) -> bool:
@@ -282,6 +362,8 @@ class ValidationResult:
             fix_result=TestRunResult.from_dict(d["fix_result"]) if d.get("fix_result") else None,
             # 旧データに残っている "coverage" キー（カバレッジ計測は削除済み）は無視する
             buggy_result=TestRunResult.from_dict(d["buggy_result"]) if d.get("buggy_result") else None,
+            detail=d.get("detail", ""),
+            buggy_outcome=d.get("buggy_outcome", ""),
         )
 
 
@@ -364,7 +446,8 @@ class FixInfo:
 class MetaInfo:
     collected_at: datetime
     collector_version: str = "0.1.0"
-    schema_version: str = "1.0"
+    # 2.0: doc/collection-quality-fix.md の変更（ビルド結果・テスト対象・実行環境等）。旧データとの互換は持たない
+    schema_version: str = "2.0"
 
     @classmethod
     def from_dict(cls, d: dict) -> MetaInfo:

@@ -36,10 +36,20 @@ Write exactly one new test that:
   - PASSES against the current (already-fixed) code in this working directory
 
 Requirements:
-  - Put the new test in a path matching one of these patterns: {test_patterns}
+  - Put the new test in a path matching one of these patterns: {test_patterns}. \
+    You may either add it to an existing test file or create a new file. If a new \
+    file has to be registered to be compiled and run (e.g. a `mod` declaration in \
+    the crate's test entry point when the project sets `autotests = false`), make \
+    that minimal registration change as well.
+  - Do not modify any file that does not match those patterns (no source changes).
+  - Create and edit files with the Write/Edit tools. Shell redirection, heredocs \
+    and scripts that write files are not permitted and will be denied.
+  - Give the test a name that does not duplicate any existing test's name: the \
+    new test is identified as the test case that newly appears in the test output.
+  - Use only APIs that already exist before the fix. If the test does not even \
+    compile against the pre-fix code, it does not demonstrate the bug.
   - Use the project's existing test framework and conventions (feel free to \
     read existing test files under the repository for style/imports/fixtures).
-  - Do not modify any file other than the new test file you create.
   - You may run the project's test command ({test_command}) to check your new \
     test passes here before finishing.
 
@@ -152,11 +162,27 @@ Answer is_bug=false when any of these apply:
   - other: spam, discussion, or anything else that is not a bug fix.
 Use category=bug when is_bug=true.
 
+Judge by whether the behaviour BEFORE the change was wrong: it contradicted \
+the documentation, the evident intent of the code, an established convention of \
+the project, or what users could reasonably rely on. A change that only makes \
+the program do something it was never designed to do is not a bug fix, even if \
+it is small or its title says "fix".
+  - Typically NOT bug fixes (feature_request): adding a file type, language, \
+    syntax or format to a list of supported ones; a new option, flag, command, \
+    setting or API (including new trait implementations); extending existing \
+    behaviour to new inputs; new diagnostics or messages that were simply absent.
+  - Typically NOT bug fixes (maintenance): rewording messages that were not \
+    misleading, refactoring, performance improvements, dependency updates.
+  - Bug fixes: crashes/panics, wrong or missing output for supported input, \
+    regressions, misleading or incorrect error messages, behaviour that \
+    contradicts the documentation.
+
 Judge only from the information below; do not ask questions. Keep the reason to \
 one or two sentences.
 
 ## Issue
 Title: {issue_title}
+Labels: {labels}
 
 {issue_body}
 
@@ -190,11 +216,27 @@ Answer is_bug=false when any of these apply:
   - other: anything else that is not a bug fix.
 Use category=bug when is_bug=true.
 
+Judge by whether the behaviour BEFORE the change was wrong: it contradicted \
+the documentation, the evident intent of the code, an established convention of \
+the project, or what users could reasonably rely on. A change that only makes \
+the program do something it was never designed to do is not a bug fix, even if \
+it is small or its title says "fix".
+  - Typically NOT bug fixes (feature_request): adding a file type, language, \
+    syntax or format to a list of supported ones; a new option, flag, command, \
+    setting or API (including new trait implementations); extending existing \
+    behaviour to new inputs; new diagnostics or messages that were simply absent.
+  - Typically NOT bug fixes (maintenance): rewording messages that were not \
+    misleading, refactoring, performance improvements, dependency updates.
+  - Bug fixes: crashes/panics, wrong or missing output for supported input, \
+    regressions, misleading or incorrect error messages, behaviour that \
+    contradicts the documentation.
+
 Judge only from the information below; do not ask questions. Keep the reason to \
 one or two sentences.
 
 ## {description_heading}
 Title: {issue_title}
+Labels: {labels}
 
 {issue_body}
 
@@ -295,6 +337,7 @@ class ClaudeCodeAdapter(LLMAdapter):
                 issue_body=task.issue_body,
                 fix_title=task.fix_title or "(unknown)",
                 source_diff=task.source_diff,
+                labels=", ".join(task.labels) or "(none)",
             )
         else:
             is_pr = task.source_kind == "pull_request"
@@ -304,6 +347,7 @@ class ClaudeCodeAdapter(LLMAdapter):
                 issue_title=task.issue_title,
                 issue_body=task.issue_body or "(empty)",
                 source_diff=task.source_diff,
+                labels=", ".join(task.labels) or "(none)",
             )
         verdict, model = self._judge(prompt, _BUG_CLASSIFICATION_SCHEMA, "is_bug", task, kind="classify")
         return BugVerdict(
