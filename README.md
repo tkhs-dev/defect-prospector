@@ -15,6 +15,31 @@ Rust / Java / Python のプロジェクトを対象に、
 
 ## セットアップ
 
+### Ubuntu で一括導入する
+
+`scripts/setup-ubuntu.sh` が、必要なソフトウェアをまとめて導入する（Ubuntu 24.04 で動作確認済み。何度実行しても安全）。
+一般ユーザーで実行する（apt だけ `sudo` を使う）。
+
+```bash
+./scripts/setup-ubuntu.sh            # 標準
+./scripts/setup-ubuntu.sh --nightly  # dependency_pinning を使うなら Rust nightly も入れる
+```
+
+| 導入するもの | 用途 |
+|---|---|
+| apt: `build-essential` `pkg-config` `cmake` `clang` `nasm` `libssl-dev` ほか | 対象プロジェクトのビルド（C依存のcrate、helixのtree-sitter文法、alacrittyのフォント/X11ライブラリ等） |
+| Rust stable（rustup） | テスト検証の `cargo build` / `cargo test` |
+| uv | Python と `bp` の依存管理（`uv sync --extra dev` まで実行する） |
+| Claude Code CLI（2.1.290 以降を確認） | LLMによるバグ判定・テスト生成 |
+| `.env`（無ければ作成） | `GITHUB_TOKEN` の置き場所 |
+
+`--skip-apt`（sudo が使えない環境）、`--skip-claude`（LLM機能を使わない）、`--skip-pydeps` で一部を省ける。
+終了後は新しいシェルを開き、`.env` に `GITHUB_TOKEN` を書き、Claude Code にログインする
+（画面のないサーバーでは、ブラウザのある環境で `claude setup-token` を実行して得たトークンを
+`CLAUDE_CODE_OAUTH_TOKEN` に設定するか、`ANTHROPIC_API_KEY` を設定する）。
+
+### 手動で導入する
+
 ```bash
 uv sync --extra dev
 ```
