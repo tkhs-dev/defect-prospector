@@ -14,10 +14,13 @@ tracker:
     token: ${GITHUB_TOKEN}
 
 search:
-  labels: [C-bug]
+  # Issue 起点（sources.issues）は無効なので使われない。PR のラベルはバグ判定（classify_bugs）に渡される
+  labels: []
   state: closed
-  limit: 500
-  since: "2011-01-01"
+  limit: null
+  # 2022年以降に作成された Issue（PR起点ではマージされた PR）が対象。古いコミットは今のツールチェインで
+  # ビルドできないことが多いため
+  since: "2022-01-01"
   # true: マージ済みPRが紐付いていないIssueはスキップ
   require_pr: true
 

@@ -20,7 +20,9 @@ search:
   state: closed
   # 上限なし（closed Issue 約1650件。GitHub検索の1000件上限は期間分割で回避する）
   limit: null
-  since: "2011-01-01"
+  # 2022年以降に作成された Issue（PR起点ではマージされた PR）が対象。古いコミットは今のツールチェインで
+  # ビルドできないことが多いため
+  since: "2022-01-01"
   # true: マージ済みPRが紐付いていないIssueはスキップ
   require_pr: true
 
@@ -98,7 +100,7 @@ sources:
   # Issueに紐付かないマージ済みPR
   pull_requests:
     enabled: true
-    title_keywords: [fix, bug]      # 例: [fix, bug, panic]。null なら絞らない（LLMバグ判定に任せる）
+    title_keywords: null          # 絞らない（バグかどうかは classify_bugs で判定する。キーワードはバグ修正の取りこぼしになる）
     title_exclude_keywords: [typo, docs, chore]  # 含まれていれば除外（title_keywords の後に適用）
     max_source_lines: 2000
     fix_checks:

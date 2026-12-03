@@ -14,10 +14,13 @@ tracker:
     token: ${GITHUB_TOKEN}
 
 search:
-  labels: ["kind: bug"]
+  # いずれかのラベルが付いた Issue（OR）
+  labels: ["kind: bug", "kind: panic"]
   state: closed
-  limit: 500
-  since: "2011-01-01"
+  limit: null                   # 上限なし（期間で絞る）
+  # 2022年以降に作成された Issue（PR起点ではマージされた PR）が対象。古いコミットは今のツールチェインで
+  # ビルドできないことが多いため
+  since: "2022-01-01"
   # true: マージ済みPRが紐付いていないIssueはスキップ
   require_pr: true
 
@@ -69,6 +72,9 @@ llm:
   # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
   #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
   screening: true
+  # Issue のラベルに加えてLLMでバグ修正かを判定する。ラベルの付け間違いや、Issue と無関係なPRの紐付け
+  # （unrelated_fix）を除く（doc/collection-quality-fix.md 4.1節）
+  classify_bugs: true
   claude_code:
     command: "claude"
     classify_model: "haiku"

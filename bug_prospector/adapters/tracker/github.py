@@ -43,11 +43,11 @@ class GitHubAdapter(IssueTrackerAdapter):
         条件に合う closed Issue を作成日の新しい順に返す。
 
         query.labels が空ならラベルで絞り込まない（ラベルでバグを管理していないプロジェクト向け。
-        バグかどうかは収集時のLLM判定に任せる）。GitHub検索APIは1クエリあたり最大1000件しか
+        バグかどうかは収集時のLLM判定に任せる）。複数あれば、いずれかのラベルが付いたもの（OR）。GitHub検索APIは1クエリあたり最大1000件しか
         返さないため、超える場合は作成日の期間を二分割して検索し直す。
         """
         slug = self.parse_slug(query.repo_url)
-        label_terms = "".join(f" label:{_quote_label(l)}" for l in query.labels)
+        label_terms = _label_term(query.labels)
         linked_pr_term = " linked:pr" if query.linked_pr else ""
         # reason:completed: 「対応しない」「重複」で閉じた Issue を除く（doc/collection-quality-fix.md 4.10節）
         base_q = f"repo:{slug} is:issue is:closed reason:completed{label_terms}{linked_pr_term}"
@@ -99,8 +99,7 @@ class GitHubAdapter(IssueTrackerAdapter):
     ):
         """マージ済みPR（検索結果の Issue オブジェクト）をマージ日の新しい順に返すジェネレータ。"""
         slug = self.parse_slug(repo_url)
-        label_terms = "".join(f" label:{_quote_label(l)}" for l in labels)
-        base_q = f"repo:{slug} is:pr is:merged{label_terms}"
+        base_q = f"repo:{slug} is:pr is:merged{_label_term(labels)}"
         lo = since.date() if since else _GITHUB_EPOCH
         hi = until.date() if until else datetime.now(timezone.utc).date()
         yield from self._search_by_date(base_q, lo, hi, limit, date_field="merged")
@@ -372,6 +371,18 @@ def _mentions_fix(pr_data: dict, issue_number: int) -> bool:
     text = f"{pr_data.get('title') or ''}\n{pr_data.get('body') or ''}"
     ref = rf"(?:#|/issues/){issue_number}\b"
     return re.search(rf"\b{_FIX_KEYWORDS}\b[^\n#]{{0,80}}?{ref}", text, re.IGNORECASE) is not None
+
+
+def _label_term(labels: list[str]) -> str:
+    """
+    検索の label: 修飾子。複数のラベルはカンマ区切り（`label:"a","b"`）にして、いずれかが付いたもの（OR）を探す。
+    `label:a label:b` と並べると、すべてが付いたもの（AND）になってしまう。
+    """
+    if not labels:
+        return ""
+    if len(labels) == 1:
+        return f" label:{_quote_label(labels[0])}"
+    return " label:" + ",".join('"' + l.replace('"', '\\"') + '"' for l in labels)
 
 
 def _quote_label(label: str) -> str:

@@ -60,6 +60,13 @@ class TestSearchBugs:
         _adapter(fake).search_bugs(IssueQuery(repo_url="https://github.com/o/r", labels=["C-bug"]))
         assert "label:C-bug" in fake.queries[0]
 
+    def test_multiple_labels_are_or(self):
+        # `label:a label:b` は AND になる。カンマ区切りでいずれかのラベル（OR）
+        fake = _FakeGithub(date(2020, 1, 1), 3)
+        _adapter(fake).search_bugs(IssueQuery(repo_url="https://github.com/o/r", labels=["B - bug", "B - crash"]))
+        assert 'label:"B - bug","B - crash"' in fake.queries[0]
+        assert fake.queries[0].count("label:") == 1
+
     def test_limit_stops_early_without_splitting(self):
         fake = _FakeGithub(date(2016, 1, 1), 2500)
         query = IssueQuery(
