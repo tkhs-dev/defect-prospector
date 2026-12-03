@@ -82,6 +82,19 @@ def resolve_fix_commit(
     return None
 
 
+def lands_on_default_branch(repo_path: Path, fix_sha: str, base_ref: str, default_branch: str) -> bool:
+    """
+    PRの修正がデフォルトブランチに取り込まれているか。
+
+    PRの base（マージ先のブランチ名）はマージした時点の名前のまま残るので、名前だけで比べると、デフォルト
+    ブランチの名前を変えたリポジトリ（clap は 2026-09 に master → main）の過去のPRをすべて取りこぼす。
+    名前が一致しなければ、修正コミットが現在のデフォルトブランチの履歴に含まれるかで判定する。
+    """
+    if base_ref == default_branch:
+        return True
+    return _is_ancestor(repo_path, fix_sha, f"origin/{default_branch}")
+
+
 def _is_ancestor(repo_path: Path, sha: str, ref: str) -> bool:
     """sha が ref の履歴に含まれるか（＝実際に取り込まれているか）。"""
     r = subprocess.run(

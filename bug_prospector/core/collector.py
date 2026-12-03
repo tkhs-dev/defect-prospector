@@ -60,6 +60,7 @@ from .sources import (
     closing_issue_refs,
     first_parent_commits,
     is_bot,
+    lands_on_default_branch,
     matches_exclude_keywords,
     matches_keywords,
     resolve_fix_commit,
@@ -359,9 +360,6 @@ class Collector:
     ) -> tuple[str, str] | None:
         """Issue に紐付いたPRの (fix, buggy)。マージ先がデフォルトブランチでない・クローンに無いなら None。"""
         d = tracker.get_pull_details(slug, pr_info.pr_number)
-        if default_branch and d["base_ref"] != default_branch:
-            logger.debug(f"  [{bug_id}] skip: PR #{pr_info.pr_number} is based on {d['base_ref']}, not {default_branch}")
-            return None
         branch_ref = f"origin/{default_branch}" if default_branch else "HEAD"
         resolved = resolve_fix_commit(
             local_repo, d["merge_commit_sha"] or pr_info.merge_commit, d["head_sha"], branch_ref,
@@ -370,6 +368,9 @@ class Collector:
             logger.debug(f"  [{bug_id}] skip: neither the merge commit nor the head of PR #{pr_info.pr_number} is in the clone")
             return None
         fix_sha, _origin = resolved
+        if default_branch and not lands_on_default_branch(local_repo, fix_sha, d["base_ref"], default_branch):
+            logger.debug(f"  [{bug_id}] skip: PR #{pr_info.pr_number} is based on {d['base_ref']}, not {default_branch}")
+            return None
         rng = resolve_pr_fix_range(local_repo, fix_sha, d["commit_subjects"])
         pr_info.merge_commit = fix_sha
         pr_info.merge_method = rng.merge_method
@@ -432,9 +433,6 @@ class Collector:
         if not d["merged"] or not d["merge_commit_sha"]:
             logger.debug(f"  [{bug_id}] skip: not merged")
             return None
-        if d["base_ref"] != run.default_branch:
-            logger.debug(f"  [{bug_id}] skip: base is {d['base_ref']}, not {run.default_branch}")
-            return None
         merge_sha = d["merge_commit_sha"]
         if merge_sha in run.known_fix_commits:
             logger.debug(f"  [{bug_id}] skip: fix commit already collected")
@@ -472,6 +470,12 @@ class Collector:
             )
             return None
         fix_sha, origin = resolved
+        # マージ先がデフォルトブランチか（名前を変えたブランチは履歴で確かめる）
+        if not lands_on_default_branch(run.local_repo, fix_sha, d["base_ref"], run.default_branch):
+            logger.debug(
+                f"  [{bug_id}] skip: base is {d['base_ref']} and the fix is not in {run.default_branch}'s history"
+            )
+            return None
         if origin != "merge_commit":
             logger.info(
                 f"  [{bug_id}] merge commit {merge_sha[:12]} is not in the clone; "

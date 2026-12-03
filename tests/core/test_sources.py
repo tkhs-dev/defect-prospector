@@ -212,11 +212,25 @@ class TestCollectPullRequests:
         assert record.validation.status == "invalid"
 
     def test_skips_pr_to_non_default_branch(self, tmp_path, repo):
+        # リリースブランチへのバックポート（デフォルトブランチの履歴に無い）
+        _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+        _git(repo, "checkout", "-q", "-b", "release-1.x")
         merge = _commit(repo, "src/lib.rs", "b\n", "Backport")
+        _git(repo, "checkout", "-q", "main")
         tracker = _FakeTracker({5: _pr_details(5, merge, ["Backport"], base="release-1.x")})
         collector, run = _run(tmp_path, repo, tracker, SourcesConfig())
 
         assert collector._build_pr_record(run, "github-o-r-pr-5", 5) is None
+
+    def test_keeps_pr_whose_base_branch_was_renamed(self, tmp_path, repo):
+        # clap: デフォルトブランチを master → main に変えたので、過去のPRの base は master のまま
+        merge = _commit(repo, "src/lib.rs", "b\n", "Fix f")
+        _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+        tracker = _FakeTracker({5: _pr_details(5, merge, ["Fix f"], base="master")})
+        collector, run = _run(tmp_path, repo, tracker, SourcesConfig())
+
+        record = collector._build_pr_record(run, "github-o-r-pr-5", 5)
+        assert record is not None and record.fix.commit == merge
 
     def test_skips_docs_only_pr(self, tmp_path, repo):
         merge = _commit(repo, "README.md", "docs\n", "Fix typo")
@@ -345,11 +359,22 @@ class TestIssueLinkedPrRange:
         assert pr.merge_method == REBASE
 
     def test_pr_into_other_branch_is_skipped(self, tmp_path, repo):
-        sha = _git(repo, "rev-parse", "HEAD")
+        _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+        _git(repo, "checkout", "-q", "-b", "release-1.x")
+        sha = _commit(repo, "src/lib.rs", "b\n", "Backport")
+        _git(repo, "checkout", "-q", "main")
         pr = PRInfo(pr_number=5, pr_url="u", title="Fix", merge_commit=sha)
         collector = Collector(Storage(tmp_path / "ds"), tmp_path / "ds")
         details = {5: _pr_details(5, sha, ["Fix"], base="release-1.x")}
         assert collector._resolve_linked_pr("b", pr, "o/r", repo, self._tracker(details), "main") is None
+
+    def test_pr_whose_base_branch_was_renamed_is_kept(self, tmp_path, repo):
+        sha = _commit(repo, "src/lib.rs", "b\n", "Fix")
+        _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+        pr = PRInfo(pr_number=5, pr_url="u", title="Fix", merge_commit=sha)
+        collector = Collector(Storage(tmp_path / "ds"), tmp_path / "ds")
+        details = {5: _pr_details(5, sha, ["Fix"], base="master")}
+        assert collector._resolve_linked_pr("b", pr, "o/r", repo, self._tracker(details), "main")[0] == sha
 
 
 class TestDetectLanguage:
