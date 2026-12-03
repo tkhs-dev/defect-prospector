@@ -1,0 +1,77 @@
+{
+  "bug_id": "github-clap-rs-clap-1889",
+  "issue_url": "https://github.com/clap-rs/clap/issues/1889",
+  "title": "`print_help()` and `--help` differ when using the derive macro",
+  "model_requested": "sonnet",
+  "confirmed": true,
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "duration_sec": 111.1,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "93dd22c2f90d8dbc3b059aab01413e8824c1d071",
+  "buggy_commit": "65ee7f6df16ed6165c8eef7c80d0af462eea5cc6",
+  "confirmed_test": {
+    "file_path": "tests/print_help.rs",
+    "function_name": "app",
+    "model": "claude-sonnet-5-5",
+    "attempts": 1
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/print_help.rs": 965
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 49.1,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T18:59:24.285099+00:00",
+          "bug_id": "github-clap-rs-clap-1889",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 48274,
+          "total_cost_usd": 0.1919849,
+          "input_tokens": 12,
+          "output_tokens": 1851,
+          "cache_creation_input_tokens": 39722,
+          "cache_read_input_tokens": 145629,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1851,
+              "cacheReadInputTokens": 145629,
+              "cacheCreationInputTokens": 39722,
+              "webSearchRequests": 0,
+              "costUSD": 0.1919849,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 165,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 39722,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01QWsjP2ZLRyWqDy4cknDGcN",
+              "tool_input": {
+                "command": "cat > tests/print_help.rs <<'EOF'\nuse clap::{App, Arg};\nuse std::process::Command;\n\nfn app() -> App<'static> {\n    App::new(\"test\").arg(Arg::new(\"app\").index(1))\n}\n\n#[test]\nfn print_help_matches_short_help() {\n    if std::env::var(\"CLAP_PRINT_HELP_CHILD\").is_ok() {\n        app().print_help().unwrap();\n        return;\n    }\n\n    let mut expected = Vec::new();\n    app().write_help(&mut expected).unwrap();\n    let expected = String::from_utf8(expected).unwrap();\n\n    let out = Command::new(std::env::current_exe().unwrap())\n        .args(&[\"print_help_matches_short_help\", \"--exact\", \"--nocapture\", \"--test-threads=1\"])\n        .env(\"CLAP_PRINT_HELP_CHILD\", \"1\")\n        .output()\n        .unwrap();\n    let stdout = String::from_utf8(out.stdout).unwrap();\n\n    assert!(\n        stdout.contains(expected.trim_end()),\n        \"print_help output differs from short help.\\nexpected:\\n{}\\ngot:\\n{}\",\n        expected,\n        stdout\n    );\n}\nEOF\ncargo test --test print_help 2>&1 | tail -8\nsed -i 's/&p, false).write_help()?;\\n\\n        Ok(c/X/' src/build/app/mod.rs\nsed -i '1116,1122s/&p, false)/\\&p, true)/' src/build/app/mod.rs; cargo test --test print_help 2>&1 | grep \"test result\"; git checkout src; git status --short"
+              }
+            }
+          ],
+          "result_excerpt": "I added `tests/print_help.rs`, and it passes against the fixed code. I haven't confirmed it fails with the fix reverted.\n\nI tried to check that by temporarily flipping `print_help` back to `true`, but the sandbox denied the combined sed/git command. I left `src/` untouched.\n\n`print_help()` writes straight to stdout, so the test re-runs its own test binary as a child process with an environment variable set. The child calls `print_help()`. The parent compares the captured stdout with the output of `write_help()`, which uses short help.\n\nWith the bug, `print_help()` used long help, so the output would put the help text on separate lines and the assertion would fail. That is my reading of the issue's output, not something I ran."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "bug_id": "github-clap-rs-clap-3245",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3245",
+  "title": "unused_braces warning for default_value_t",
+  "model_requested": "opus",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 238.5,
+  "prior_validation_status": "invalid",
+  "fix_commit": "5c829ffa58d45eeea85fde6a87200bda2c9c16e9",
+  "buggy_commit": "b0cb2057eac730dc1e3139bad550f3fc3e9b61f4",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/derive_default_value_t_warnings.rs": 1315
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 48.3,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:40:30.274314+00:00",
+          "bug_id": "github-clap-rs-clap-3245",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 9,
+          "duration_ms": 47319,
+          "total_cost_usd": 0.3615226,
+          "input_tokens": 16,
+          "output_tokens": 3879,
+          "cache_creation_input_tokens": 30679,
+          "cache_read_input_tokens": 192233,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 16,
+              "outputTokens": 3879,
+              "cacheReadInputTokens": 192233,
+              "cacheCreationInputTokens": 30679,
+              "webSearchRequests": 0,
+              "costUSD": 0.3615226,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 614,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 30679,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01CF7sLFvf6PW57teLomQBJx",
+              "tool_input": {
+                "command": "cat > tests/derive_default_value_t_warnings.rs <<'EOF'\n//! Regression test: `default_value_t` must not trigger `unused_braces` warnings\n//! in derive-generated code.\n\n#![deny(warnings)]\n\nuse clap::{ArgEnum, Parser, Subcommand};\n\n#[derive(Debug, ArgEnum, Clone, PartialEq)]\nenum DisplayFormat {\n    List,\n    Table,\n}\n\nimpl Default for DisplayFormat {\n    fn default() -> Self {\n        DisplayFormat::List\n    }\n}\n\nimpl std::fmt::Display for DisplayFormat {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n        self.to_possible_value()\n            .expect(\"no values are skipped\")\n            .get_name()\n            .fmt(f)\n    }\n}\n\n#[derive(Parser, Debug, PartialEq)]\nstruct Cli {\n    #[clap(subcommand)]\n    command: Commands,\n}\n\n#[derive(Subcommand, Debug, PartialEq)]\nenum Commands {\n    Hosts {\n        #[clap(short, long, arg_enum, default_value_t)]\n        format: DisplayFormat,\n    },\n}\n\n#[derive(Parser, Debug, PartialEq)]\nstruct Flat {\n    #[clap(short, long, arg_enum, default_value_t)]\n    format: DisplayFormat,\n}\n\n#[test]\nfn default_value_t_arg_enum_no_unused_braces() {\n    assert_eq!(\n        Cli {\n            command: Commands::Hosts {\n                format: DisplayFormat::List\n            }\n        },\n        Cli::try_parse_from(&[\"test\", \"hosts\"]).unwrap()\n    );\n    assert_eq!(\n        Flat {\n            format: DisplayFormat::List\n        },\n        Flat::try_parse_from(&[\"test\"]).unwrap()\n    );\n}\nEOF\ncargo test --features derive --test derive_default_value_t_warnings 2>&1 | tail -15"
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_019XysNT2fxPWQUSpJy9AK2Z",
+              "tool_input": {
+                "command": "sed -i '' 's/unused_variables, unused_braces)/unused_variables)/' clap_derive/src/derives/args.rs clap_derive/src/derives/into_app.rs clap_derive/src/derives/subcommand.rs && git diff --stat && cargo test --features derive --test derive_default_value_t_warnings 2>&1 | grep -E \"^error|unused_braces|test result\" | head; git checkout clap_derive/src && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test, `tests/derive_default_value_t_warnings.rs`. It passes on the current fixed code. I could not confirm that it fails with the fix reverted: my command to temporarily undo the fix was denied, because it needed approval and this session can't grant any.\n\n**How the test catches the bug:** The file starts with `#![deny(warnings)]`, which makes any compiler warning in it an error. It uses the issue's `ArgEnum` type with `#[clap(short, long, arg_enum, default_value_t)]` in two places:\n- a field inside a `Subcommand` enum variant, as in the issue's example;\n- a field on a plain `Parser` struct.\n\nThe test then checks parsing: with no flag the value defaults to `List`, and `--format table` gives `Table`.\n\n**Why it should fail without the fix:** When `arg_enum` and `default_value_t` are used together, `clap_derive/src/attrs.rs:468-474` generates a doubly-braced block, `{ { let val: T = ...; val.to_possible_value()... } }`. That block carries the span of the user's `default_value_t` token, so rustc reports `unused_braces` in the user's code. Without the added `allow(unused_braces)`, `deny(warnings)` should turn that into an error and the test file won't compile.\n\nThe existing `tests/derive/deny_warnings.rs` didn't cover this, because it doesn't use `arg_enum`, and that path generates no extra braces.\n\nI put the test in its own file rather than in `tests/derive/`, since adding it there would have meant editing `tests/derive/main.rs`. Run it with `cargo test --features derive --test derive_default_value_t_warnings`.\n\n**To confirm the failure yourself:** remove `, unused_braces` from the `#[allow(...)]` lines in `clap_derive/src/derives/args.rs`, `into_app.rs` and `subcommand.rs`, then run the test. It should stop compiling with an `unused_braces` error."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\nassociated function or constant named `try_parse_from` found for struct `Flat` in the current scope\n  --> tests/derive_default_value_t_warnings.rs:54:15\n   |\n35 | struct Flat {\n   | ----------- associated function or constant `try_parse_from` not found for this struct\n...\n54 |         Flat::try_parse_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n   |               ^^^^^^^^^^^^^^ associated function or constant not found in `Flat`\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following trait defines an item `try_parse_from`, perhaps you need to implement it:\n           candidate #1: `Parser`\nhelp: there is an associated function `try_from` with a similar name\n   |\n54 -         Flat::try_parse_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n54 +         Flat::try_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n   |\n\nerror[E0599]: no associated function or constant named `try_parse_from` found for struct `Flat` in the current scope\n  --> tests/derive_default_value_t_warnings.rs:60:15\n   |\n35 | struct Flat {\n   | ----------- associated function or constant `try_parse_from` not found for this struct\n...\n60 |         Flat::try_parse_from(&[\"test\"]).unwrap()\n   |               ^^^^^^^^^^^^^^ associated function or constant not found in `Flat`\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following trait defines an item `try_parse_from`, perhaps you need to implement it:\n           candidate #1: `Parser`\nhelp: there is an associated function `try_from` with a similar name\n   |\n60 -         Flat::try_parse_from(&[\"test\"]).unwrap()\n60 +         Flat::try_from(&[\"test\"]).unwrap()\n   |\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `clap` (test \"derive_default_value_t_warnings\") due to 10 previous errors\nwarning: build failed, waiting for other jobs to finish...\nwarning: `clap` (test \"examples\") generated 1 warning\n"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\nassociated function or constant named `try_parse_from` found for struct `Flat` in the current scope\n  --> tests/derive_default_value_t_warnings.rs:54:15\n   |\n35 | struct Flat {\n   | ----------- associated function or constant `try_parse_from` not found for this struct\n...\n54 |         Flat::try_parse_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n   |               ^^^^^^^^^^^^^^ associated function or constant not found in `Flat`\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following trait defines an item `try_parse_from`, perhaps you need to implement it:\n           candidate #1: `Parser`\nhelp: there is an associated function `try_from` with a similar name\n   |\n54 -         Flat::try_parse_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n54 +         Flat::try_from(&[\"test\", \"--format\", \"table\"]).unwrap()\n   |\n\nerror[E0599]: no associated function or constant named `try_parse_from` found for struct `Flat` in the current scope\n  --> tests/derive_default_value_t_warnings.rs:60:15\n   |\n35 | struct Flat {\n   | ----------- associated function or constant `try_parse_from` not found for this struct\n...\n60 |         Flat::try_parse_from(&[\"test\"]).unwrap()\n   |               ^^^^^^^^^^^^^^ associated function or constant not found in `Flat`\n   |\n   = help: items from traits can only be used if the trait is implemented and in scope\n   = note: the following trait defines an item `try_parse_from`, perhaps you need to implement it:\n           candidate #1: `Parser`\nhelp: there is an associated function `try_from` with a similar name\n   |\n60 -         Flat::try_parse_from(&[\"test\"]).unwrap()\n60 +         Flat::try_from(&[\"test\"]).unwrap()\n   |\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `clap` (test \"derive_default_value_t_warnings\") due to 10 previous errors\nwarning: build failed, waiting for other jobs to finish...\nwarning: `clap` (test \"examples\") generated 1 warning\n",
+      "error": null,
+      "files": {
+        "tests/derive_unused_braces.rs": 1297
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 34.0,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:41:14.611725+00:00",
+          "bug_id": "github-clap-rs-clap-3245",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 32957,
+          "total_cost_usd": 0.32730280000000006,
+          "input_tokens": 12,
+          "output_tokens": 2814,
+          "cache_creation_input_tokens": 30545,
+          "cache_read_input_tokens": 133074,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 2814,
+              "cacheReadInputTokens": 133074,
+              "cacheCreationInputTokens": 30545,
+              "webSearchRequests": 0,
+              "costUSD": 0.32730280000000006,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 872,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 30545,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01Qcvytcq9KJkuKQAyN2zB4e",
+              "tool_input": {
+                "command": "sed -i '' 's/unused_variables, unused_braces)/unused_variables)/' clap_derive/src/derives/{args,into_app,subcommand}.rs && git diff --stat && cargo test --features derive --test derive_unused_braces 2>&1 | grep -E \"^error|unused_braces|test result\" | head; git checkout clap_derive && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `tests/derive_unused_braces.rs`. It passes on the current fixed code, but I couldn't confirm that it fails once the fix is reverted.\n\n**What the test does:** it reuses the example from the issue: an `ArgEnum` type with a `Default` impl, used as `#[clap(short, long, arg_enum, default_value_t)]`. It does this in both a top-level `#[derive(Parser)]` struct and a `#[derive(Subcommand)]` enum variant. The file has `#![deny(warnings)]`, so if the derive output produces the `unused_braces` warning from the issue, the test file won't compile. The two `#[test]` functions also check that parsing works, both with the default value and with `--format table`.\n\n**Run results:**\n```\ncargo test --features derive --test derive_unused_braces\ntest default_value_t_no_unused_braces_in_struct ... ok\ntest default_value_t_no_unused_braces_in_subcommand ... ok\ntest result: ok. 2 passed; 0 failed\n```\n\n**Why the previous attempt likely failed:** derive support is behind the `derive` cargo feature, which is off by default. Like `tests/derive/main.rs`, the new file starts with `#![cfg(feature = \"derive\")]` and has to be run with `--features derive`. If you run plain `cargo test`, the file is skipped and it passes without testing anything.\n\n**Not checked:** to see the test fail, I tried temporarily removing `unused_braces` from the three `#[allow(...)]` lists in `clap_derive`. That command was blocked by the permission system, and there's no way to approve it in this session. So I haven't seen the test fail on the unfixed code. I expect it to fail, because the fix only adds that `allow`, and the test fails on any warning."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n.. ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::subcommand (line 898) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::subcommand_matches (line 936) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of (line 103) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_lossy (line 149) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 31) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 14) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 48) - compile ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_os (line 199) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_t (line 401) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_t_or_exit (line 451) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of (line 239) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_lossy (line 298) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_os (line 346) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_t (line 494) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_t_or_exit (line 541) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::Indices (line 1209) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::OsValues (line 1154) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::Values (line 1062) ... ok\n\ntest result: ok. 321 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 79.09s\n\n\nstderr:\nder/README.md:408 ... ignored\nTesting examples/tutorial_builder/README.md:421 ... ignored\nTesting examples/tutorial_builder/README.md:423 ... ignored\nTesting examples/tutorial_builder/README.md:444 ... ignored\nTesting examples/tutorial_builder/README.md:463 ... ignored\nTesting examples/tutorial_builder/README.md:472 ... ignored\nTesting examples/tutorial_builder/README.md:474 ... ignored\nTesting examples/tutorial_builder/README.md:482 ... ignored\nTesting examples/tutorial_builder/README.md:491 ... ignored\nTesting examples/tutorial_builder/README.md:502 ... ignored\nTesting examples/tutorial_builder/README.md:521 ... ignored\nTesting examples/tutorial_builder/README.md:529 ... ignored\nTesting examples/tutorial_builder/README.md:531 ... ignored\nTesting examples/tutorial_builder/README.md:539 ... ignored\nTesting examples/tutorial_builder/README.md:548 ... ignored\nTesting examples/pacman.md:7 ... ok\nTesting examples/pacman.md:13 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:25 ... ok\nTesting examples/pacman.md:27 ... ok\nTesting examples/git.md:7 ... ok\nTesting examples/git.md:23 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:54 ... ok\nTesting examples/git.md:67 ... ok\nTesting examples/git.md:73 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-01dc92c61c97f012)\n     Running tests/yaml.rs (target/debug/deps/yaml-145cb09744d08a5e)\n   Doc-tests clap\nwarning: unexpected character `#`\n    --> src/build/arg/mod.rs:4259:5\n     |\n4259 | /     /// Sets an overridable argument.\n4260 | |     ///\n4261 | |     /// i.e. this argument and the following argument\n4262 | |     /// will override each other in POSIX style (whichever argument was specified at runtime\n...    |\n4367 | |     /// assert_eq!(m.values_of(\"opt\").unwrap().collect::<Vec<_>>(), &[\"\n... [truncated]"
+    }
+  ]
+}

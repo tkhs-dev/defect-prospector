@@ -1,0 +1,142 @@
+{
+  "bug_id": "github-clap-rs-clap-3358",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3358",
+  "title": "`clap_man` doesn't render optional values with `[=<VALUE>]`",
+  "model_requested": "opus",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 138.3,
+  "prior_validation_status": "invalid",
+  "fix_commit": "c04bd0d59c79260626cd38573c5d274fc1acd5ff",
+  "buggy_commit": "4c039309b614ee4523c67a243afc38af11860de9",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "clap_mangen/tests/testsuite/optional_value_markers.rs": 976
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 37.3,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:44:16.825707+00:00",
+          "bug_id": "github-clap-rs-clap-3358",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 10,
+          "duration_ms": 36416,
+          "total_cost_usd": 0.3357252,
+          "input_tokens": 16,
+          "output_tokens": 2973,
+          "cache_creation_input_tokens": 29644,
+          "cache_read_input_tokens": 195246,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 16,
+              "outputTokens": 2973,
+              "cacheReadInputTokens": 195246,
+              "cacheCreationInputTokens": 29644,
+              "webSearchRequests": 0,
+              "costUSD": 0.3357252,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 409,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 29644,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01LnpbgWi61sXupwUa6KgmCf",
+              "tool_input": {
+                "command": "cargo test --test testsuite optional_values_render 2>&1 | grep \"test \"; git diff HEAD~1 --stat; git show HEAD~1:clap_mangen/src/render.rs > /tmp/old_render.rs 2>/dev/null; git log --oneline -3 -- src/render.rs"
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_014FwriP4V6mLqhCnw12wNRh",
+              "tool_input": {
+                "command": "git checkout 1ffb9a80 -- src/render.rs && cargo test --test testsuite optional_values_render 2>&1 | grep -E \"test |should render|color|config\" | head; git checkout HEAD -- src/render.rs && git status --short"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `clap_mangen/tests/testsuite/optional_value_markers.rs`. It passes on the fixed code. I couldn't run it with the fix reverted, so the claim that it fails without the fix rests on the old snapshots, not a test run.\n\n**The test (`optional_values_render_as_optional`):** It builds a command with two options whose value is optional (`num_args(0..=1)`), renders the man page to a string, and checks two option headers:\n- `--color`, with `require_equals(true)`, must render as `\\fB\\-\\-color\\fR[=\\fI<WHEN>\\fR]`.\n- `--config`, without it, must render as `\\fB\\-\\-config\\fR [\\fI<FILE>\\fR]`.\n\n**Result here:** `cargo test --test testsuite optional_values_render` → 1 passed.\n\n**Why it should fail without the fix:** The sandbox blocked swapping the old `src/render.rs` back in, so I looked at the commit just before the fix (`1ffb9a80`) instead. Its snapshot files record the old output for optional values as `\\fB\\-\\-config\\fR=\\fIFILE\\fR`: no brackets, no `<…>`, always `=`, so the value looks required. Neither expected string appears in that output, so both assertions would fail if the fix were reverted.\n\nNo other files were changed."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\nd panic ... ok\ntest version::version_short_flag_no_version ... ok\ntest version::version_short_flag_with_both ... ok\ntest version::version_short_flag_with_long_version ... ok\ntest version::version_short_flag_with_version ... ok\n\ntest result: ok. 886 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest example_tests ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.93s\n\n\nrunning 21 tests\ntest arg::name_from_value ... ok\ntest arg::name_from_long ... ok\ntest arg::name_explicit ... ok\ntest arg::short ... ok\ntest arg::positional ... ok\ntest arg::long_version ... ok\ntest arg::long_help ... ok\ntest arg::short_and_long ... ok\ntest arg::short_help ... ok\ntest arg::name_none_fails - should panic ... ok\ntest arg::short_only_fails - should panic ... ok\ntest arg::short_version ... ok\ntest arg::short_with_value ... ok\ntest arg_impl::arg_name_dashed ... ok\ntest arg::optional_value ... ok\ntest arg_impl::arg_value_dashed_with_long_arg ... ok\ntest arg_impl::char_ident ... ok\ntest arg_impl::arg_value_dashed_with_short_arg ... ok\ntest arg_impl::char_literal ... ok\ntest arg_impl::string_ident ... ok\ntest arg_impl::string_literal ... ok\n\ntest result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest ui_tests ... FAILED\n\nfailures:\n\n---- ui_tests stdout ----\n\nthread 'ui_tests' (47319849) panicked at /Users/daiki.mukai/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/trycmd-0.15.9/src/runner.rs:123:17:\n5 of 7 tests failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ui_tests\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s\n\n\nstderr:\n|           \n  16   16 |           [default: clap]\n  17   17 |           [aliases: --app-name]\n  18   18 | \n  19      -   [ENV]\n  20      -           Read from env var when arg is not present.\n  21      -           \n  22      -           [env: ENV_ARG=]\n  23      - \n  24   19 | Options:\n  25   20 |       --verbose\n  26   21 |           more log\n  27   22 | \n  28   23 |   -c, --config <MODE>\n          ⋮\n  43   38 |   -h, --help\n  44   39 |           Print help (see a summary with '-h')\n  45   40 | \n  46   41 |   -V, --version\n  47   42 |           Print version\nstderr:\n\nTesting tests/ui/h_flag_stdout.toml ... failed 1s 662ms 616us 83ns\nExit: success\n\n---- expected: stdout\n++++ actual:   stdout\n   1      - Usage: stdio-fixture[EXE] [OPTIONS] [NAME] [ENV] [COMMAND]\n        1 + Usage: stdio-fixture [OPTIONS] [NAME] [COMMAND]\n   2    2 | \n   3    3 | Commands:\n   4    4 |   more                    \n   5    5 |   test                    Subcommand with one visible alias [aliases: do-stuff]\n   6    6 |   test_2                  several visible aliases [aliases: do-other-stuff, tests]\n          ⋮\n   9    9 |   test_5, -e, --test-hdr  all kinds of visible aliases [aliases: -r, -y, tests_4k]\n  10   10 |   help                    Print this message or the help of the given subcommand(s)\n  11   11 | \n  12   12 | Arguments:\n  13   13 |   [NAME]  App name [default: clap] [aliases: --app-name]\n  14      -   [ENV]   Read from env var when arg is not present. [env: ENV_ARG=]\n  15   14 | \n  16   15 | Options:\n  17   16 |       --verbose        log\n  18   17 |   -c, --config <MODE>  Speed configuration [default: fast] [possible values: fast, slow]\n  19   18 |   -f <FRUITS>          List of fruits [default: apple banane orange] [aliases: -b]\n  20   19 |   -h, --help           Print help (see more with '--help')\n  21   20 |   -V, --version        Print \n... [truncated]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\nd panic ... ok\ntest version::version_short_flag_no_version ... ok\ntest version::version_short_flag_with_both ... ok\ntest version::version_short_flag_with_long_version ... ok\ntest version::version_short_flag_with_version ... ok\n\ntest result: ok. 886 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest example_tests ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.93s\n\n\nrunning 21 tests\ntest arg::name_from_value ... ok\ntest arg::name_from_long ... ok\ntest arg::name_explicit ... ok\ntest arg::short ... ok\ntest arg::positional ... ok\ntest arg::long_version ... ok\ntest arg::long_help ... ok\ntest arg::short_and_long ... ok\ntest arg::short_help ... ok\ntest arg::name_none_fails - should panic ... ok\ntest arg::short_only_fails - should panic ... ok\ntest arg::short_version ... ok\ntest arg::short_with_value ... ok\ntest arg_impl::arg_name_dashed ... ok\ntest arg::optional_value ... ok\ntest arg_impl::arg_value_dashed_with_long_arg ... ok\ntest arg_impl::char_ident ... ok\ntest arg_impl::arg_value_dashed_with_short_arg ... ok\ntest arg_impl::char_literal ... ok\ntest arg_impl::string_ident ... ok\ntest arg_impl::string_literal ... ok\n\ntest result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest ui_tests ... FAILED\n\nfailures:\n\n---- ui_tests stdout ----\n\nthread 'ui_tests' (47319849) panicked at /Users/daiki.mukai/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/trycmd-0.15.9/src/runner.rs:123:17:\n5 of 7 tests failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ui_tests\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s\n\n\nstderr:\n|           \n  16   16 |           [default: clap]\n  17   17 |           [aliases: --app-name]\n  18   18 | \n  19      -   [ENV]\n  20      -           Read from env var when arg is not present.\n  21      -           \n  22      -           [env: ENV_ARG=]\n  23      - \n  24   19 | Options:\n  25   20 |       --verbose\n  26   21 |           more log\n  27   22 | \n  28   23 |   -c, --config <MODE>\n          ⋮\n  43   38 |   -h, --help\n  44   39 |           Print help (see a summary with '-h')\n  45   40 | \n  46   41 |   -V, --version\n  47   42 |           Print version\nstderr:\n\nTesting tests/ui/h_flag_stdout.toml ... failed 1s 662ms 616us 83ns\nExit: success\n\n---- expected: stdout\n++++ actual:   stdout\n   1      - Usage: stdio-fixture[EXE] [OPTIONS] [NAME] [ENV] [COMMAND]\n        1 + Usage: stdio-fixture [OPTIONS] [NAME] [COMMAND]\n   2    2 | \n   3    3 | Commands:\n   4    4 |   more                    \n   5    5 |   test                    Subcommand with one visible alias [aliases: do-stuff]\n   6    6 |   test_2                  several visible aliases [aliases: do-other-stuff, tests]\n          ⋮\n   9    9 |   test_5, -e, --test-hdr  all kinds of visible aliases [aliases: -r, -y, tests_4k]\n  10   10 |   help                    Print this message or the help of the given subcommand(s)\n  11   11 | \n  12   12 | Arguments:\n  13   13 |   [NAME]  App name [default: clap] [aliases: --app-name]\n  14      -   [ENV]   Read from env var when arg is not present. [env: ENV_ARG=]\n  15   14 | \n  16   15 | Options:\n  17   16 |       --verbose        log\n  18   17 |   -c, --config <MODE>  Speed configuration [default: fast] [possible values: fast, slow]\n  19   18 |   -f <FRUITS>          List of fruits [default: apple banane orange] [aliases: -b]\n  20   19 |   -h, --help           Print help (see more with '--help')\n  21   20 |   -V, --version        Print version\nstderr:\n\nUpdate snapshots with `TRYCMD=overwrite`\nDebug output with `TRYCMD=dump`\nerror: test failed, to rerun pass `--test ui`\n",
+      "error": null,
+      "files": {
+        "clap_mangen/tests/optional_value_markers.rs": 981
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 43.1,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:45:52.847504+00:00",
+          "bug_id": "github-clap-rs-clap-3358",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 10,
+          "duration_ms": 41992,
+          "total_cost_usd": 0.3706052,
+          "input_tokens": 14,
+          "output_tokens": 3730,
+          "cache_creation_input_tokens": 32853,
+          "cache_read_input_tokens": 165626,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 14,
+              "outputTokens": 3730,
+              "cacheReadInputTokens": 165626,
+              "cacheCreationInputTokens": 32853,
+              "webSearchRequests": 0,
+              "costUSD": 0.3706052,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 585,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 32853,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01RYmAcX7ueaKvjwknpAXNJA",
+              "tool_input": {
+                "command": "cat > clap_mangen/tests/optional_value_markers.rs <<'EOF'\nfn render(cmd: clap::Command) -> String {\n    let mut buf = Vec::new();\n    clap_mangen::Man::new(cmd).render(&mut buf).unwrap();\n    String::from_utf8(buf).unwrap()\n}\n\n#[test]\nfn optional_values_render_as_optional() {\n    let cmd = clap::Command::new(\"my-app\")\n        .arg(\n            clap::Arg::new(\"config\")\n                .long(\"config\")\n                .value_name(\"FILE\")\n                .require_equals(true)\n                .num_args(0..=1)\n                .help(\"Optional config file\"),\n        )\n        .arg(\n            clap::Arg::new(\"output\")\n                .long(\"output\")\n                .value_name(\"PATH\")\n                .num_args(0..=1)\n                .help(\"Optional output\"),\n        );\n    let out = render(cmd);\n    assert!(\n        out.contains(\"\\\\fB\\\\-\\\\-config\\\\fR[=\\\\fI<FILE>\\\\fR]\"),\n        \"unexpected output:\\n{out}\"\n    );\n    assert!(\n        out.contains(\"\\\\fB\\\\-\\\\-output\\\\fR [\\\\fI<PATH>\\\\fR]\"),\n        \"unexpected output:\\n{out}\"\n    );\n}\nEOF\ncargo test -p clap_mangen --test optional_value_markers 2>&1 | grep \"test result\"\ngit show f4ba05b6 -- clap_mangen/src | git apply -R && cargo test -p clap_mangen --test optional_value_markers 2>&1 | grep -E \"test result|config\"; git checkout clap_mangen/src; git status --short"
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01F5xAT93gfsH2uAgK4nTz99",
+              "tool_input": {
+                "command": "git show f4ba05b6 -- clap_mangen/src | git apply -R && cargo test -p clap_mangen --test optional_value_markers 2>&1 | grep -E \"test result|config.fR\"; git checkout clap_mangen/src; git status --short"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test, `clap_mangen/tests/optional_value_markers.rs`. It passes on the current (fixed) code. I couldn't run it with the fix reverted, because temporarily undoing the fix needed a permission prompt and this session has no way to approve one. So the claim that it fails on the buggy code comes from reading the code, not from a run.\n\n**What it checks:** it builds a command with two options that take an optional value (`num_args(0..=1)`), renders the man page with `clap_mangen::Man`, and looks for:\n- `--config` (which uses `require_equals(true)`) rendered as `\\fB\\-\\-config\\fR[=\\fI<FILE>\\fR]`, i.e. `--config[=<FILE>]`\n- `--output` rendered as `\\fB\\-\\-output\\fR [\\fI<PATH>\\fR]`, i.e. `--output [<PATH>]`\n\n**Why it should fail without the fix:** the old `options()` code wrote every value the same way: `=` followed by the italic value name, like `--config=FILE`. It had no brackets and no `<...>`, so the value looked required. Neither expected string can appear in that output.\n\n**About the earlier failure:** the error came from `ui_tests` in the root `clap` crate. Those snapshot tests expect an `[ENV]` argument and a `[EXE]` suffix that this local build doesn't produce. That has nothing to do with `clap_mangen`, and nothing I changed touches it. I put the new test in `clap_mangen/tests/` because that crate is where the bug was. If the tool's `tests/**` pattern only accepts the repository root, the file would need to move, but the root `clap` crate doesn't seem to list `clap_mangen` as a dependency, so the test probably wouldn't compile there.\n\nCommand to run it: `cargo test -p clap_mangen --test optional_value_markers` → 1 passed."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\nld panic ... ok\ntest version::version_short_flag_no_version ... ok\ntest version::version_short_flag_with_both ... ok\ntest version::version_short_flag_with_long_version ... ok\ntest version::version_short_flag_with_version ... ok\n\ntest result: ok. 886 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest example_tests ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s\n\n\nrunning 21 tests\ntest arg::long_help ... ok\ntest arg::long_version ... ok\ntest arg::name_explicit ... ok\ntest arg::short ... ok\ntest arg::name_from_long ... ok\ntest arg::positional ... ok\ntest arg::name_from_value ... ok\ntest arg::short_and_long ... ok\ntest arg::optional_value ... ok\ntest arg::short_help ... ok\ntest arg::name_none_fails - should panic ... ok\ntest arg::short_version ... ok\ntest arg::short_with_value ... ok\ntest arg::short_only_fails - should panic ... ok\ntest arg_impl::arg_name_dashed ... ok\ntest arg_impl::arg_value_dashed_with_long_arg ... ok\ntest arg_impl::arg_value_dashed_with_short_arg ... ok\ntest arg_impl::char_ident ... ok\ntest arg_impl::char_literal ... ok\ntest arg_impl::string_ident ... ok\ntest arg_impl::string_literal ... ok\n\ntest result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest ui_tests ... FAILED\n\nfailures:\n\n---- ui_tests stdout ----\n\nthread 'ui_tests' (47331735) panicked at /Users/daiki.mukai/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/trycmd-0.15.9/src/runner.rs:123:17:\n5 of 7 tests failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ui_tests\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n\nstderr:\n    \n  16   16 |           [default: clap]\n  17   17 |           [aliases: --app-name]\n  18   18 | \n  19      -   [ENV]\n  20      -           Read from env var when arg is not present.\n  21      -           \n  22      -           [env: ENV_ARG=]\n  23      - \n  24   19 | Options:\n  25   20 |       --verbose\n  26   21 |           more log\n  27   22 | \n  28   23 |   -c, --config <MODE>\n          ⋮\n  43   38 |   -h, --help\n  44   39 |           Print help (see a summary with '-h')\n  45   40 | \n  46   41 |   -V, --version\n  47   42 |           Print version\nstderr:\n\nTesting tests/ui/arg_required_else_help_stderr.toml ... failed 132ms 692us 375ns\nExit: 2\nstdout:\n\n\n---- expected: stderr\n++++ actual:   stderr\n   1      - Usage: stdio-fixture[EXE] [OPTIONS] [NAME] [ENV] [COMMAND]\n        1 + Usage: stdio-fixture [OPTIONS] [NAME] [COMMAND]\n   2    2 | \n   3    3 | Commands:\n   4    4 |   more                    \n   5    5 |   test                    Subcommand with one visible alias [aliases: do-stuff]\n   6    6 |   test_2                  several visible aliases [aliases: do-other-stuff, tests]\n          ⋮\n   9    9 |   test_5, -e, --test-hdr  all kinds of visible aliases [aliases: -r, -y, tests_4k]\n  10   10 |   help                    Print this message or the help of the given subcommand(s)\n  11   11 | \n  12   12 | Arguments:\n  13   13 |   [NAME]  App name [default: clap] [aliases: --app-name]\n  14      -   [ENV]   Read from env var when arg is not present. [env: ENV_ARG=]\n  15   14 | \n  16   15 | Options:\n  17   16 |       --verbose        log\n  18   17 |   -c, --config <MODE>  Speed configuration [default: fast] [possible values: fast, slow]\n  19   18 |   -f <FRUITS>          List of fruits [default: apple banane orange] [aliases: -b]\n  20   19 |   -h, --help           Print help (see \n... [truncated]"
+    }
+  ]
+}

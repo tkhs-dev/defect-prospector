@@ -1,0 +1,78 @@
+{
+  "bug_id": "github-clap-rs-clap-1889",
+  "issue_url": "https://github.com/clap-rs/clap/issues/1889",
+  "title": "`print_help()` and `--help` differ when using the derive macro",
+  "model_requested": "opus",
+  "confirmed": true,
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "duration_sec": 106.9,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "93dd22c2f90d8dbc3b059aab01413e8824c1d071",
+  "buggy_commit": "65ee7f6df16ed6165c8eef7c80d0af462eea5cc6",
+  "confirmed_test": {
+    "file_path": "tests/print_help.rs",
+    "function_name": "app",
+    "model": "claude-opus-5-5",
+    "attempts": 1
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/print_help.rs": 1520
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 40.5,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T18:58:43.097056+00:00",
+          "bug_id": "github-clap-rs-clap-1889",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 5,
+          "duration_ms": 39040,
+          "total_cost_usd": 0.3706008,
+          "input_tokens": 8,
+          "output_tokens": 2061,
+          "cache_creation_input_tokens": 39167,
+          "cache_read_input_tokens": 80064,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 8,
+              "outputTokens": 2061,
+              "cacheReadInputTokens": 80064,
+              "cacheCreationInputTokens": 39167,
+              "webSearchRequests": 0,
+              "costUSD": 0.3706008,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 474,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 39167,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01EQpDh38AVk3NmWsgNavjWY",
+              "tool_input": {
+                "command": "sed -i '' '1119s/&p, false)/\\&p, true)/' src/build/app/mod.rs && git diff --stat && cargo test --test print_help 2>&1 | grep -A25 \"running 1\"; git checkout src/build/app/mod.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one test, `tests/print_help.rs`. It passes on the current (fixed) code. I couldn't confirm that it fails with the fix reverted, because temporarily editing `src/build/app/mod.rs` needed a permission approval and this session can't grant one.\n\n**How the test works:** `print_help()` writes straight to stdout, so the test can't capture its output in-process. Instead, `print_help_uses_short_help` runs its own test binary again as a child process, with an environment variable set and `--exact --nocapture`. In the child, the test builds `App::new(\"claptest\").arg(Arg::new(\"app\").index(1))` and calls `print_help()` between two marker lines. The parent takes the text between the markers and checks it equals what `write_help()` produces for the same app. `write_help()` gives the short help, the same as `-h`.\n\n**Why it should fail without the fix:** before the fix, `print_help()` built its output with `use_long = true`. That gives the long-help layout described in the issue: each help line goes on its own indented line, with extra blank lines between entries. `write_help()` uses `use_long = false`, so the two strings would differ and the assertion would fail. With the fix, both use the short layout and the test passes.\n\nTo check the failing case yourself, change `&p, false` to `&p, true` in `print_help()` at `src/build/app/mod.rs:1119`, run `cargo test --test print_help`, and then restore the file."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

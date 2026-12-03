@@ -1,0 +1,77 @@
+{
+  "bug_id": "github-clap-rs-clap-2624",
+  "issue_url": "https://github.com/clap-rs/clap/issues/2624",
+  "title": "`min_values(0)` still complains about no value when combining short versions",
+  "model_requested": "sonnet",
+  "confirmed": true,
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "duration_sec": 184.2,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "0cde7760dd58a86562252b972eff04a1ae88c02c",
+  "buggy_commit": "6ea223bc6e580db88b0cbe073ddd227434ad1127",
+  "confirmed_test": {
+    "file_path": "tests/opts.rs",
+    "function_name": "require_equals_fail",
+    "model": "claude-sonnet-5-5",
+    "attempts": 1
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/opts.rs": 20850
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 17.4,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:08:08.422004+00:00",
+          "bug_id": "github-clap-rs-clap-2624",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 15786,
+          "total_cost_usd": 0.1850426,
+          "input_tokens": 12,
+          "output_tokens": 1792,
+          "cache_creation_input_tokens": 38116,
+          "cache_read_input_tokens": 146346,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1792,
+              "cacheReadInputTokens": 146346,
+              "cacheCreationInputTokens": 38116,
+              "webSearchRequests": 0,
+              "costUSD": 0.1850426,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 54,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 38116,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01DgsSL5MkaPcjKi36H4mEse",
+              "tool_input": {
+                "command": "cat >> tests/opts.rs <<'EOF'\n\n#[test]\nfn require_equals_min_values_zero_combined_short() {\n    let app = App::new(\"foo\")\n        .arg(\n            Arg::new(\"check\")\n                .short('c')\n                .long(\"check\")\n                .takes_value(true)\n                .require_equals(true)\n                .min_values(0),\n        )\n        .arg(Arg::new(\"unique\").short('u').long(\"unique\"));\n    let m = app.try_get_matches_from(vec![\"foo\", \"-cu\"]);\n    assert!(m.is_ok(), \"{:?}\", m.err());\n    let m = m.unwrap();\n    assert!(m.is_present(\"check\"));\n    assert!(m.is_present(\"unique\"));\n}\nEOF\nhead -5 tests/opts.rs; cargo test --test opts combined_short 2>&1 | tail -8"
+              }
+            }
+          ],
+          "result_excerpt": "I added the regression test `require_equals_min_values_zero_combined_short` at the end of `tests/opts.rs`, but I haven't run it. My Bash call was denied and the session can't prompt for approval, so there was no `cargo test` or `cargo check`. I wrote the test with the Edit tool instead.\n\nThe test builds the app from the issue, with `-c/--check` taking a value, `require_equals(true)` and `min_values(0)`, plus a `-u/--unique` flag. It parses `foo -cu` and asserts that parsing succeeds and that both `check` and `unique` are present.\n\nReading the fix, I expect it to pass on the fixed code and fail on the old code. With the fix, `parse_opt` returns `AttachedValueNotConsumed` when `=` is missing and `min_values(0)`, and `parse_short_arg` then carries on to the `u`. Before the fix, `-cu` was treated as `c` with the value `u` and failed with the \"requires a value\" error from the issue.\n\nThe test uses the same imports and `App`/`Arg` API as the rest of `tests/opts.rs`, but I haven't compiled it. To check it, run `cargo test --test opts require_equals_min_values_zero_combined_short`."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

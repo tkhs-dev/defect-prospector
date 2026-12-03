@@ -1,0 +1,78 @@
+{
+  "bug_id": "github-clap-rs-clap-3215",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3215",
+  "title": "long_help() output includes output from long_version() instead of short_version()",
+  "model_requested": "opus",
+  "confirmed": true,
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "duration_sec": 151.4,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "e20c034b233265db862e4306de54f86cdb55e6da",
+  "buggy_commit": "81c636c4b7658d0ba03f64dd1b983947b28635fc",
+  "confirmed_test": {
+    "file_path": "tests/long_help_uses_short_version.rs",
+    "function_name": "long_help_uses_short_version_not_long_version",
+    "model": "claude-opus-5-5",
+    "attempts": 1
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/long_help_uses_short_version.rs": 594
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 21.8,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:30:51.510190+00:00",
+          "bug_id": "github-clap-rs-clap-3215",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 20457,
+          "total_cost_usd": 0.24257640000000003,
+          "input_tokens": 12,
+          "output_tokens": 1534,
+          "cache_creation_input_tokens": 23287,
+          "cache_read_input_tokens": 127762,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1534,
+              "cacheReadInputTokens": 127762,
+              "cacheCreationInputTokens": 23287,
+              "webSearchRequests": 0,
+              "costUSD": 0.24257640000000003,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 219,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 23287,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01LpCGEgkJFyj9zv1GsR35j4",
+              "tool_input": {
+                "command": "git diff HEAD~1 HEAD -- src/output/help.rs | git apply -R && cargo test --test long_help_uses_short_version 2>&1 | grep -A8 \"running 1\"; git checkout src/output/help.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one test, `tests/long_help_uses_short_version.rs`, and it passes on the current (fixed) code. I couldn't confirm that it fails when the fix is reverted: my command to temporarily undo the `src/output/help.rs` change was blocked, because it needed approval and this session can't grant any.\n\n**What the test does:** it builds `App::new(\"foo\").version(\"1.0\").long_version(\"1.0\\n+native-tls\").about(\"Simple program\")` and writes its long help into a buffer with `write_long_help`. It then checks two things:\n- the output starts with `foo 1.0\\nSimple program\\n`\n- the output does not contain `+native-tls`\n\n**Why it should fail without the fix:** `write_long_help` turns on long mode. Before the fix, `write_version` used `long_version` in long mode whenever one was set. The help would then begin `foo 1.0\\n+native-tls\\n…`, which breaks both checks. That's the behaviour described in the issue.\n\nTo confirm it fails yourself: undo the `write_version` change in `src/output/help.rs`, run `cargo test --test long_help_uses_short_version`, then restore the file."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "bug_id": "github-clap-rs-clap-2792",
+  "issue_url": "https://github.com/clap-rs/clap/issues/2792",
+  "title": "Support unicode for ignore_case on possible_values",
+  "model_requested": "sonnet",
+  "confirmed": true,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 444.7,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "5afa640e3b222332d299a606949439093e8aada5",
+  "buggy_commit": "8546f0e348653a6096be5a6f0226f92d652851dd",
+  "confirmed_test": {
+    "file_path": "tests/ignore_case_unicode.rs",
+    "function_name": "arg_value_ignore_case_non_ascii",
+    "model": "claude-sonnet-5-5",
+    "attempts": 2
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/possible_values.rs": 10831
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 27.3,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:11:20.790481+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 9,
+          "duration_ms": 26435,
+          "total_cost_usd": 0.15074390000000001,
+          "input_tokens": 14,
+          "output_tokens": 2138,
+          "cache_creation_input_tokens": 28470,
+          "cache_read_input_tokens": 154559,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 14,
+              "outputTokens": 2138,
+              "cacheReadInputTokens": 154559,
+              "cacheCreationInputTokens": 28470,
+              "webSearchRequests": 0,
+              "costUSD": 0.15074390000000001,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 44,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28470,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01Kx7UvB48Qehv11GnMfhhdg",
+              "tool_input": {
+                "command": "cat >> tests/possible_values.rs <<'EOF'\n\n#[cfg(feature = \"unicode\")]\n#[test]\nfn possible_value_arg_value_ignore_case_unicode() {\n    let m = App::new(\"pv\")\n        .arg(\n            Arg::new(\"option\")\n                .short('o')\n                .long(\"option\")\n                .takes_value(true)\n                .possible_value(ArgValue::new(\"ä\"))\n                .case_insensitive(true),\n        )\n        .try_get_matches_from(vec![\"pv\", \"--option\", \"Ä\"]);\n\n    assert!(m.is_ok(), \"{:?}\", m.err());\n    assert_eq!(m.unwrap().value_of(\"option\"), Some(\"Ä\"));\n}\nEOF\ncargo test --test possible_values unicode 2>&1 | tail -8"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test, `possible_value_arg_value_ignore_case_unicode`, at the end of `tests/possible_values.rs`. It passes against the fixed code (`cargo test --test possible_values unicode`: 1 passed). I did not run it against a reverted fix, so I haven't seen it fail.\n\nThe test registers the possible value `ä` with `case_insensitive(true)` and passes `Ä` on the command line. It asserts that parsing succeeds and that `value_of(\"option\")` returns `Ä`. Before the fix, matching used `eq_ignore_ascii_case`, which can't match `ä` with `Ä`, so parsing would fail.\n\nThe test is gated with `#[cfg(feature = \"unicode\")]`, which is a default feature. Without it, the old ASCII-only comparison is used and the test is compiled out.\n\nMy first attempt to append the test with a shell heredoc was denied by the permission check. I made the change with the Edit tool instead, and no file other than `tests/possible_values.rs` was modified."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/ignore_case_unicode.rs": 466
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 21.4,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:13:42.377742+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 20088,
+          "total_cost_usd": 0.1447057,
+          "input_tokens": 12,
+          "output_tokens": 1801,
+          "cache_creation_input_tokens": 28482,
+          "cache_read_input_tokens": 127437,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1801,
+              "cacheReadInputTokens": 127437,
+              "cacheCreationInputTokens": 28482,
+              "webSearchRequests": 0,
+              "costUSD": 0.1447057,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 246,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28482,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_018UfzyPWoruQDMxJRXf8dz7",
+              "tool_input": {
+                "command": "cat > tests/ignore_case_unicode.rs <<'EOF'\n#![cfg(feature = \"unicode\")]\n\nuse clap::{App, Arg, ArgValue};\n\n#[test]\nfn arg_value_ignore_case_non_ascii() {\n    let m = App::new(\"pv\")\n        .arg(\n            Arg::new(\"option\")\n                .long(\"option\")\n                .takes_value(true)\n                .possible_value(ArgValue::new(\"straße\").alias(\"é\"))\n                .case_insensitive(true),\n        )\n        .try_get_matches_from(vec![\"pv\", \"--option\", \"STRASSE\"]);\n    // unicase performs full case folding, so ß matches SS\n    assert!(m.is_ok(), \"{:?}\", m.err());\n\n    let m = App::new(\"pv\")\n        .arg(\n            Arg::new(\"option\")\n                .long(\"option\")\n                .takes_value(true)\n                .possible_value(ArgValue::new(\"x\").alias(\"é\"))\n                .case_insensitive(true),\n        )\n        .try_get_matches_from(vec![\"pv\", \"--option\", \"É\"]);\n    assert!(m.is_ok(), \"{:?}\", m.err());\n}\nEOF\ntimeout 550 cargo test --test ignore_case_unicode 2>&1 | tail -15",
+                "timeout": 580000
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test at `tests/ignore_case_unicode.rs`, and it passes on the fixed code here (`cargo test --test ignore_case_unicode`: 1 passed). I haven't reverted the fix to confirm it fails without it.\n\nThe test marks a possible value `x` with the alias `é` and sets `case_insensitive(true)`. It then passes `--option É` and asserts that parsing succeeds. Before the fix, matching used `eq_ignore_ascii_case`, which can't match `é` to `É`, so it should fail. The file is gated on the `unicode` feature, which is on by default.\n\nMy first attempt to write the file with a shell heredoc was blocked by the permission check. I wrote it with the file tool instead. The earlier timeout was probably a compile-time issue, but I didn't confirm that.\n\n`tests/unicode.rs` already has a similar test, `possible_values_case_insensitive`, which uses `possible_value(\"ä\")` against `\"Ä\"`. Mine goes through the `ArgValue` alias path instead."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

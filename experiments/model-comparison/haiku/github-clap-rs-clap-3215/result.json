@@ -1,0 +1,127 @@
+{
+  "bug_id": "github-clap-rs-clap-3215",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3215",
+  "title": "long_help() output includes output from long_version() instead of short_version()",
+  "model_requested": "haiku",
+  "confirmed": true,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 255.0,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "e20c034b233265db862e4306de54f86cdb55e6da",
+  "buggy_commit": "81c636c4b7658d0ba03f64dd1b983947b28635fc",
+  "confirmed_test": {
+    "file_path": "tests/long_help_version.rs",
+    "function_name": "long_help_uses_short_version",
+    "model": "claude-haiku-5-5",
+    "attempts": 2
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/long_help_version.rs": 490
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 26.7,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:30:56.395381+00:00",
+          "bug_id": "github-clap-rs-clap-3215",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 12,
+          "duration_ms": 25432,
+          "total_cost_usd": 0.011299500000000002,
+          "input_tokens": 18,
+          "output_tokens": 4550,
+          "cache_creation_input_tokens": 31978,
+          "cache_read_input_tokens": 262710,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 18,
+              "outputTokens": 4550,
+              "cacheReadInputTokens": 262710,
+              "cacheCreationInputTokens": 31978,
+              "webSearchRequests": 0,
+              "costUSD": 0.011299500000000002,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 1615,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 31978,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01VkzpBXdkJWC4oaczydoxHh",
+              "tool_input": {
+                "command": "python3 - <<'EOF'\nimport re\np='src/output/help.rs'\ns=open(p).read()\nnew=\"        let version = self.parser.app.version.or(self.parser.app.long_version);\\n\"\nold='''        let version = if self.use_long {\n            self.parser.app.long_version.or(self.parser.app.version)\n        } else {\n            self.parser.app.version\n        };\n'''\nassert s.count(new)==1\nopen(p,'w').write(s.replace(new,old))\nEOF\ncargo test --test long_help_version 2>&1 | grep -A12 'running 1 test'; git checkout -- src/output/help.rs && git status --short",
+                "timeout": 600000,
+                "description": "Revert fix temporarily, run test, then restore file"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `tests/long_help_version.rs`. It passes on the fixed code. I could not confirm that it fails without the fix, because the approval-gated check that would revert `src/output/help.rs` was denied.\n\n**The test:** it builds an app with `version(\"3.0\")` and `long_version(\"3.0 (abcdefg)\")`, runs `--help`, and asserts:\n- the error kind is `DisplayHelp`,\n- the output starts with `foo 3.0\\n`,\n- the output does not contain `abcdefg`.\n\n**Results:**\n- `cargo test --test long_help_version` passes (1 passed).\n- Against the buggy code, the `--help` output would contain the long version, so the `abcdefg` assertion should fail. That is my reading of the diff, not something I ran.\n\n**Choices I made:**\n- I put the test in a new top-level file, not in `tests/builder/version.rs`. Cargo auto-discovers top-level `tests/*.rs` files, so this avoided editing `tests/builder/main.rs` or any other existing file.\n- I checked only the `--help` path described in the issue. The fix also changes the short `-h` header when only `long_version` is set. I did not write a test for that.\n\nThe worktree's only change is the new file (`git status` shows `?? tests/long_help_version.rs`)."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/long_help_version.rs": 746
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 23.4,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:33:19.858291+00:00",
+          "bug_id": "github-clap-rs-clap-3215",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 9,
+          "duration_ms": 22544,
+          "total_cost_usd": 0.0103,
+          "input_tokens": 18,
+          "output_tokens": 3804,
+          "cache_creation_input_tokens": 30353,
+          "cache_read_input_tokens": 232560,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 18,
+              "outputTokens": 3804,
+              "cacheReadInputTokens": 232560,
+              "cacheCreationInputTokens": 30353,
+              "webSearchRequests": 0,
+              "costUSD": 0.0103,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 1668,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 30353,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [],
+          "result_excerpt": "I added one new test file, `tests/long_help_version.rs`, and it passes against the fixed code. The earlier timeout is gone because this run only builds and runs that one test target.\n\nThe test builds an `App` with `version(\"1.0\")` and `long_version(\"1.0 (abcdefg)\")`, renders long help with `write_long_help`, and asserts two things:\n- the output starts with `foo 1.0\\n`\n- the output does not contain `abcdefg`\n\nBefore the fix, `write_version` used `long_version` whenever `use_long` was true, and `write_long_help` sets `use_long` to true. So the buggy code would put `abcdefg` into the help header and the second assertion would fail. I did not revert the fix to confirm this, because that would mean editing `src/`. The reasoning comes from reading the code.\n\nI placed the file at the top level of `tests/`, not under `tests/builder/`, because adding a `mod` line to `tests/builder/main.rs` would modify a second file. Cargo picks up top-level test files automatically."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

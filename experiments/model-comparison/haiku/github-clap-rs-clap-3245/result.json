@@ -1,0 +1,133 @@
+{
+  "bug_id": "github-clap-rs-clap-3245",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3245",
+  "title": "unused_braces warning for default_value_t",
+  "model_requested": "haiku",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 267.4,
+  "prior_validation_status": "invalid",
+  "fix_commit": "5c829ffa58d45eeea85fde6a87200bda2c9c16e9",
+  "buggy_commit": "b0cb2057eac730dc1e3139bad550f3fc3e9b61f4",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/derive_unused_braces.rs": 1029
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 36.2,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:41:48.155842+00:00",
+          "bug_id": "github-clap-rs-clap-3245",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 8,
+          "duration_ms": 35330,
+          "total_cost_usd": 0.010021590000000002,
+          "input_tokens": 16,
+          "output_tokens": 3614,
+          "cache_creation_input_tokens": 30886,
+          "cache_read_input_tokens": 203579,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 16,
+              "outputTokens": 3614,
+              "cacheReadInputTokens": 203579,
+              "cacheCreationInputTokens": 30886,
+              "webSearchRequests": 0,
+              "costUSD": 0.010021590000000002,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 1308,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 30886,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_019N6o2sfDdoyEaBvYbRQdsR",
+              "tool_input": {
+                "command": "F=\"clap_derive/src/derives/args.rs clap_derive/src/derives/into_app.rs clap_derive/src/derives/subcommand.rs\" && sed -i '' 's/unused_variables, unused_braces)/unused_variables)/' $F && git diff --stat && cargo test --all-features --test derive_unused_braces 2>&1 | grep -E \"error|warning: unnecessary|test result|could not compile\" | head -10; git checkout -- $F && git status --short && git diff --stat",
+                "timeout": 600000,
+                "description": "Temporarily revert fix, run test, restore files"
+              }
+            }
+          ],
+          "result_excerpt": "I added one new test file, `tests/derive_unused_braces.rs`. It passes on the fixed code, but I have not confirmed that it fails without the fix.\n\n**The test:** it reproduces the issue's struct: a `Subcommand` enum whose variant has a `#[clap(short, long, arg_enum, default_value_t)]` field of an `ArgEnum` type. The file sets `#![deny(unused_braces)]`, so reintroducing the warning turns into a compile error. It also parses `hosts` and asserts the default value comes back as `DisplayFormat::List`.\n\n**Verification:**\n- `cargo test --all-features --test derive_unused_braces` reports `1 passed; 0 failed`.\n- I tried to temporarily remove `unused_braces` from the three `clap_derive` files to check that the test fails. The permission system denied that command, so no source files were changed. `git status` shows only the new test file.\n\n**Choices I made:**\n- I put the file at the top level of `tests/` rather than under `tests/derive/`. Adding a module to `tests/derive/main.rs` would have meant modifying a second file, and top-level `tests/*.rs` files are auto-discovered.\n- I used `deny(unused_braces)` instead of `deny(warnings)`, so the test only fails on this lint."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/derive_unused_braces.rs": 817
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 27.6,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:44:15.867630+00:00",
+          "bug_id": "github-clap-rs-clap-3245",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 26719,
+          "total_cost_usd": 0.01133386,
+          "input_tokens": 14,
+          "output_tokens": 5390,
+          "cache_creation_input_tokens": 34243,
+          "cache_read_input_tokens": 178886,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 14,
+              "outputTokens": 5390,
+              "cacheReadInputTokens": 178886,
+              "cacheCreationInputTokens": 34243,
+              "webSearchRequests": 0,
+              "costUSD": 0.01133386,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 2969,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 34243,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01EXSzypt6j422vh8KeA5zej",
+              "tool_input": {
+                "command": "timeout 1500 cargo test --features derive --test derive_unused_braces > /tmp/clap_unused_braces_test.log 2>&1; echo \"EXIT $?\" >> /tmp/clap_unused_braces_test.log",
+                "timeout": 1500000,
+                "description": "Run only the new derive_unused_braces test target",
+                "run_in_background": true
+              }
+            }
+          ],
+          "result_excerpt": "The test file is written, but I could not run it. The permission system denied the `cargo test` command, and this session has no way to approve prompts, so I did not try a variant of it.\n\n**What I wrote:** `tests/derive_unused_braces.rs`, the only file I created or changed. It has:\n- `#![cfg(feature = \"derive\")]` and `#![deny(unused_braces)]` at the crate level.\n- A `DisplayFormat` `ArgEnum` with a `Default` impl.\n- A `Subcommand` enum variant `Hosts { #[clap(short, long, arg_enum, default_value_t)] format: DisplayFormat }`, which is the issue's exact pattern.\n- A test that parses `[\"test\", \"hosts\"]` and checks that `format` defaults to `DisplayFormat::List`.\n\n**Why this should work:** Without the fix, the `Subcommand` derive emits `unused_braces` warnings for `default_value_t`. The crate-level `deny` turns those into a compile error, so the file fails. With the fix, the generated code carries `#[allow(... unused_braces)]`, so the file compiles and the assertion holds. I did not confirm either behaviour by compiling it.\n\n**Why not `tests/derive/`:** I did not add it to `tests/derive/main.rs` because that would modify a second file. The new file is a standalone integration test, which Cargo discovers automatically.\n\n**Still to do:** Run `cargo test --features derive --test derive_unused_braces` in this worktree. If you approve that command, or run it yourself, I can check the result and adjust the test if it fails. I also haven't checked that the file compiles against the fixed code."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n.. ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::subcommand (line 898) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::subcommand_matches (line 936) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of (line 103) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_lossy (line 149) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 31) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 14) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 48) - compile ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_os (line 199) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_t (line 401) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::value_of_t_or_exit (line 451) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of (line 239) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_lossy (line 298) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_os (line 346) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_t (line 494) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::ArgMatches::values_of_t_or_exit (line 541) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::Indices (line 1209) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::OsValues (line 1154) ... ok\ntest src/parse/matches/arg_matches.rs - parse::matches::arg_matches::Values (line 1062) ... ok\n\ntest result: ok. 321 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 36.45s\n\n\nstderr:\ns/tutorial_derive/README.md:376 ... ignored\nTesting examples/tutorial_derive/README.md:389 ... ignored\nTesting examples/tutorial_derive/README.md:391 ... ignored\nTesting examples/tutorial_derive/README.md:412 ... ignored\nTesting examples/tutorial_derive/README.md:431 ... ignored\nTesting examples/tutorial_derive/README.md:440 ... ignored\nTesting examples/tutorial_derive/README.md:442 ... ignored\nTesting examples/tutorial_derive/README.md:450 ... ignored\nTesting examples/tutorial_derive/README.md:459 ... ignored\nTesting examples/tutorial_derive/README.md:470 ... ignored\nTesting examples/tutorial_derive/README.md:489 ... ignored\nTesting examples/tutorial_derive/README.md:497 ... ignored\nTesting examples/tutorial_derive/README.md:499 ... ignored\nTesting examples/tutorial_derive/README.md:507 ... ignored\nTesting examples/tutorial_derive/README.md:516 ... ignored\nTesting examples/pacman.md:7 ... ok\nTesting examples/pacman.md:13 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:25 ... ok\nTesting examples/pacman.md:27 ... ok\nTesting examples/git.md:7 ... ok\nTesting examples/git.md:23 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:54 ... ok\nTesting examples/git.md:67 ... ok\nTesting examples/git.md:73 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-01dc92c61c97f012)\n     Running tests/yaml.rs (target/debug/deps/yaml-145cb09744d08a5e)\n   Doc-tests clap\nwarning: unexpected character `#`\n    --> src/build/arg/mod.rs:4259:5\n     |\n4259 | /     /// Sets an overridable argument.\n4260 | |     ///\n4261 | |     /// i.e. this argument and the following argument\n4262 | |     /// will override each other in POSIX style (whichever argument was specified at runtime\n...    |\n4367 | |     /// assert_eq!(m.values_of(\"opt\").unwrap().collect::<Vec<_>>(), &[\"\n... [truncated]"
+    }
+  ]
+}

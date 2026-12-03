@@ -1,0 +1,365 @@
+{
+  "models": {
+    "opus": {
+      "confirmed": 7,
+      "bugs": 10,
+      "attempts": 17,
+      "duration_sec": 2698.1,
+      "calls": 17,
+      "turns": 126,
+      "input": 208,
+      "output": 39442,
+      "cache_w": 533444,
+      "cache_r": 2331533,
+      "cost": 5.5235
+    },
+    "sonnet": {
+      "confirmed": 6,
+      "bugs": 10,
+      "attempts": 17,
+      "duration_sec": 2417.4,
+      "calls": 17,
+      "turns": 144,
+      "input": 238,
+      "output": 33085,
+      "cache_w": 523086,
+      "cache_r": 2792462,
+      "cost": 2.7029
+    },
+    "haiku": {
+      "confirmed": 5,
+      "bugs": 10,
+      "attempts": 18,
+      "duration_sec": 2679.8,
+      "calls": 18,
+      "turns": 190,
+      "input": 320,
+      "output": 93174,
+      "cache_w": 654383,
+      "cache_r": 4666397,
+      "cost": 0.2242
+    }
+  },
+  "per_bug": {
+    "github-clap-rs-clap-1889": {
+      "title": "`print_help()` and `--help` differ when using the derive macro",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 106.9,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.3706,
+          "turns": 5,
+          "test_file": "tests/print_help.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 111.1,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.192,
+          "turns": 7,
+          "test_file": "tests/print_help.rs"
+        },
+        "haiku": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 128.6,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0141,
+          "turns": 10,
+          "test_file": "tests/print_help_short.rs"
+        }
+      }
+    },
+    "github-clap-rs-clap-2130": {
+      "title": "AppSettings::ColoredHelp does not color Usage heading.",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 162.9,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.3906,
+          "turns": 11,
+          "test_file": "tests/usage_heading.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 118.1,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.2225,
+          "turns": 19,
+          "test_file": "tests/colored_usage_heading.rs"
+        },
+        "haiku": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 119.5,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0131,
+          "turns": 10,
+          "test_file": "tests/colored_usage_heading.rs"
+        }
+      }
+    },
+    "github-clap-rs-clap-2499": {
+      "title": "[v3 Bug] `flag_subcommands` doesn't work well with list of arguments",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 350.2,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.5837,
+          "turns": 11,
+          "test_file": "tests/flag_subcommand_after_long_arg.rs"
+        },
+        "sonnet": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 326.7,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.3606,
+          "turns": 20,
+          "test_file": null
+        },
+        "haiku": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 329.6,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0186,
+          "turns": 12,
+          "test_file": "tests/flag_subcommand_short_group_after_long.rs"
+        }
+      }
+    },
+    "github-clap-rs-clap-2624": {
+      "title": "`min_values(0)` still complains about no value when combining short versions",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 321.3,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.739,
+          "turns": 13,
+          "test_file": "tests/require_equals_combined_shorts.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 184.2,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.185,
+          "turns": 7,
+          "test_file": "tests/opts.rs"
+        },
+        "haiku": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 324.1,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0215,
+          "turns": 14,
+          "test_file": "tests/require_equals_min_vals_zero_combined_short.rs"
+        }
+      }
+    },
+    "github-clap-rs-clap-2792": {
+      "title": "Support unicode for ignore_case on possible_values",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 460.0,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.5932,
+          "turns": 15,
+          "test_file": "tests/possible_values_unicode_case.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 444.7,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.2954,
+          "turns": 16,
+          "test_file": "tests/ignore_case_unicode.rs"
+        },
+        "haiku": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 352.0,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0184,
+          "turns": 16,
+          "test_file": null
+        }
+      }
+    },
+    "github-clap-rs-clap-3022": {
+      "title": "clap_generate: zsh broken with two multi length arguments",
+      "models": {
+        "opus": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 370.8,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.6229,
+          "turns": 15,
+          "test_file": null
+        },
+        "sonnet": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 428.5,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.306,
+          "turns": 15,
+          "test_file": null
+        },
+        "haiku": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 410.1,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0275,
+          "turns": 25,
+          "test_file": null
+        }
+      }
+    },
+    "github-clap-rs-clap-3215": {
+      "title": "long_help() output includes output from long_version() instead of short_version()",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 1,
+          "duration_sec": 151.4,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.2426,
+          "turns": 7,
+          "test_file": "tests/long_help_uses_short_version.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 245.0,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.2581,
+          "turns": 16,
+          "test_file": "tests/builder/version.rs"
+        },
+        "haiku": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 255.0,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0216,
+          "turns": 21,
+          "test_file": "tests/long_help_version.rs"
+        }
+      }
+    },
+    "github-clap-rs-clap-2712": {
+      "title": "Warning for unnecessary braces with multilayer subcommand",
+      "models": {
+        "opus": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 397.8,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.5859,
+          "turns": 13,
+          "test_file": "tests/derive_nested_subcommand_no_warnings.rs"
+        },
+        "sonnet": {
+          "confirmed": true,
+          "attempts": 2,
+          "duration_sec": 367.5,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.2805,
+          "turns": 17,
+          "test_file": "tests/derive_unused_braces.rs"
+        },
+        "haiku": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 384.1,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0403,
+          "turns": 41,
+          "test_file": null
+        }
+      }
+    },
+    "github-clap-rs-clap-3245": {
+      "title": "unused_braces warning for default_value_t",
+      "models": {
+        "opus": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 238.5,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.6888,
+          "turns": 16,
+          "test_file": null
+        },
+        "sonnet": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 57.4,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.2844,
+          "turns": 11,
+          "test_file": null
+        },
+        "haiku": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 267.4,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0214,
+          "turns": 15,
+          "test_file": null
+        }
+      }
+    },
+    "github-clap-rs-clap-3358": {
+      "title": "`clap_man` doesn't render optional values with `[=<VALUE>]`",
+      "models": {
+        "opus": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 138.3,
+          "model_reported": "claude-opus-5-5",
+          "cost": 0.7063,
+          "turns": 20,
+          "test_file": null
+        },
+        "sonnet": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 134.2,
+          "model_reported": "claude-sonnet-5-5",
+          "cost": 0.3183,
+          "turns": 16,
+          "test_file": null
+        },
+        "haiku": {
+          "confirmed": false,
+          "attempts": 2,
+          "duration_sec": 109.4,
+          "model_reported": "claude-haiku-5-5",
+          "cost": 0.0277,
+          "turns": 26,
+          "test_file": null
+        }
+      }
+    }
+  }
+}

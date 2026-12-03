@@ -1,0 +1,121 @@
+{
+  "bug_id": "github-clap-rs-clap-3022",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3022",
+  "title": "clap_generate: zsh broken with two multi length arguments",
+  "model_requested": "haiku",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 410.1,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "77803337f81a1e949cd3952621bb595cc322c970",
+  "buggy_commit": "f35ff9167fad5cbc5dda77a950c2259873d59e32",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "clap_complete/tests/zsh_multi_length_args.rs": 1319
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 54.2,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:20:50.043196+00:00",
+          "bug_id": "github-clap-rs-clap-3022",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 11,
+          "duration_ms": 53251,
+          "total_cost_usd": 0.01371066,
+          "input_tokens": 22,
+          "output_tokens": 6540,
+          "cache_creation_input_tokens": 35849,
+          "cache_read_input_tokens": 326866,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 22,
+              "outputTokens": 6540,
+              "cacheReadInputTokens": 326866,
+              "cacheCreationInputTokens": 35849,
+              "webSearchRequests": 0,
+              "costUSD": 0.01371066,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 3192,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 35849,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01RAjyAgtTDhN5FvjW5Qv3XY",
+              "tool_input": {
+                "command": "rustfmt --check --edition 2021 clap_complete/tests/zsh_multi_length_args.rs && echo FMT_OK; git status --short",
+                "description": "Check formatting and confirm only new file is changed"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `clap_complete/tests/zsh_multi_length_args.rs`. It passes against the fixed code, and it's the only file changed.\n\n**What the test does:** It builds a command with two multi-valued positionals, the first plain (`targets`) and the second `required` and `raw` (`files`), which is the shape from the issue. It generates Zsh completions and asserts there is exactly one catch-all `'*` spec, and that it belongs to `targets`. Without the fix, both positionals emit `*:`, so the assertion would fail. I reasoned through that from the code rather than reverting the fix to watch it fail.\n\n**Choices I made:**\n- **Location:** The pattern you gave is `tests/**`, but the zsh tests live in `clap_complete/tests/`. The root `tests/` directory can't use `clap_complete` without a `Cargo.toml` change, which I wasn't allowed to make. So I followed the existing convention.\n- **Assertion style:** I used a direct line-based assertion instead of a snapshot file, so no `.zsh` fixture was needed.\n\n**Not done:** I tried to run `rustfmt --check` on the new file, but the permission request was denied, so formatting is unverified. `cargo test -p clap_complete --test zsh_multi_length_args` passed with 1 test.\n\n**Related coverage:** The existing `two_multi_valued_arguments` snapshot test covers a multi arg followed by a raw arg. It doesn't cover the `required` + `raw` case from the issue, which is why I added this test."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "clap_complete/tests/zsh_two_multi_length_arguments.rs": 1156
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 36.9,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:23:27.029777+00:00",
+          "bug_id": "github-clap-rs-clap-3022",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 14,
+          "duration_ms": 35908,
+          "total_cost_usd": 0.01378345,
+          "input_tokens": 28,
+          "output_tokens": 5510,
+          "cache_creation_input_tokens": 34496,
+          "cache_read_input_tokens": 412645,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 28,
+              "outputTokens": 5510,
+              "cacheReadInputTokens": 412645,
+              "cacheCreationInputTokens": 34496,
+              "webSearchRequests": 0,
+              "costUSD": 0.01378345,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 1883,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 34496,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [],
+          "result_excerpt": "I added one regression test at `clap_complete/tests/zsh_two_multi_length_arguments.rs`, and it passes against the fixed code.\n\nThe test builds the issue's shape: a `targets` positional with `num_args(1..)`, then a required `files` positional with `raw(true)`. It generates the zsh completion and asserts there is exactly one catch-all `'*::` spec. The unfixed output from the issue has two (`'*::targets:'` and `'*::files:'`), so the test should fail without the fix.\n\n- **Not verified by reverting:** I did not revert the fix to confirm the failure. That would have meant editing `zsh.rs`, which the task rules out. The failure is inferred from the output in the issue.\n- **Test location:** I put the file under `clap_complete/tests/`, since that is the crate that generates the zsh output. The root `tests/` directory does not depend on `clap_complete`, so a test there would not compile. If `tests/**` was meant to match only the repo-root `tests/`, this placement is the one to reconsider.\n- **Earlier timeout:** The previous attempt likely timed out on the cold build. The rebuild completed in the background, and the test ran in 0.00s."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n3) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 795) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 812) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 835) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_many (line 408) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 34) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 17) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 51) - compile ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_occurrences (line 448) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_one (line 373) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_subcommand (line 952) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand (line 893) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand_matches (line 992) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::value_source (line 606) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::IdsRef (line 1346) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Indices (line 1811) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::RawValues (line 1503) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Values (line 1390) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ValuesRef (line 1446) ... ok\n\ntest result: ok. 331 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 81.21s\n\n\nstderr:\n\nTesting examples/escaped-positional-derive.md:34 ... ignored\nTesting examples/escaped-positional-derive.md:46 ... ignored\nTesting examples/escaped-positional-derive.md:55 ... ignored\nTesting examples/multicall-busybox.md:6 ... ok\nTesting examples/multicall-busybox.md:9 ... ok\nTesting examples/multicall-busybox.md:18 ... ok\nTesting examples/multicall-busybox.md:26 ... ok\nTesting examples/git.md:5 ... ok\nTesting examples/git.md:22 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:53 ... ok\nTesting examples/git.md:65 ... ok\nTesting examples/git.md:72 ... ok\nTesting examples/git.md:86 ... ok\nTesting examples/git.md:93 ... ok\nTesting examples/git.md:102 ... ok\nTesting examples/git.md:105 ... ok\nTesting examples/git.md:108 ... ok\nTesting examples/git.md:111 ... ok\nTesting examples/git.md:118 ... ok\nTesting examples/git.md:125 ... ok\nTesting examples/git.md:139 ... ok\nTesting examples/git.md:142 ... ok\nTesting examples/git.md:145 ... ok\nTesting examples/git.md:148 ... ok\nTesting examples/git.md:151 ... ok\nTesting examples/git.md:154 ... ok\nTesting examples/pacman.md:5 ... ok\nTesting examples/pacman.md:12 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:26 ... ok\nTesting examples/pacman.md:29 ... ok\nTesting examples/pacman.md:37 ... ok\nTesting examples/pacman.md:51 ... ok\nTesting examples/pacman.md:68 ... ok\nTesting examples/tutorial_builder/02_apps.md:2 ... ok\nTesting examples/tutorial_builder/02_apps.md:13 ... ok\nTesting examples/multicall-hostname.md:6 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-a6d2bf357b96ebce)\n     Running tests/ui.rs (target/debug/deps/ui-9f48445ff1245d60)\nTesting tests/ui/help_flag_stdout.toml ... ok\nTesting tests/ui/arg_required_else_help_stderr.toml ... ok\nTesting tests/ui/error_stderr.toml ... ok\nTesting te\n... [truncated]"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "bug_id": "github-clap-rs-clap-2792",
+  "issue_url": "https://github.com/clap-rs/clap/issues/2792",
+  "title": "Support unicode for ignore_case on possible_values",
+  "model_requested": "haiku",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 352.0,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "5afa640e3b222332d299a606949439093e8aada5",
+  "buggy_commit": "8546f0e348653a6096be5a6f0226f92d652851dd",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/possible_values_unicode_ignore_case.rs": 498
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 27.0,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:14:30.950143+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 6,
+          "duration_ms": 26137,
+          "total_cost_usd": 0.007635319999999999,
+          "input_tokens": 8,
+          "output_tokens": 2380,
+          "cache_creation_input_tokens": 28614,
+          "cache_read_input_tokens": 72172,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 8,
+              "outputTokens": 2380,
+              "cacheReadInputTokens": 72172,
+              "cacheCreationInputTokens": 28614,
+              "webSearchRequests": 0,
+              "costUSD": 0.007635319999999999,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 995,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28614,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [],
+          "result_excerpt": "I added `tests/possible_values_unicode_ignore_case.rs` with one test, `possible_values_case_insensitive_non_latin`. It passes against the fixed code (`cargo test --test possible_values_unicode_ignore_case`: 1 passed).\n\nThe test sets a possible value `σ` with `case_insensitive(true)` and passes `Σ` on the command line. It asserts the parse succeeds and the value is `Σ`. I used Greek instead of the issue's `ä`/`Ä` because `tests/unicode.rs` already covers that exact example.\n\nI did not revert the fix to confirm the test fails. The reasoning is that `eq_ignore_ascii_case` never matches non-ASCII letters, so `σ` vs `Σ` would be rejected before the fix. Running that check would mean editing `src/`, which the task rules out.\n\nThe test is gated on `#[cfg(feature = \"unicode\")]`, matching the existing test in `tests/unicode.rs`. No other files were changed."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/possible_values_unicode_ignore_case.rs": 536
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 27.0,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:17:50.550677+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 10,
+          "duration_ms": 26146,
+          "total_cost_usd": 0.01073359,
+          "input_tokens": 18,
+          "output_tokens": 4142,
+          "cache_creation_input_tokens": 31697,
+          "cache_read_input_tokens": 232139,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 18,
+              "outputTokens": 4142,
+              "cacheReadInputTokens": 232139,
+              "cacheCreationInputTokens": 31697,
+              "webSearchRequests": 0,
+              "costUSD": 0.01073359,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 1389,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 31697,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01SXU46wk6RCgQAjCZ7nNSBE",
+              "tool_input": {
+                "command": "(timeout 900 cargo test --test possible_values_unicode_ignore_case > /tmp/pv_uni_test.log 2>&1; echo \"EXIT $?\" >> /tmp/pv_uni_test.log) & echo started",
+                "description": "Run new test in background, logging to file",
+                "run_in_background": true
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01KnYArYyKe4yqwQUUxALHvk",
+              "tool_input": {
+                "command": "cargo test --test possible_values_unicode_ignore_case 2>&1 | grep -v \"^warning\\|^ *|\\|^ *=\\|^$\" | tail -30",
+                "timeout": 600000,
+                "description": "Rerun new test and show results"
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in a new file, `tests/possible_values_unicode_ignore_case.rs`. It compiles and passes against the fixed code here.\n\n```rust\n#[test]\n#[cfg(feature = \"unicode\")]\nfn possible_values_case_insensitive_multiple_non_ascii() {\n    let m = clap::App::new(\"pv\")\n        .arg(\n            clap::Arg::new(\"option\")\n                .short('o')\n                .long(\"option\")\n                .takes_value(true)\n                .possible_values([\"ÄÖÜ\", \"plain\"])\n                .case_insensitive(true),\n        )\n        .try_get_matches_from(vec![\"pv\", \"--option\", \"äöü\"]);\n\n    assert!(m.is_ok(), \"{:?}\", m.err());\n    assert!(m.unwrap().value_of(\"option\").is_some());\n}\n```\n\n- **Result:** `cargo test --test possible_values_unicode_ignore_case` reports 1 passed, 0 failed.\n- **Why it reproduces the bug:** the old code used `eq_ignore_ascii_case`, which cannot match `Ä`/`Ö`/`Ü` against `ä`/`ö`/`ü`, so the parse would return an error. I reasoned this from the diff but did not revert the fix to confirm the test fails.\n- **Choices I made:**\n  - I used a separate file rather than adding to `tests/unicode.rs`, which already has a similar single-value test.\n  - I used a multi-character value (`ÄÖÜ`) with a second, ASCII value in the list.\n  - The test is gated on `feature = \"unicode\"`, matching the existing test.\n- **Previous timeout:** the earlier run timed out. The compile here finished quickly, so I think the timeout was not a test hang, but I did not confirm the cause.\n- **Blocked:** my background-run command and a piped `grep` were denied by the permission system, so I ran plain `cargo test` in the foreground instead. No other files were changed."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "bug_id": "github-clap-rs-clap-2499",
+  "issue_url": "https://github.com/clap-rs/clap/issues/2499",
+  "title": "[v3 Bug] `flag_subcommands` doesn't work well with list of arguments",
+  "model_requested": "opus",
+  "confirmed": true,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 350.2,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "fbd338ce26dda73cff33a2820891694bfce3d321",
+  "buggy_commit": "750aba282f1ad4ed623ef32dfe9fb04588e6dd42",
+  "confirmed_test": {
+    "file_path": "tests/flag_subcommand_after_long_arg.rs",
+    "function_name": "flag_subcommand_short_with_args_after_long_arg",
+    "model": "claude-opus-5-5",
+    "attempts": 2
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/flag_subcommand_after_long_arg.rs": 1289
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 48.8,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:03:20.006344+00:00",
+          "bug_id": "github-clap-rs-clap-2499",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 6,
+          "duration_ms": 47607,
+          "total_cost_usd": 0.3000558,
+          "input_tokens": 10,
+          "output_tokens": 1911,
+          "cache_creation_input_tokens": 30192,
+          "cache_read_input_tokens": 101299,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 10,
+              "outputTokens": 1911,
+              "cacheReadInputTokens": 101299,
+              "cacheCreationInputTokens": 30192,
+              "webSearchRequests": 0,
+              "costUSD": 0.3000558,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 122,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 30192,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01QBUbgXkvdzdHEa9VZQVkfs",
+              "tool_input": {
+                "command": "git diff HEAD~1 HEAD -- src/parse/parser.rs | git apply -R && cargo test --test flag_subcommand_after_long_arg 2>&1 | tail -8; git checkout -- src/parse/parser.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `tests/flag_subcommand_after_long_arg.rs`. It passes on the current (fixed) code. I couldn't confirm that it fails with the fix reverted: the command to temporarily undo the fix in `src/parse/parser.rs` needed approval, and this session can't grant it. Nothing was changed by that attempt.\n\n**What the test does:** it builds the app from the issue: a `sync` flag subcommand (`-S`/`--sync`) with an `-i`/`--info` flag and a multi-value `package` positional, plus a global `--pm` option. It then checks that `-i` is present and `package` is exactly `[\"docker\"]` for these inputs:\n- `pacaptr --pm mockpm -Si docker` (fails in the issue)\n- `pacaptr --pm=mockpm -Si docker` (fails in the issue)\n- `pacaptr -Si --pm mockpm docker` (control case that already worked)\n\n**Why it should fail without the fix:** before the fix, the parser decided how many characters of `-Si` to skip, and whether that group was finished, using the parser's overall argument position. A long argument like `--pm mockpm` before `-Si` moves that position on, so `-i` is never parsed. The issue reports this result: `info` missing and `package == [\"-Si\", \"docker\"]`. The fix measures the skip from where `-S` appears within `-Si` instead, which is the case these first two inputs exercise.\n\nTo confirm it yourself, revert the fix in `src/parse/parser.rs` (for example with `git diff HEAD~1 HEAD -- src/parse/parser.rs | git apply -R`), run `cargo test --test flag_subcommand_after_long_arg` and expect a failure, then restore the file with `git checkout -- src/parse/parser.rs`."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/flag_subcommand_after_long_arg.rs": 1241
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 17.9,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:05:37.982247+00:00",
+          "bug_id": "github-clap-rs-clap-2499",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 5,
+          "duration_ms": 16717,
+          "total_cost_usd": 0.28365940000000006,
+          "input_tokens": 8,
+          "output_tokens": 1579,
+          "cache_creation_input_tokens": 29725,
+          "cache_read_input_tokens": 71237,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 8,
+              "outputTokens": 1579,
+              "cacheReadInputTokens": 71237,
+              "cacheCreationInputTokens": 29725,
+              "webSearchRequests": 0,
+              "costUSD": 0.28365940000000006,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 166,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 29725,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_011jN191fn4mYoNKkpiRgBri",
+              "tool_input": {
+                "command": "git show HEAD -- src/parse/parser.rs | git apply -R && cargo test --test flag_subcommand_after_long_arg 2>&1 | tail -8; git checkout src/parse/parser.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one test in `tests/flag_subcommand_after_long_arg.rs`. It passes on the fixed code, but I couldn't confirm it fails when the fix is removed.\n\n**What the test does:** it uses the app from the issue and parses `pacaptr --pm mockpm -Si docker`. It then checks that `pm` is `\"mockpm\"`, that the `sync` subcommand ran with `info` set, and that `package` is exactly `[\"docker\"]`.\n\n**Result here:** `cargo test --test flag_subcommand_after_long_arg` passes (1 passed). I ran only this test binary, not the whole suite, because the previous attempt timed out.\n\n**Not verified:** I tried to temporarily undo the fix in `src/parse/parser.rs` and rerun the test. That command needed approval, and this session can't grant it, so it was blocked and nothing was changed. I expect it to fail without the fix. Before the fix, the subcommand's state came from a counter that was off by one after a long argument. As the issue reports, `-i` is then not recognised and `package` comes back as `[\"-Si\", \"docker\"]`, so the `is_present(\"info\")` check would fail.\n\nTo confirm, run this from the worktree:\n```\ngit show HEAD -- src/parse/parser.rs | git apply -R\ncargo test --test flag_subcommand_after_long_arg\ngit checkout src/parse/parser.rs\n```\nThe middle command should fail. The last one puts the fix back."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

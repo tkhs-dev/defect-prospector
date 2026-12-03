@@ -1,0 +1,88 @@
+{
+  "bug_id": "github-clap-rs-clap-1889",
+  "issue_url": "https://github.com/clap-rs/clap/issues/1889",
+  "title": "`print_help()` and `--help` differ when using the derive macro",
+  "model_requested": "haiku",
+  "confirmed": true,
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "duration_sec": 128.6,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "93dd22c2f90d8dbc3b059aab01413e8824c1d071",
+  "buggy_commit": "65ee7f6df16ed6165c8eef7c80d0af462eea5cc6",
+  "confirmed_test": {
+    "file_path": "tests/print_help_short.rs",
+    "function_name": "build_app",
+    "model": "claude-haiku-5-5",
+    "attempts": 1
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/print_help_short.rs": 1339
+      },
+      "model_reported": "claude-haiku-5-5",
+      "duration_sec": 63.0,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:00:21.277106+00:00",
+          "bug_id": "github-clap-rs-clap-1889",
+          "kind": "generate",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 10,
+          "duration_ms": 61585,
+          "total_cost_usd": 0.01414972,
+          "input_tokens": 18,
+          "output_tokens": 7344,
+          "cache_creation_input_tokens": 37411,
+          "cache_read_input_tokens": 299372,
+          "model_usage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 18,
+              "outputTokens": 7344,
+              "cacheReadInputTokens": 299372,
+              "cacheCreationInputTokens": 37411,
+              "webSearchRequests": 0,
+              "costUSD": 0.01414972,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 3997,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 37411,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_012tqLuvkwrtYG3RASCuBbtK",
+              "tool_input": {
+                "command": "sed -i.bak '1119s/&p, false)/\\&p, true)/' src/build/app/mod.rs && git diff --stat && cargo test --test print_help_short 2>&1 | grep -A3 \"test print_help\\|panicked\\|test result\" | head -30; mv src/build/app/mod.rs.bak /tmp/mod.rs.bak_unused 2>/dev/null; git checkout -- src/build/app/mod.rs && git status --short",
+                "timeout": 600000,
+                "description": "Temporarily revert fix, run test, restore source"
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01HTwnfF1TmNiMseESxHwbws",
+              "tool_input": {
+                "command": "cat > tests/zz_tmp_probe.rs <<'EOF'\nuse clap::{App, Arg};\n#[test]\nfn probe() {\n    let mk = || App::new(\"claptest\").arg(Arg::with_name(\"app\").required(false));\n    let mut short = Vec::new();\n    mk().write_help(&mut short).unwrap();\n    let mut long = Vec::new();\n    mk().print_long_help().unwrap();\n    let _ = &mut long;\n    let mut long_buf = Vec::new();\n    mk().write_long_help(&mut long_buf).unwrap();\n    eprintln!(\"SHORT_EQ_LONG={}\", short == long_buf);\n    eprintln!(\"SHORT=\\n{}\", String::from_utf8_lossy(&short));\n    eprintln!(\"LONG=\\n{}\", String::from_utf8_lossy(&long_buf));\n}\nEOF\ncargo test --test zz_tmp_probe -- --nocapture 2>&1 | grep -v warning | tail -40; rm -f tests/zz_tmp_probe.rs; git status --short",
+                "timeout": 600000,
+                "description": "Probe short vs long help output via a temporary test, then remove it"
+              }
+            }
+          ],
+          "result_excerpt": "I added one test, `tests/print_help_short.rs`, and it passes against the fixed code. I could not confirm that it fails when the fix is reverted, because two of my verification commands were denied approval.\n\n**What the test does**\n\n- `print_help()` writes straight to stdout, so the test can't capture it in-process. Instead, the test re-runs its own binary as a child process with an environment variable set. The child calls `print_help()` on an app with one optional positional arg, `app`, and the parent checks that the child's stdout contains the output of `write_help()`.\n- `write_help()` produces short help (`use_long = false`), which is what `print_help()` should produce after the fix.\n- Under the bug, `print_help()` produces long help, where `-h, --help` and `-V, --version` have their descriptions on the next line. The parent's `contains` check should then fail.\n\n**Verification**\n\n- `cargo test --test print_help_short`: 1 passed, 0 failed (on the fixed code).\n- Reverting the fix to confirm the test fails was denied. I also tried a temporary probe test to compare short and long output, and that was denied too. I have not run the test against the buggy code, so the claim that it fails there rests on reading the code, not on a run.\n- `git status` shows only `tests/print_help_short.rs` as new. No other files were changed.\n\n**Choices I made**\n\n- I put the test in a new file rather than adding it to `tests/help.rs`, so no existing file is modified.\n- The child-process approach is the only way I found to observe `print_help()` output with the public API. If you'd rather not spawn a subprocess, the alternative is to test `write_help()`, but that wouldn't reproduce this bug."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}

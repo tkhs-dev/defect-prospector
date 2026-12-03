@@ -1,0 +1,135 @@
+{
+  "bug_id": "github-clap-rs-clap-3022",
+  "issue_url": "https://github.com/clap-rs/clap/issues/3022",
+  "title": "clap_generate: zsh broken with two multi length arguments",
+  "model_requested": "sonnet",
+  "confirmed": false,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 428.5,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "77803337f81a1e949cd3952621bb595cc322c970",
+  "buggy_commit": "f35ff9167fad5cbc5dda77a950c2259873d59e32",
+  "confirmed_test": null,
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "clap_complete/tests/zsh_two_multi_raw.rs": 690
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 37.9,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:18:57.719369+00:00",
+          "bug_id": "github-clap-rs-clap-3022",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 8,
+          "duration_ms": 36934,
+          "total_cost_usd": 0.1466114,
+          "input_tokens": 14,
+          "output_tokens": 1870,
+          "cache_creation_input_tokens": 28147,
+          "cache_read_input_tokens": 152954,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 14,
+              "outputTokens": 1870,
+              "cacheReadInputTokens": 152954,
+              "cacheCreationInputTokens": 28147,
+              "webSearchRequests": 0,
+              "costUSD": 0.1466114,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 159,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28147,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01SMwF7zMwhibY4zBmMGMB3y",
+              "tool_input": {
+                "command": "cd clap_complete/tests; git status --short; grep -n -A12 \"fn two_multi\" common.rs; cat snapshots/two_multi_valued_arguments.zsh | sed -n 10,25p"
+              }
+            },
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_019H9hPYT9bCyKHQLv3bWp8a",
+              "tool_input": {
+                "command": "cat > clap_complete/tests/zsh_two_multi_raw.rs <<'EOF'\nuse clap::{Arg, ArgAction, Command};\n\n#[test]\nfn zsh_two_multi_valued_with_last_emits_single_catch_all() {\n    let mut cmd = Command::new(\"bug\")\n        .arg(Arg::new(\"targets\").num_args(1..).action(ArgAction::Append))\n        .arg(\n            Arg::new(\"files\")\n                .num_args(1..)\n                .action(ArgAction::Append)\n                .required(true)\n                .last(true),\n        );\n    let mut buf = Vec::new();\n    clap_complete::generate(clap_complete::shells::Zsh, &mut cmd, \"bug\", &mut buf);\n    let out = String::from_utf8(buf).unwrap();\n    let count = out.matches(\"'*:\").count() + out.matches(\"'*::\").count();\n    assert_eq!(count, 1, \"zsh rejects doubled rest arguments:\\n{out}\");\n}\nEOF\ncargo test -p clap_complete --test zsh_two_multi_raw 2>&1 | tail -15"
+              }
+            }
+          ],
+          "result_excerpt": "I added one test, `clap_complete/tests/zsh_two_multi_raw.rs`, and it passes on the current fixed code. I haven't run it with the fix reverted, so I haven't confirmed it fails without the fix.\n\nThe test builds a command with two multi-valued positionals: `targets`, and a required `files` marked `.last(true)`. It generates the zsh completion and asserts that exactly one `'*:` catch-all line is emitted. Before the fix, the generator emitted a second `*::files:` line, which is what makes zsh report \"doubled rest argument definition\".\n\nThe first two shell commands I tried (a `git status` check and a heredoc write) were denied. I wrote the file with the Write tool instead. No other files were changed."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n3) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 795) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 812) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 835) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_many (line 408) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 34) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 17) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 51) - compile ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_occurrences (line 448) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_one (line 373) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_subcommand (line 952) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand (line 893) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand_matches (line 992) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::value_source (line 606) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::IdsRef (line 1346) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Indices (line 1811) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::RawValues (line 1503) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Values (line 1390) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ValuesRef (line 1446) ... ok\n\ntest result: ok. 331 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 53.14s\n\n\nstderr:\ntutorial_derive/03_01_flag_bool.md:12 ... ignored\nTesting examples/tutorial_derive/03_01_flag_bool.md:15 ... ignored\nTesting examples/tutorial_derive/03_01_flag_bool.md:18 ... ignored\nTesting examples/git.md:5 ... ok\nTesting examples/git.md:22 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:53 ... ok\nTesting examples/git.md:65 ... ok\nTesting examples/git.md:72 ... ok\nTesting examples/git.md:86 ... ok\nTesting examples/git.md:93 ... ok\nTesting examples/git.md:102 ... ok\nTesting examples/git.md:105 ... ok\nTesting examples/git.md:108 ... ok\nTesting examples/git.md:111 ... ok\nTesting examples/git.md:118 ... ok\nTesting examples/git.md:125 ... ok\nTesting examples/git.md:139 ... ok\nTesting examples/git.md:142 ... ok\nTesting examples/git.md:145 ... ok\nTesting examples/git.md:148 ... ok\nTesting examples/git.md:151 ... ok\nTesting examples/git.md:154 ... ok\nTesting examples/multicall-busybox.md:6 ... ok\nTesting examples/multicall-busybox.md:9 ... ok\nTesting examples/multicall-busybox.md:18 ... ok\nTesting examples/multicall-busybox.md:26 ... ok\nTesting examples/pacman.md:5 ... ok\nTesting examples/pacman.md:12 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:26 ... ok\nTesting examples/pacman.md:29 ... ok\nTesting examples/pacman.md:37 ... ok\nTesting examples/pacman.md:51 ... ok\nTesting examples/pacman.md:68 ... ok\nTesting examples/multicall-hostname.md:6 ... ok\nTesting examples/tutorial_builder/02_apps.md:2 ... ok\nTesting examples/tutorial_builder/02_apps.md:13 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-a6d2bf357b96ebce)\n     Running tests/ui.rs (target/debug/deps/ui-9f48445ff1245d60)\nTesting tests/ui/version_flag_stdout.toml ... ok\nTesting tests/ui/help_flag_stdout.toml ... ok\nTesting tests/ui/help_cmd_stdout.toml ... ok\nTesting tests/ui/\n... [truncated]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n3) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 795) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 812) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 835) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_many (line 408) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 34) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 17) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 51) - compile ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_occurrences (line 448) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_one (line 373) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_subcommand (line 952) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand (line 893) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand_matches (line 992) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::value_source (line 606) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::IdsRef (line 1346) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Indices (line 1811) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::RawValues (line 1503) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Values (line 1390) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ValuesRef (line 1446) ... ok\n\ntest result: ok. 331 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 53.14s\n\n\nstderr:\ntutorial_derive/03_01_flag_bool.md:12 ... ignored\nTesting examples/tutorial_derive/03_01_flag_bool.md:15 ... ignored\nTesting examples/tutorial_derive/03_01_flag_bool.md:18 ... ignored\nTesting examples/git.md:5 ... ok\nTesting examples/git.md:22 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:53 ... ok\nTesting examples/git.md:65 ... ok\nTesting examples/git.md:72 ... ok\nTesting examples/git.md:86 ... ok\nTesting examples/git.md:93 ... ok\nTesting examples/git.md:102 ... ok\nTesting examples/git.md:105 ... ok\nTesting examples/git.md:108 ... ok\nTesting examples/git.md:111 ... ok\nTesting examples/git.md:118 ... ok\nTesting examples/git.md:125 ... ok\nTesting examples/git.md:139 ... ok\nTesting examples/git.md:142 ... ok\nTesting examples/git.md:145 ... ok\nTesting examples/git.md:148 ... ok\nTesting examples/git.md:151 ... ok\nTesting examples/git.md:154 ... ok\nTesting examples/multicall-busybox.md:6 ... ok\nTesting examples/multicall-busybox.md:9 ... ok\nTesting examples/multicall-busybox.md:18 ... ok\nTesting examples/multicall-busybox.md:26 ... ok\nTesting examples/pacman.md:5 ... ok\nTesting examples/pacman.md:12 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:26 ... ok\nTesting examples/pacman.md:29 ... ok\nTesting examples/pacman.md:37 ... ok\nTesting examples/pacman.md:51 ... ok\nTesting examples/pacman.md:68 ... ok\nTesting examples/multicall-hostname.md:6 ... ok\nTesting examples/tutorial_builder/02_apps.md:2 ... ok\nTesting examples/tutorial_builder/02_apps.md:13 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-a6d2bf357b96ebce)\n     Running tests/ui.rs (target/debug/deps/ui-9f48445ff1245d60)\nTesting tests/ui/version_flag_stdout.toml ... ok\nTesting tests/ui/help_flag_stdout.toml ... ok\nTesting tests/ui/help_cmd_stdout.toml ... ok\nTesting tests/ui/h_flag_stdout.toml ... ok\nTesting tests/ui/arg_required_else_help_stderr.toml ... ok\nTesting tests/ui/V_flag_stdout.toml ... ok\nTesting tests/ui/error_stderr.toml ... ok\n   Doc-tests clap\n",
+      "error": null,
+      "files": {
+        "clap_complete/tests/zsh_catch_all.rs": 608
+      },
+      "model_reported": "claude-sonnet-5-5",
+      "duration_sec": 21.7,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:22:10.947632+00:00",
+          "bug_id": "github-clap-rs-clap-3022",
+          "kind": "generate",
+          "model": "claude-sonnet-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 20785,
+          "total_cost_usd": 0.15938919999999998,
+          "input_tokens": 12,
+          "output_tokens": 1711,
+          "cache_creation_input_tokens": 32163,
+          "cache_read_input_tokens": 136032,
+          "model_usage": {
+            "claude-sonnet-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1711,
+              "cacheReadInputTokens": 136032,
+              "cacheCreationInputTokens": 32163,
+              "webSearchRequests": 0,
+              "costUSD": 0.15938919999999998,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 274,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 32163,
+              "canonicalModel": "claude-sonnet-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01P5YSg4EczcdULALJ1rAuTv",
+              "tool_input": {
+                "command": "cd clap_complete && cat > tests/zsh_catch_all.rs <<'EOF'\n#[test]\nfn zsh_emits_single_catch_all_for_two_multi_valued_positionals() {\n    let mut cmd = clap::Command::new(\"bug\")\n        .arg(clap::Arg::new(\"targets\").num_args(1..))\n        .arg(\n            clap::Arg::new(\"files\")\n                .num_args(1..)\n                .required(true)\n                .last(true),\n        );\n    let mut buf = Vec::new();\n    clap_complete::generate(clap_complete::shells::Zsh, &mut cmd, \"bug\", &mut buf);\n    let out = String::from_utf8(buf).unwrap();\n    let count = out.matches(\"'*::\").count();\n    assert_eq!(count, 1, \"zsh rejects doubled rest arguments:\\n{out}\");\n}\nEOF\ncargo test --test zsh_catch_all 2>&1 | tail -5\ngit stash list >/dev/null; git diff --stat"
+              }
+            }
+          ],
+          "result_excerpt": "I added a new test, `clap_complete/tests/zsh_catch_all.rs`. It passes on the fixed code. I haven't run it with the fix reverted, so I haven't confirmed it fails there.\n\nThe test builds a command like the one in the issue: a multi-valued `targets` positional followed by a required, `last(true)` multi-valued `files` positional. It generates the zsh completion and asserts that exactly one `'*::` catch-all appears. Without the fix, the generator should emit two, which is the \"doubled rest argument definition\" error from the issue.\n\nMy first heredoc attempt was denied, so I wrote the file with the Write tool instead.\n\nThe repo already has a `two_multi_valued_arguments` snapshot test, which should also cover this. I didn't check why it didn't catch the revert in the earlier attempt."
+        }
+      ],
+      "failure_feedback": "The generated test passed against the FIX commit but did NOT fail when the fix's source changes were reverted (it should fail here, to demonstrate it reproduces the bug).\nstdout:\n3) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 795) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 812) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::indices_of (line 835) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_many (line 408) ... ok\ntest src/util/color.rs - util::color::ColorChoice::Always (line 34) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Auto (line 17) - compile ... ok\ntest src/util/color.rs - util::color::ColorChoice::Never (line 51) - compile ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_occurrences (line 448) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_one (line 373) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::remove_subcommand (line 952) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand (line 893) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::subcommand_matches (line 992) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ArgMatches::value_source (line 606) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::IdsRef (line 1346) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Indices (line 1811) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::RawValues (line 1503) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::Values (line 1390) ... ok\ntest src/parser/matches/arg_matches.rs - parser::matches::arg_matches::ValuesRef (line 1446) ... ok\n\ntest result: ok. 331 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 98.35s\n\n\nstderr:\nbuilder/03_04_subcommands.md:34 ... ignored\nTesting examples/tutorial_builder/03_04_subcommands.md:52 ... ignored\nTesting examples/tutorial_builder/03_04_subcommands.md:55 ... ignored\nTesting examples/tutorial_builder/02_apps.md:2 ... ok\nTesting examples/tutorial_builder/02_apps.md:13 ... ok\nTesting examples/git.md:5 ... ok\nTesting examples/git.md:22 ... ok\nTesting examples/git.md:38 ... ok\nTesting examples/git.md:53 ... ok\nTesting examples/git.md:65 ... ok\nTesting examples/git.md:72 ... ok\nTesting examples/git.md:86 ... ok\nTesting examples/git.md:93 ... ok\nTesting examples/git.md:102 ... ok\nTesting examples/git.md:105 ... ok\nTesting examples/git.md:108 ... ok\nTesting examples/git.md:111 ... ok\nTesting examples/git.md:118 ... ok\nTesting examples/git.md:125 ... ok\nTesting examples/git.md:139 ... ok\nTesting examples/git.md:142 ... ok\nTesting examples/git.md:145 ... ok\nTesting examples/git.md:148 ... ok\nTesting examples/git.md:151 ... ok\nTesting examples/git.md:154 ... ok\nTesting examples/pacman.md:5 ... ok\nTesting examples/pacman.md:12 ... ok\nTesting examples/pacman.md:19 ... ok\nTesting examples/pacman.md:26 ... ok\nTesting examples/pacman.md:29 ... ok\nTesting examples/pacman.md:37 ... ok\nTesting examples/pacman.md:51 ... ok\nTesting examples/pacman.md:68 ... ok\nTesting examples/multicall-busybox.md:6 ... ok\nTesting examples/multicall-busybox.md:9 ... ok\nTesting examples/multicall-busybox.md:18 ... ok\nTesting examples/multicall-busybox.md:26 ... ok\nTesting examples/multicall-hostname.md:6 ... ok\n     Running tests/macros.rs (target/debug/deps/macros-a6d2bf357b96ebce)\n     Running tests/ui.rs (target/debug/deps/ui-9f48445ff1245d60)\nTesting tests/ui/version_flag_stdout.toml ... ok\nTesting tests/ui/V_flag_stdout.toml ... ok\nTesting tests/ui/h_flag_stdout.toml ... ok\nTesting tests/ui/arg_r\n... [truncated]"
+    }
+  ]
+}

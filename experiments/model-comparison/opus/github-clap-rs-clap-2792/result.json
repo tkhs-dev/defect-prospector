@@ -1,0 +1,135 @@
+{
+  "bug_id": "github-clap-rs-clap-2792",
+  "issue_url": "https://github.com/clap-rs/clap/issues/2792",
+  "title": "Support unicode for ignore_case on possible_values",
+  "model_requested": "opus",
+  "confirmed": true,
+  "attempts_used": 2,
+  "max_attempts": 2,
+  "duration_sec": 460.0,
+  "prior_validation_status": "llm_valid",
+  "fix_commit": "5afa640e3b222332d299a606949439093e8aada5",
+  "buggy_commit": "8546f0e348653a6096be5a6f0226f92d652851dd",
+  "confirmed_test": {
+    "file_path": "tests/possible_values_unicode_case.rs",
+    "function_name": "case_insensitive_unicode_possible_value",
+    "model": "claude-opus-5-5",
+    "attempts": 2
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "feedback_in": null,
+      "error": null,
+      "files": {
+        "tests/possible_values_unicode_case.rs": 504
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 26.3,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:14:08.558959+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 7,
+          "duration_ms": 25085,
+          "total_cost_usd": 0.2900384,
+          "input_tokens": 12,
+          "output_tokens": 1961,
+          "cache_creation_input_tokens": 28166,
+          "cache_read_input_tokens": 127212,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 1961,
+              "cacheReadInputTokens": 127212,
+              "cacheCreationInputTokens": 28166,
+              "webSearchRequests": 0,
+              "costUSD": 0.2900384,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 193,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28166,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01YMkQHC9Ca2XfnWUCS8Zidt",
+              "tool_input": {
+                "command": "sed -i '' 's/.any(|name| eq_ignore_case(name, value))/.any(|name| name.eq_ignore_ascii_case(value))/' src/build/arg/arg_value.rs && cargo test --test possible_values_unicode_case 2>&1 | grep -E \"test result|panicked\"; git checkout src/build/arg/arg_value.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one regression test in `tests/possible_values_unicode_case.rs`, and it passes on the current fixed code. I couldn't run it against the reverted fix, because the command that would temporarily change the source file was denied in this session.\n\n**The test:** `case_insensitive_unicode_possible_value` sets up an option with possible value `\"ä\"` and `case_insensitive(true)`, passes `--option Ä`, and checks that parsing succeeds and the value is `Some(\"Ä\")`.\n\n**Why it should fail with the fix reverted:** before the fix, matching used Rust's `eq_ignore_ascii_case`, which only folds ASCII letters. So `\"ä\"` and `\"Ä\"` don't match, parsing returns an invalid-value error, and the `is_ok()` assertion fails. The fix uses `unicase::eq` instead, which folds non-ASCII letters too.\n\n**One design choice:** I didn't put `#[cfg(feature = \"unicode\")]` on the test. That feature only exists after the fix (it was renamed from `unicode_help`). With the gate, reverting the fix would make the test silently disappear instead of failing. `unicode` is on by default here, so the test runs under a plain `cargo test`.\n\n**Result on the fixed code:** `cargo test --test possible_values_unicode_case` → 1 passed, 0 failed.\n\n**What was blocked:** I wanted to briefly swap `src/build/arg/arg_value.rs` back to `eq_ignore_ascii_case`, run the test, then restore the file with `git checkout`. It was denied because it needed approval and this session has no way to give it. To confirm the failure yourself, revert that one line in `ArgValue::matches` and rerun the command above."
+        }
+      ],
+      "failure_feedback": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]"
+    },
+    {
+      "attempt": 2,
+      "feedback_in": "The generated test did not pass when run against the FIX commit (it should pass here, since the bug is already fixed).\nstdout:\n\nstderr:\n[test run timed out]",
+      "error": null,
+      "files": {
+        "tests/possible_values_unicode_case.rs": 504
+      },
+      "model_reported": "claude-opus-5-5",
+      "duration_sec": 25.2,
+      "usage": [
+        {
+          "timestamp": "2026-11-23T19:17:26.431463+00:00",
+          "bug_id": "github-clap-rs-clap-2792",
+          "kind": "generate",
+          "model": "claude-opus-5-5",
+          "exit_code": 0,
+          "is_error": false,
+          "num_turns": 8,
+          "duration_ms": 23759,
+          "total_cost_usd": 0.3031318,
+          "input_tokens": 12,
+          "output_tokens": 2322,
+          "cache_creation_input_tokens": 28875,
+          "cache_read_input_tokens": 128219,
+          "model_usage": {
+            "claude-opus-5-5": {
+              "inputTokens": 12,
+              "outputTokens": 2322,
+              "cacheReadInputTokens": 128219,
+              "cacheCreationInputTokens": 28875,
+              "webSearchRequests": 0,
+              "costUSD": 0.3031318,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 307,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 28875,
+              "canonicalModel": "claude-opus-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [
+            {
+              "tool_name": "Bash",
+              "tool_use_id": "toolu_01WZ8mxB381E6pUqB2n8YgdW",
+              "tool_input": {
+                "command": "sed -i '' 's/eq_ignore_case(name, value)/name.eq_ignore_ascii_case(value)/' src/build/arg/arg_value.rs && cargo test --test possible_values_unicode_case 2>&1 | grep -E \"test |panicked\"; git checkout src/build/arg/arg_value.rs && git status --short",
+                "timeout": 600000
+              }
+            }
+          ],
+          "result_excerpt": "I added one test in `tests/possible_values_unicode_case.rs`. It passes on the current (fixed) code. I couldn't confirm that it fails with the fix reverted: the check needed a temporary edit to a source file, and that command was blocked because this session can't approve it. No source files were changed.\n\n**The test:** it defines an option whose only allowed value is `\"ä\"`, turns on `case_insensitive(true)`, and passes `--option Ä`. It asserts that parsing succeeds and that `value_of(\"option\")` returns `Some(\"Ä\")`.\n\n**Result here:** `cargo test --test possible_values_unicode_case` gives 1 passed. The previous attempt likely timed out because it ran the full `cargo test`, which builds every test target. Running just this one target finished quickly.\n\n**Why it should fail without the fix:** before the fix, `ArgValue::matches` compared values with `eq_ignore_ascii_case`, and `\"ä\".eq_ignore_ascii_case(\"Ä\")` is `false`. Parsing would return an `InvalidValue` error and the `is_ok()` check would fail.\n\nI deliberately left out `#[cfg(feature = \"unicode\")]`. The fix creates the `unicode` feature, so with the fix reverted that gate would quietly compile the test out and it would \"pass\" with 0 tests run. One consequence is that the test assumes the default features (which include `unicode`) are on, so it would also fail on the fixed code when run with `--no-default-features`.\n\nIf you want to confirm it fails on the buggy code, temporarily change `eq_ignore_case(name, value)` back to `name.eq_ignore_ascii_case(value)` in `src/build/arg/arg_value.rs`, run the test, then restore the file with `git checkout src/build/arg/arg_value.rs`."
+        }
+      ],
+      "failure_feedback": null
+    }
+  ]
+}
