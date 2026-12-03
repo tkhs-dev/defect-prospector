@@ -433,7 +433,7 @@ TestGenerator.run(repo_path, records, screen_only, retry_failed)   # bp generate
 
 ## 7. 設定ファイル拡張
 
-`example-project.yaml` に対応する新ブロック（既存の `validation:` と同じ階層）。
+プロジェクトYAML（例: `clap.yaml`）に対応する新ブロック（既存の `validation:` と同じ階層）。
 
 ```yaml
 llm:

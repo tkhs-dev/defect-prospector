@@ -1,0 +1,108 @@
+# nushell/nushell（シェル）
+# 使い方: bp collect --project nushell.yaml
+
+project_id: "nushell-nushell"
+
+repo:
+  url: https://github.com/nushell/nushell
+  vcs_type: git
+
+tracker:
+  type: github
+  url: https://github.com/nushell/nushell
+  auth:
+    token: ${GITHUB_TOKEN}
+
+search:
+  labels: ["category:bug"]
+  state: closed
+  limit: 500
+  since: "2011-01-01"
+  # true: マージ済みPRが紐付いていないIssueはスキップ
+  require_pr: true
+
+language:
+  type: rust
+  # テストファイルと判定するパターン（リバースパッチ時のソース/テスト分割に使用）
+  test_patterns:
+    - "tests/**"
+  # テスト実行前の環境セットアップ（worktree 内で一度だけ実行）
+  # RUSTFLAGS=--cap-lints=warn: 古いコミットは #![deny(warnings)] 等でlintをエラー化しているため、
+  # 当時のnightlyには無かったlint（unexpected_cfgs, mismatched_lifetime_syntaxes等）が今のrustcで
+  # 新たに引っかかりビルド自体が失敗する。cap-lintsで全lintをwarn以下に落とし、バグ修正と無関係な
+  # 理由でfix側がFAILしてvalidationが全滅するのを防ぐ（型エラー等の本物のエラーはcap-lints対象外）
+  setup_commands:
+    - 'RUSTFLAGS=--cap-lints=warn cargo build --workspace --quiet'
+  # テスト実行コマンド（ワークスペース全体: crates/* + ルートの統合テスト）。テスト数が多いため長めに設定
+  test_command: 'RUSTFLAGS=--cap-lints=warn cargo test --workspace'
+  # タイムアウト（秒）
+  test_timeout: 900
+
+validation:
+  # true にするとリバースパッチ戦略でテスト検証を行い
+  # FAIL→PASS が確認されたものだけ "valid" として記録する
+  enabled: true
+  # reverse_patch_source: ソースファイルのみ逆パッチ（fixで追加されたテストは保持）
+  # reverse_patch_all:    全ファイルを逆パッチ
+  strategy: reverse_patch_source
+  # true にすると dataset/test-logs/{project_id}/ にテスト出力を保存する
+  save_test_output: true
+  # true にすると失敗したテストケース名をログに出力する
+  show_failed_tests: true
+  # 依存を「そのコミットの時代」のバージョンに寄せる（既定で無効）。
+  # Cargo.lock をコミットしないプロジェクトでは古いコミットでも依存が最新版に解決され、
+  # バグと無関係にビルドが壊れることがある（serde はルートの [patch.crates-io] により
+  # trybuild/serde_json といったサードパーティ依存まで作業中の serde でビルドされるため顕著）。
+  # 既定コマンドは `cargo -Z direct-minimal-versions update` で nightly が必要。
+  # commands で任意のコマンドに差し替えられる。失敗しても警告を出して検証は続行する。
+  dependency_pinning:
+    enabled: false
+    commands: []
+
+llm:
+  # bp generate-tests 用（doc/test-generation.md 参照）
+  enabled: true
+  provider: claude_code
+  max_attempts: 3
+  max_context_chars: 20000
+  # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
+  #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
+  screening: true
+  claude_code:
+    command: "claude"
+    classify_model: "haiku"
+    generate_model: "sonnet"
+    allowed_tools: "Read,Grep,Glob,Write,Edit"
+    timeout: 900
+
+# 修正の機械的な確認（doc/fix-checks.md）。各値は off / record（結果を記録）/ exclude（落ちたら fix_rejected として除外）
+# ここが全収集元の既定値で、sources.<収集元>.fix_checks でキー単位に上書きできる
+fix_checks:
+  revert: record
+  follow_up_fix: record
+  follow_up_window_days: 30
+  release: record
+  ci: record
+
+# 収集元（doc/pr-collection.md）。bp collect --source <name> で一時的に上書きできる
+sources:
+  issues:
+    enabled: false
+  # Issueに紐付かないマージ済みPR
+  pull_requests:
+    enabled: true
+    title_keywords: null      # 例: [fix, bug, panic]。null なら絞らない（LLMバグ判定に任せる）
+    title_exclude_keywords: [typo, docs, chore]  # 含まれていれば除外（title_keywords の後に適用）
+    max_source_lines: 2000
+    fix_checks:
+      revert: exclude
+  # PRを経由しないデフォルトブランチへの直接コミット（独立したバグ報告もレビューも無いため確認を厳しめに）
+  commits:
+    enabled: false
+    title_keywords: null
+    title_exclude_keywords: [typo, docs, chore]
+    max_source_lines: 2000
+    exclude_pr_commits: true
+    fix_checks:
+      revert: exclude
+      follow_up_fix: exclude

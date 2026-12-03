@@ -375,17 +375,25 @@ generated-tests/<bug_id>/             # bp export-tests の出力（テストフ
 
 ## 設定済みプロジェクト
 
-リポジトリ直下に、次の6プロジェクトのYAML設定を用意している。Rustの3プロジェクトは
+リポジトリ直下に、次の14プロジェクト（すべてRust）のYAML設定を用意している。いずれも
 `llm.enabled: true` で、`bp generate-tests` をそのまま実行できる。
 
-| 言語 | プロジェクト | YAML |
-|---|---|---|
-| Rust | clap-rs/clap | `clap.yaml` |
-| Rust | serde-rs/serde | `serde.yaml` |
-| Rust | BurntSushi/ripgrep | `ripgrep.yaml` |
-| Python | pallets/flask | `flask.yaml` |
-| Python | fastapi/fastapi | `fastapi.yaml` |
-| Python | psf/requests | `requests.yaml` |
+| 分野 | プロジェクト | YAML | バグラベル |
+|---|---|---|---|
+| CLI引数パーサ | clap-rs/clap | `clap.yaml` | `C-bug` |
+| シリアライズ | serde-rs/serde | `serde.yaml` | （ラベルなし・LLM判定） |
+| 検索ツール | BurntSushi/ripgrep | `ripgrep.yaml` | `bug` |
+| 非同期ランタイム | tokio-rs/tokio | `tokio.yaml` | `C-bug` |
+| HTTPライブラリ | hyperium/hyper | `hyper.yaml` | `C-bug` |
+| ロギング・計装 | tokio-rs/tracing | `tracing.yaml` | `kind/bug` |
+| テキストエディタ | helix-editor/helix | `helix.yaml` | `C-bug` |
+| シェル | nushell/nushell | `nushell.yaml` | `category:bug` |
+| シェルプロンプト | starship/starship | `starship.yaml` | `🐛 bug` |
+| 端末エミュレータ | alacritty/alacritty | `alacritty.yaml` | `B - bug` |
+| 組版システム | typst/typst | `typst.yaml` | `bug` |
+| CLIツール | sharkdp/bat | `bat.yaml` | `bug` |
+| 画像処理 | image-rs/image | `image.yaml` | `kind: bug` |
+| 設定ファイルパーサ | toml-rs/toml | `toml.yaml` | `C-bug` |
 
 ## 開発
 

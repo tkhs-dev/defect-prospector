@@ -87,10 +87,10 @@ fix_checks:
 # 収集元（doc/pr-collection.md）。bp collect --source <name> で一時的に上書きできる
 sources:
   issues:
-    enabled: true
+    enabled: false
   # Issueに紐付かないマージ済みPR
   pull_requests:
-    enabled: false
+    enabled: true
     title_keywords: null      # 例: [fix, bug, panic]。null なら絞らない（LLMバグ判定に任せる）
     title_exclude_keywords: [typo, docs, chore]  # 含まれていれば除外（title_keywords の後に適用）
     max_source_lines: 2000

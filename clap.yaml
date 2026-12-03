@@ -1,5 +1,5 @@
-# プロジェクト設定サンプル
-# 使い方: bp collect --project example-project.yaml
+# clap-rs/clap（CLI引数パーサ）
+# 使い方: bp collect --project clap.yaml
 
 project_id: "clap-rs-clap"
 

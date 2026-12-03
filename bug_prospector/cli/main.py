@@ -123,9 +123,9 @@ def collect(
 
     \b
     Examples:
-      bp collect --project flask.yaml
-      bp collect --project flask.yaml --limit 10 --dry-run
-      bp collect --tracker-url https://github.com/pallets/flask --token $TOKEN
+      bp collect --project clap.yaml
+      bp collect --project clap.yaml --limit 10 --dry-run
+      bp collect --tracker-url https://github.com/clap-rs/clap --token $TOKEN
       bp collect --project serde.yaml --source pull_requests --source commits
     """
     from bug_prospector.config import ProjectConfig, SearchConfig, TrackerAuth
@@ -768,9 +768,9 @@ def generate_tests(
 
     \b
     Examples:
-      bp generate-tests --project flask.yaml --dry-run
-      bp generate-tests --project flask.yaml --limit 5
-      bp generate-tests --project flask.yaml --bug-id github-pallets-flask-1234
+      bp generate-tests --project clap.yaml --dry-run
+      bp generate-tests --project clap.yaml --limit 5
+      bp generate-tests --project clap.yaml --bug-id github-clap-rs-clap-1234
       bp generate-tests --project clap.yaml --screen-only
     """
     from bug_prospector.adapters.llm import get_llm_adapter

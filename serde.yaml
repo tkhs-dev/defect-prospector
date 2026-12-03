@@ -1,5 +1,5 @@
-# プロジェクト設定サンプル
-# 使い方: bp collect --project example-project.yaml
+# serde-rs/serde（シリアライズフレームワーク）
+# 使い方: bp collect --project serde.yaml
 
 project_id: "serde-rs-serde"
 
