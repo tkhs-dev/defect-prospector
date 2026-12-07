@@ -172,6 +172,7 @@ class TestGenerator:
             max_attempts=self._llm_config.max_attempts,
             existing_diff=record.fix.diff if with_existing else None,
             buggy_ref=record.repository.buggy_commit or None,
+            review=self._llm_config.review_tests,
         )
         self.outcomes[record.id] = (result.confirmed, result.attempts)
         self._validator.apply_environment(record.reproduction.environment)
@@ -203,6 +204,7 @@ class TestGenerator:
             provider=self._llm.provider,
             attempted_at=datetime.now(timezone.utc),
             route=route,
+            rejected_reviews=result.rejected_reviews,
         )
         return status
 

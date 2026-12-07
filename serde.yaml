@@ -74,6 +74,10 @@ llm:
   # true: 生成前にLLMへ「テストで再現可能か」を尋ね、不可能と答えたものは生成対象から外す
   #       （プログラム起因でないバグ・環境依存のバグ等。判定結果は dataset.db に保存される）
   screening: true
+  # true: buggy:FAIL / fix:PASS を確認できた生成テストを、LLMに「バグの再現テストとして自然か」レビューさせる。
+  #       不自然と判定されたもの（別の変更を検査・内部表現を見ている・無関係な理由でも落ちる等）は採用せず、
+  #       指摘をフィードバックして作り直させる（doc/test-generation.md 6.3.4節）
+  review_tests: true
   # true: bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、そうでないものは
   #       validation=not_bug としてテスト検証せずに記録する
   classify_bugs: true

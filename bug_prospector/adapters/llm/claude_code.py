@@ -20,8 +20,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ...config import ClaudeCodeConfig
-from ...core.models.record import BUG_CATEGORIES, TESTABILITY_CATEGORIES
-from .base import BugVerdict, LLMAdapter, TestabilityVerdict, TestGenerationTask
+from ...core.models.record import BUG_CATEGORIES, REVIEW_PROBLEMS, TESTABILITY_CATEGORIES
+from .base import (
+    BugVerdict,
+    LLMAdapter,
+    TestabilityVerdict,
+    TestGenerationTask,
+    TestReviewRequest,
+    TestReviewVerdict,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +49,13 @@ Requirements:
     the crate's test entry point when the project sets `autotests = false`), make \
     that minimal registration change as well.
   - Do not modify any file that does not match those patterns (no source changes).
+  - Only ADD code. Do not delete, rewrite or reformat any existing test or line, \
+    even whitespace, and do not leave backup or temporary files behind.
+  - The test must exercise the behaviour by running the code. Do not read the \
+    project's source files and check their text, and do not run a build tool (cargo, \
+    pip, maven, ...) from inside the test (no nested builds of examples or other targets).
+  - Test the bug itself, not an incidental detail of the fix (exact wording of an \
+    unrelated message, Debug output, internal names).
   - Create and edit files with the Write/Edit tools. Shell redirection, heredocs \
     and scripts that write files are not permitted and will be denied.
   - Give the test a name that does not duplicate any existing test's name: the \
@@ -136,6 +150,78 @@ _SCREENING_SCHEMA = {
         "reason": {"type": "string"},
     },
     "required": ["testable", "category", "reason"],
+    "additionalProperties": False,
+}
+
+_REVIEW_PROMPT = """\
+You are reviewing a regression test that an LLM wrote for an automated bug-dataset \
+collection tool. The test has already been verified mechanically: it PASSES on the \
+fix commit and FAILS when the fix's source changes are reverted. Mechanical checks \
+cannot tell whether it is a *meaningful* reproduction, so judge that: would a \
+maintainer of this project accept it as the regression test for this bug?
+
+Set acceptable=false and list every problem that applies:
+  - not_the_bug: it does not exercise the defect described below. It checks a \
+    different or incidental change that happens to be in the same diff (a side \
+    effect, an unrelated message tweak), or a different code path from the one reported.
+  - implementation_detail: it inspects internals instead of observable behaviour: \
+    Debug output, internal type/field/function names, the project's source text, \
+    or the mechanism the fix uses rather than the symptom the bug causes. Also \
+    contrived constructions that exist only to make an otherwise invisible \
+    (e.g. compile-time) difference observable at run time.
+  - weak_assertion: whether it fails does not really depend on the bug: e.g. a bare \
+    `should_panic` / `catch_unwind(..).is_err()` / `is_err()` that any panic or error \
+    would satisfy, assertions that are vacuous, or a test that passes only because \
+    the FIXED code panics or errors.
+  - nondeterministic: it depends on wall-clock timing, sleeps, randomness, hash \
+    order, thread scheduling, the machine or the environment.
+  - not_a_defect: the change is not a defect fix at all (new feature, intentional \
+    behaviour or default change, error-message rewording, refactoring or performance \
+    work), so any test of it only pins the new behaviour. Use this only when no test \
+    could be a genuine regression test here, not for a test that merely chose a bad target.
+  - other: anything else that makes it an unnatural regression test.
+
+Be pragmatic. Asserting exact output, a snapshot or an error message is fine when \
+that output is what the bug is about. Do not reject for style, naming, or for being \
+similar to a test that came with the fix. When acceptable=true, problems must be empty.
+
+When acceptable=false, write `feedback`: concise, concrete instructions to the \
+test's author on what to test instead (unless the only problem is not_a_defect). \
+Keep `explanation` to one to three sentences.
+
+## Issue / PR
+Title: {issue_title}
+
+{issue_body}
+
+## Fix (source-only diff)
+```diff
+{source_diff}
+```
+
+## Generated test (diff against the fix commit)
+```diff
+{test_diff}
+```
+
+## Test case(s) that fail with the fix reverted
+{reproducing_cases}
+
+## Failure output with the fix reverted (excerpt)
+```
+{failure_output}
+```
+"""
+
+_REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "acceptable": {"type": "boolean"},
+        "problems": {"type": "array", "items": {"type": "string", "enum": list(REVIEW_PROBLEMS)}},
+        "explanation": {"type": "string"},
+        "feedback": {"type": "string"},
+    },
+    "required": ["acceptable", "problems", "explanation", "feedback"],
     "additionalProperties": False,
 }
 
@@ -357,6 +443,28 @@ class ClaudeCodeAdapter(LLMAdapter):
             model=model,
         )
 
+    def review_test(self, task: TestGenerationTask, request: TestReviewRequest) -> TestReviewVerdict:
+        prompt = _REVIEW_PROMPT.format(
+            issue_title=task.issue_title,
+            issue_body=task.issue_body or "(empty)",
+            source_diff=task.source_diff,
+            test_diff=request.test_diff,
+            reproducing_cases="\n".join(f"- {c}" for c in request.reproducing_cases) or "(none recorded)",
+            failure_output=request.failure_output or "(not available)",
+        )
+        verdict, model = self._judge(prompt, _REVIEW_SCHEMA, "acceptable", task, kind="review")
+        problems = [str(p) for p in verdict.get("problems") or [] if str(p) in REVIEW_PROBLEMS]
+        acceptable = verdict["acceptable"]
+        if not acceptable and not problems:
+            problems = ["other"]
+        return TestReviewVerdict(
+            acceptable=acceptable,
+            problems=[] if acceptable else problems,
+            explanation=str(verdict.get("explanation", "")),
+            feedback=str(verdict.get("feedback", "")),
+            model=model,
+        )
+
     def _judge(
         self, prompt: str, schema: dict, decision_key: str, task: TestGenerationTask, kind: str,
     ) -> tuple[dict, str]:
@@ -382,10 +490,15 @@ class ClaudeCodeAdapter(LLMAdapter):
         return verdict, _extract_model(data)
 
     def _model_args(self, kind: str) -> list[str]:
-        """用途別（kind: "classify" / "screen" / "generate"）のモデルを --model で指定する。
-        対応する classify_model / generate_model が空なら model にフォールバックし、
+        """用途別（kind: "classify" / "screen" / "generate" / "review"）のモデルを --model で指定する。
+        review は review_model、空なら generate_model。対応するものが空なら model にフォールバックし、
         それも空ならclaudeの既定モデルを使う。"""
-        specific = self._config.classify_model if kind == "classify" else self._config.generate_model
+        if kind == "classify":
+            specific = self._config.classify_model
+        elif kind == "review":
+            specific = self._config.review_model or self._config.generate_model
+        else:
+            specific = self._config.generate_model
         model = (specific or self._config.model or "").strip()
         return ["--model", model] if model else []
 

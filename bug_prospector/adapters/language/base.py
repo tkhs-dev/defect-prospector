@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from ...core.models.record import TestCaseResult
+from ...core.test_lint import ForbiddenConstruct
 
 
 class LanguageAdapter(ABC):
@@ -104,3 +105,25 @@ class LanguageAdapter(ABC):
     def toolchain_version(self, worktree: Path) -> str | None:
         """worktree で使われるツールチェインの版（例: rustc の -V）。取れなければ None。"""
         return None
+
+    def forbidden_test_constructs(self) -> list[ForbiddenConstruct]:
+        """
+        生成テストの追加行に現れてはならない構文（doc/test-generation.md 6.3.2節）。ソースファイルを読んで
+        文字列を検査する、テストの中からビルドツールを起動する等、buggy:FAIL / fix:PASS は満たしても
+        再現テストとして不適切なもの。既定は空。
+        """
+        return []
+
+    def generated_artifact_paths(self) -> list[str]:
+        """
+        テスト実行やビルドで書き換わることがあり、生成テストが「テスト以外のファイルを変更した」とは
+        みなさないファイル（repo ルートからの相対パス。Rust の Cargo.lock 等）。既定は空。
+        """
+        return []
+
+    def apply_optional_features(self, command: str, worktree: Path, features: list[str]) -> str:
+        """
+        テストコマンドに、そのコミットに存在するものだけ optional_features を有効にする指定を足す
+        （language.optional_features）。既定では何もしない。
+        """
+        return command

@@ -312,3 +312,71 @@ class TestClassifyBug:
         assert heading in prompt and origin in prompt
         assert "NO separate bug report" in prompt
         assert "## Issue" not in prompt
+
+
+class TestReviewTest:
+    def _request(self):
+        from bug_prospector.adapters.llm.base import TestReviewRequest
+        return TestReviewRequest(
+            test_diff="+fn repro() { assert_eq!(foo(\"\"), 0); }\n",
+            reproducing_cases=["tests/a.rs (a)::repro"],
+            failure_output="---- repro stdout ----\npanicked: index out of bounds",
+        )
+
+    def test_prompt_schema_and_model(self, monkeypatch):
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return _completed(_screening_output(
+                {"acceptable": True, "problems": [], "explanation": "ok", "feedback": ""}))
+
+        monkeypatch.setattr(subprocess, "run", fake_run)
+        adapter = ClaudeCodeAdapter(ClaudeCodeConfig(generate_model="sonnet", review_model="opus"))
+        verdict = adapter.review_test(_task(), self._request())
+
+        assert verdict.acceptable is True and verdict.problems == []
+        cmd = captured["cmd"]
+        assert cmd[cmd.index("--tools") + 1] == ""
+        assert cmd[cmd.index("--model") + 1] == "opus"
+        schema = json.loads(cmd[cmd.index("--json-schema") + 1])
+        assert "not_a_defect" in schema["properties"]["problems"]["items"]["enum"]
+        prompt = cmd[cmd.index("-p") + 1]
+        assert "Crashes on empty input" in prompt
+        assert "assert_eq!(foo" in prompt
+        assert "tests/a.rs (a)::repro" in prompt
+        assert "index out of bounds" in prompt
+        assert adapter.usage_records[-1]["kind"] == "review"
+
+    def test_review_model_falls_back_to_generate_model(self, monkeypatch):
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return _completed(_screening_output(
+                {"acceptable": True, "problems": [], "explanation": "", "feedback": ""}))
+
+        monkeypatch.setattr(subprocess, "run", fake_run)
+        ClaudeCodeAdapter(ClaudeCodeConfig(generate_model="sonnet")).review_test(_task(), self._request())
+        assert captured["cmd"][captured["cmd"].index("--model") + 1] == "sonnet"
+
+    def test_rejection_keeps_known_problems_only(self, monkeypatch):
+        monkeypatch.setattr(
+            subprocess, "run",
+            lambda cmd, **kw: _completed(_screening_output({
+                "acceptable": False, "problems": ["weak_assertion", "bogus"],
+                "explanation": "bare should_panic", "feedback": "assert the message",
+            })),
+        )
+        verdict = ClaudeCodeAdapter(ClaudeCodeConfig()).review_test(_task(), self._request())
+        assert verdict.acceptable is False
+        assert verdict.problems == ["weak_assertion"]
+        assert verdict.feedback == "assert the message"
+
+    def test_rejection_without_problems_becomes_other(self, monkeypatch):
+        monkeypatch.setattr(
+            subprocess, "run",
+            lambda cmd, **kw: _completed(_screening_output(
+                {"acceptable": False, "problems": [], "explanation": "odd", "feedback": ""})),
+        )
+        assert ClaudeCodeAdapter(ClaudeCodeConfig()).review_test(_task(), self._request()).problems == ["other"]

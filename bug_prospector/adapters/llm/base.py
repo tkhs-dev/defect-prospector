@@ -45,6 +45,24 @@ class BugVerdict:
     model: str = ""
 
 
+@dataclass
+class TestReviewRequest:
+    """LLMAdapter.review_test に渡す、機械的に確認できた生成テスト。"""
+    test_diff: str                # 生成テストの差分（fix コミットからの unified diff。複数ファイルなら連結）
+    reproducing_cases: list[str]  # バグ状態で失敗したテストケース名
+    failure_output: str = ""      # バグ状態での失敗の様子（該当ケースの出力の抜粋）
+
+
+@dataclass
+class TestReviewVerdict:
+    """LLMAdapter.review_test の戻り値。"""
+    acceptable: bool
+    problems: list[str]           # REVIEW_PROBLEMS のうち当てはまるもの
+    explanation: str
+    feedback: str = ""            # 不採用のとき、テストを書き直すための具体的な指示
+    model: str = ""
+
+
 class LLMAdapter(ABC):
     """LLMを使って再現テストを生成するアダプタの抽象基底クラス（doc/test-generation.md 6.1節）。"""
 
@@ -97,3 +115,14 @@ class LLMAdapter(ABC):
             判定に失敗した場合（プロセスエラー・タイムアウト・応答の解釈不能等）は例外を送出する。
         """
         raise NotImplementedError(f"{type(self).__name__} does not support bug classification")
+
+    def review_test(self, task: TestGenerationTask, request: TestReviewRequest) -> TestReviewVerdict:
+        """
+        buggy:FAIL / fix:PASS を機械的に確認できた生成テストが、バグの再現テストとして自然かを判定する
+        （doc/test-generation.md 6.3.4節）。別の変更を検査している、内部表現を見ている、無関係な理由でも
+        落ちる、修正がそもそも欠陥の修正ではない、といったテストを採用しないために使う。
+
+        Raises:
+            判定に失敗した場合（プロセスエラー・タイムアウト・応答の解釈不能等）は例外を送出する。
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not support test review")

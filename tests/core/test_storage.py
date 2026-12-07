@@ -10,10 +10,12 @@ from bug_prospector.core.models.record import (
     BugRecord,
     FixInfo,
     GeneratedTestInfo,
+    GenerationInfo,
     LLM_VALID,
     MetaInfo,
     RepoInfo,
     ReproInfo,
+    TestReviewInfo,
     ValidationResult,
 )
 from bug_prospector.core.storage import Storage
@@ -102,6 +104,27 @@ class TestStorage:
         assert gen.confirmed is True
         assert gen.attempts == 2
         assert gen.generated_at == now
+
+    def test_review_results_round_trip(self, storage):
+        now = datetime.now(timezone.utc)
+        record = _record("bug-1")
+        accepted = TestReviewInfo(acceptable=True, problems=[], explanation="ok", provider="claude_code",
+                                  model="m", reviewed_at=now)
+        rejected = TestReviewInfo(acceptable=False, problems=["weak_assertion"], explanation="bare should_panic",
+                                  provider="claude_code", model="m", reviewed_at=now)
+        record.reproduction.generated_test = GeneratedTestInfo(
+            file_path="tests/t.py", function_name="test_x", source_code="", framework="python",
+            provider="claude_code", model="m", attempts=2, confirmed=True, generated_at=now, review=accepted,
+        )
+        record.reproduction.generation = GenerationInfo(
+            status="confirmed", attempts=2, detail="", provider="claude_code", attempted_at=now,
+            rejected_reviews=[rejected],
+        )
+        storage.save(record)
+
+        loaded = storage.get("bug-1")
+        assert loaded.reproduction.generated_test.review == accepted
+        assert loaded.reproduction.generation.rejected_reviews == [rejected]
 
     def test_record_without_generated_test_round_trips_as_none(self, storage):
         storage.save(_record("bug-1"))

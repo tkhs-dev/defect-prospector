@@ -336,10 +336,23 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
     # --- generated tests (doc/generated-test-verification-fix.md) ---
     generation_counts: dict[str, int] = {}
     buggy_outcome_counts: dict[str, int] = {}
+    # レビュー（llm.review_tests, doc/test-generation.md 6.3.4節）: 採用したテストの扱いと、不採用にした指摘の内訳
+    review_counts: dict[str, int] = {}
+    review_problem_counts: dict[str, int] = {}
     for r in records:
         g = r.reproduction.generation
         if g is not None:
             generation_counts[g.status] = generation_counts.get(g.status, 0) + 1
+            for rv in g.rejected_reviews:
+                for p in rv.problems:
+                    review_problem_counts[p] = review_problem_counts.get(p, 0) + 1
+            if g.rejected_reviews:
+                key = "confirmed after rejection(s)" if g.status == "confirmed" else "gave up after rejection(s)"
+                review_counts[key] = review_counts.get(key, 0) + 1
+        gt_ = r.reproduction.generated_test
+        if gt_ is not None and gt_.confirmed:
+            key = "accepted by review" if gt_.review is not None else "confirmed without review"
+            review_counts[key] = review_counts.get(key, 0) + 1
         gt = r.reproduction.generated_test
         if gt is not None and gt.confirmed:
             key = gt.buggy_outcome or "failed"
@@ -465,6 +478,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "testability_screening": screening_counts,
         "test_generation": generation_counts,
         "generated_test_buggy_outcome": buggy_outcome_counts,
+        "generated_test_review": {"records": review_counts, "rejections_by_problem": review_problem_counts},
         "unmeasured_reasons": unmeasured_reasons,
         "flaky": {"records": flaky_records, "tests": flaky_tests_total},
         "fix_lines_added": _stats(lines_added),
@@ -534,6 +548,15 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         n_conf = sum(buggy_outcome_counts.values())
         click.echo("\n[Confirmed generated tests by outcome at buggy state]  (not_built: accepted build failure)")
         _bar(buggy_outcome_counts, n_conf)
+
+    if any(k != "confirmed without review" for k in review_counts):
+        click.echo("\n[Generated test review]  (records)")
+        for k, v in review_counts.items():
+            click.echo(f"  {k:<32} {v}")
+        if review_problem_counts:
+            click.echo("  rejections by problem (attempts):")
+            for k, v in sorted(review_problem_counts.items(), key=lambda kv: -kv[1]):
+                click.echo(f"    {k:<30} {v}")
 
     if flaky_records:
         click.echo(f"\n[Flaky tests excluded by repeated runs]  {flaky_tests_total} test(s) in {flaky_records} record(s)")
@@ -1023,3 +1046,4 @@ def _print_llm_usage(usage_records: list[dict], outcomes: dict[str, tuple[bool, 
 
 if __name__ == "__main__":
     cli()
+

@@ -8,12 +8,15 @@ from types import SimpleNamespace
 import git
 import pytest
 
-from bug_prospector.adapters.llm.base import LLMAdapter, TestGenerationTask
+from bug_prospector.adapters.llm.base import LLMAdapter, TestGenerationTask, TestReviewVerdict
 from bug_prospector.config import DependencyPinningConfig, LanguageConfig, ValidationConfig
 from bug_prospector.core.models.record import TestCaseResult, TestRunResult
 from bug_prospector.core.patch import split_diff
 from bug_prospector.core.validator import (
     REASON_CASE_NOT_FOUND,
+    REASON_LINT,
+    REASON_REVIEW,
+    _failure_excerpt,
     REASON_NOT_BUILT,
     Validator,
     _baseline_broken,
@@ -540,14 +543,14 @@ class _FilesLLM(LLMAdapter):
         raise NotImplementedError
 
 
-def _generate(tmp_path, repo_and_diff, llm, max_attempts=1, accept_build_failure=False, validator=None):
+def _generate(tmp_path, repo_and_diff, llm, max_attempts=1, accept_build_failure=False, validator=None, review=False):
     repo, diff = repo_and_diff
     source_diff, _ = split_diff(diff, TEST_PATTERNS)
     v = validator or _validator(tmp_path, accept_build_failure=accept_build_failure)
     try:
         return v.validate_with_generated_test(
             repo_path=repo, fix_ref="HEAD", source_diff=source_diff, llm=llm, task=_task(),
-            bug_id="bug-1", max_attempts=max_attempts, existing_diff=diff,
+            bug_id="bug-1", max_attempts=max_attempts, existing_diff=diff, review=review,
         )
     finally:
         v.close()
@@ -866,3 +869,133 @@ class TestFlakyGeneratedTests:
                            validator=_repeat_validator(tmp_path, 3))
         assert result.confirmed is True
         assert result.generated_test.flaky_cases == []
+
+
+class TestStaticCheck:
+    def test_rewriting_an_existing_test_is_rejected_before_running(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        # 既存の test_bar を消して置き換える（tokio #8771 / toml #912 に相当）
+        llm = _FilesLLM({"tests/test_bar.py": _REPRO})
+        result = _generate(tmp_path, repo, llm, max_attempts=2)
+
+        assert result.confirmed is False
+        assert result.judgement.reason == REASON_LINT
+        assert "existing lines were removed or rewritten" in llm.feedbacks[1]
+        assert result.existing_validation is not None  # 既存テストの検証は別途行われる
+
+    def test_changing_a_source_file_is_rejected(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _FilesLLM({"tests/test_gen.py": _REPRO, "src/extra.py": "X = 1\n"})
+        result = _generate(tmp_path, repo, llm)
+
+        assert result.confirmed is False
+        assert result.judgement.reason == REASON_LINT
+
+    def test_clean_addition_is_still_confirmed(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        result = _generate(tmp_path, repo, _FilesLLM({"tests/test_gen.py": _REPRO}))
+        assert result.confirmed is True
+
+
+# ---------------------------------------------------------------------------
+# 生成テストのレビュー（llm.review_tests, doc/test-generation.md 6.3.4節）
+# ---------------------------------------------------------------------------
+
+class _ReviewingLLM(_FilesLLM):
+    """生成は _FilesLLM と同じ。review_test は verdicts を順に返す（例外なら送出する）。"""
+
+    def __init__(self, files, verdicts):
+        super().__init__(files)
+        self._verdicts = list(verdicts)
+        self.review_requests = []
+
+    def review_test(self, task, request):
+        self.review_requests.append(request)
+        v = self._verdicts.pop(0)
+        if isinstance(v, Exception):
+            raise v
+        return v
+
+
+def _verdict(acceptable, problems=(), feedback=""):
+    return TestReviewVerdict(
+        acceptable=acceptable, problems=list(problems), explanation="because", feedback=feedback, model="rev",
+    )
+
+
+class TestGeneratedTestReview:
+    def test_rejected_test_is_regenerated_with_the_review_as_feedback(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM(
+            {"tests/test_gen.py": _REPRO},
+            [_verdict(False, ["implementation_detail"], "check the return value instead"), _verdict(True)],
+        )
+        result = _generate(tmp_path, repo, llm, max_attempts=3, review=True)
+
+        assert result.confirmed is True
+        assert result.attempts == 2
+        assert "implementation_detail" in llm.feedbacks[1]
+        assert "check the return value instead" in llm.feedbacks[1]
+        review = result.generated_test.review
+        assert review.acceptable is True and review.model == "rev" and review.provider == "fake"
+        [rejected] = result.rejected_reviews
+        assert rejected.acceptable is False and rejected.problems == ["implementation_detail"]
+
+    def test_review_sees_the_test_diff_and_failure_output(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM({"tests/test_gen.py": _REPRO}, [_verdict(True)])
+        _generate(tmp_path, repo, llm, review=True)
+
+        [req] = llm.review_requests
+        assert "+def test_repro():" in req.test_diff
+        assert req.reproducing_cases == ["tests/test_gen.py::test_repro"]
+        assert "test_repro" in req.failure_output
+
+    def test_gives_up_when_the_fix_is_not_a_defect(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM({"tests/test_gen.py": _REPRO}, [_verdict(False, ["not_a_defect"])])
+        result = _generate(tmp_path, repo, llm, max_attempts=3, review=True)
+
+        assert result.confirmed is False
+        assert result.attempts == 1 and llm.calls == 1
+        assert result.judgement.reason == REASON_REVIEW
+        assert result.existing_validation is not None
+
+    def test_rejected_until_attempts_run_out(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM({"tests/test_gen.py": _REPRO}, [_verdict(False, ["weak_assertion"])] * 2)
+        result = _generate(tmp_path, repo, llm, max_attempts=2, review=True)
+
+        assert result.confirmed is False
+        assert result.attempts == 2
+        assert result.judgement.reason == REASON_REVIEW
+        assert "weak_assertion" in result.last_feedback
+        assert len(result.rejected_reviews) == 2
+
+    def test_review_failure_keeps_the_confirmed_test(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM({"tests/test_gen.py": _REPRO}, [RuntimeError("timeout")])
+        result = _generate(tmp_path, repo, llm, review=True)
+
+        assert result.confirmed is True
+        assert result.generated_test.review is None
+
+    def test_not_reviewed_when_disabled(self, tmp_path):
+        repo = _make_repo(tmp_path, "r", _FIXED)
+        llm = _ReviewingLLM({"tests/test_gen.py": _REPRO}, [])
+        result = _generate(tmp_path, repo, llm)
+
+        assert result.confirmed is True
+        assert llm.review_requests == [] and result.generated_test.review is None
+
+
+class TestFailureExcerpt:
+    def test_extracts_cargo_failure_block(self):
+        out = (
+            "running 2 tests\ntest a::ok ... ok\ntest a::repro ... FAILED\n\nfailures:\n\n"
+            "---- a::repro stdout ----\nthread 'a::repro' panicked at tests/a.rs:3:5:\nassert failed\n\n"
+            "---- a::other stdout ----\nunrelated\n\nfailures:\n    a::repro\n"
+        )
+        excerpt = _failure_excerpt(TestRunResult(passed=False, exit_code=101, stdout=out), ["tests/a.rs (a)::a::repro"])
+        assert excerpt.startswith("---- a::repro stdout ----")
+        assert "assert failed" in excerpt and "unrelated" not in excerpt

@@ -54,6 +54,10 @@ class LanguageConfig:
     normalize_test_command: bool = True
     # テスト実行前のビルド（Rust: cargo test --no-run）のタイムアウト（秒）。test_timeout とは別に数える
     build_timeout: int = 1800
+    # テスト実行で有効にする追加の feature（Rust: cargo の feature。"pkg/feat" でメンバーを指定）。
+    # そのコミットに存在するものだけ有効にする（存在しないものは黙って外す）。既定の feature では
+    # コンパイルされないコードのバグを、生成テストが回り道（入れ子の cargo 起動等）せずに検証できるようにする
+    optional_features: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -111,6 +115,8 @@ class ClaudeCodeConfig:
     classify_model: str = ""
     # テスト生成・生成可否判定（llm.screening）に使うモデル。空なら model を使う
     generate_model: str = ""
+    # 生成テストのレビュー（llm.review_tests）に使うモデル。空なら generate_model（それも空なら model）を使う
+    review_model: str = ""
     # claude -p に渡す --allowedTools のうち、Bash(test_command) を除く固定部分
     allowed_tools: str = "Read,Grep,Glob,Write,Edit"
     timeout: int = 600
@@ -137,6 +143,9 @@ class LLMConfig:
     # true: bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、そうでないものは not_bug として
     # テスト検証せずに記録する（ラベルでバグを管理していないプロジェクト向け。llm.enabled とは独立）
     classify_bugs: bool = False
+    # true: buggy:FAIL / fix:PASS を確認できた生成テストを、LLMに「バグの再現テストとして自然か」レビューさせ、
+    # 不自然と判定されたものは採用せず、指摘をフィードバックして作り直させる（doc/test-generation.md 6.3.4節）
+    review_tests: bool = False
     claude_code: ClaudeCodeConfig = field(default_factory=ClaudeCodeConfig)
 
 
@@ -348,6 +357,7 @@ class ProjectConfig:
             setup_timeout=lang_d.get("setup_timeout", 300),
             normalize_test_command=lang_d.get("normalize_test_command", True),
             build_timeout=lang_d.get("build_timeout", 1800),
+            optional_features=lang_d.get("optional_features") or [],
         )
         pin_d = val_d.get("dependency_pinning", {}) or {}
         validation = ValidationConfig(
@@ -371,11 +381,13 @@ class ProjectConfig:
             generate_on_collect=llm_d.get("generate_on_collect", True),
             screening=llm_d.get("screening", False),
             classify_bugs=llm_d.get("classify_bugs", False),
+            review_tests=llm_d.get("review_tests", False),
             claude_code=ClaudeCodeConfig(
                 command=claude_code_d.get("command", "claude"),
                 model=claude_code_d.get("model", ""),
                 classify_model=claude_code_d.get("classify_model", ""),
                 generate_model=claude_code_d.get("generate_model", ""),
+                review_model=claude_code_d.get("review_model", ""),
                 allowed_tools=claude_code_d.get("allowed_tools", "Read,Grep,Glob,Write,Edit"),
                 timeout=claude_code_d.get("timeout", 600),
                 rust_bottom_up=claude_code_d.get("rust_bottom_up", True),

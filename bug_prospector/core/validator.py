@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import platform
+import re
 import subprocess
 import time
 import uuid
@@ -26,7 +27,7 @@ from pathlib import Path
 import git
 
 from ..adapters.language import get_language_adapter
-from ..adapters.llm.base import LLMAdapter, TestGenerationTask
+from ..adapters.llm.base import LLMAdapter, TestGenerationTask, TestReviewRequest
 from ..config import LanguageConfig, ValidationConfig
 from .models.record import (
     BASELINE_BROKEN,
@@ -44,9 +45,12 @@ from .models.record import (
     TIMEOUT,
     GeneratedTestFile,
     GeneratedTestInfo,
+    REVIEW_UNFIXABLE,
+    TestReviewInfo,
     TestRunResult,
     ValidationResult,
 )
+from .test_lint import lint_generated_test
 from .patch import SplitDiff, apply_patch, apply_reverse_patch, diff_files, is_test_file, split_commit_diff, split_diff
 
 logger = logging.getLogger(__name__)
@@ -63,6 +67,8 @@ REASON_BUGGY_TIMEOUT = "buggy_timeout"      # バグ状態のテスト実行が�
 REASON_NOT_BUILT = "not_built"              # バグ状態で生成テストのケースが実行されなかった（ビルド失敗等）
 REASON_NOT_REPRODUCED = "not_reproduced"    # バグ状態でも生成テストのケースがすべて成功した
 REASON_FLAKY = "flaky"                      # 繰り返し実行で、生成テストの結果が毎回同じにならなかった
+REASON_LINT = "lint"                        # 差分の検査で不適切な生成物と判定した（既存テストの変更・ソースの文字列検査等）
+REASON_REVIEW = "review"                    # LLMのレビューで、再現テストとして不自然と判定した（llm.review_tests）
 
 _REASON_MESSAGES = {
     REASON_NO_TEST_FILE: "no new or modified file matching test_patterns",
@@ -73,6 +79,8 @@ _REASON_MESSAGES = {
     REASON_NOT_BUILT: "generated test was not built/run at buggy state",
     REASON_NOT_REPRODUCED: "generated test did not fail at buggy state",
     REASON_FLAKY: "generated test gave inconsistent results across repeated runs",
+    REASON_LINT: "generated test was rejected by the static check",
+    REASON_REVIEW: "generated test was rejected by the LLM review",
 }
 
 
@@ -93,6 +101,8 @@ class AttemptJudgement:
     buggy_outcome: str = ""                # BUGGY_*（バグ状態まで進んだときのみ）
     # 同じテスト実行から作った既存テストだけの検証結果（作れなければ None）
     existing: ValidationResult | None = None
+    # バグ状態での生成テストの失敗の様子（confirmed のときのみ。レビューに渡す）
+    failure_output: str = ""
 
 
 @dataclass
@@ -104,6 +114,8 @@ class GenerationAttemptResult:
     last_feedback: str = ""
     # existing_diff を渡したときの既存テストの検証結果（validate() と同じ意味）
     existing_validation: ValidationResult | None = None
+    # 機械的には確認できたが、レビューで不採用にした試行のレビュー結果
+    rejected_reviews: list[TestReviewInfo] = field(default_factory=list)
     # 最後の試行の判定
     judgement: AttemptJudgement | None = None
 
@@ -415,6 +427,8 @@ class Validator:
         command = self._lang.test_command
         if self._lang.normalize_test_command and self._lang_adapter is not None:
             command = self._lang_adapter.prepare_test_command(command, worktree)
+        if self._lang.optional_features and self._lang_adapter is not None:
+            command = self._lang_adapter.apply_optional_features(command, worktree, self._lang.optional_features)
         return command
 
     def _annotate(self, result: ValidationResult, worktree: Path, patch: SplitDiff) -> ValidationResult:
@@ -474,6 +488,7 @@ class Validator:
         max_attempts: int,
         existing_diff: str | None = None,
         buggy_ref: str | None = None,
+        review: bool = False,
     ) -> GenerationAttemptResult:
         """
         LLMAdapter で再現テストを生成し、fix:PASS / buggy:FAIL を機械的に確認する
@@ -492,10 +507,15 @@ class Validator:
 
         バグ状態で生成テストのケースが実行されなかった（ビルド失敗等）場合に再現とみなすかは
         validation.accept_build_failure に従う。
+
+        review=True なら、機械的に確認できた生成テストを LLMAdapter.review_test でレビューし、不自然と
+        判定されたものは採用せず、指摘をフィードバックして次の試行に進む（doc/test-generation.md 6.3.4節）。
         """
         def body(worktree: Path, patch: SplitDiff, baseline_names: set[str], combine: bool) -> GenerationAttemptResult:
+            # LLMには実際に流すコマンド（言語アダプタが補い、optional_features を足したもの）を伝える
+            actual = replace(task, test_command=self._test_command(worktree))
             return self._generation_loop(
-                worktree, fix_ref, patch, llm, task, bug_id, max_attempts, baseline_names, combine,
+                worktree, fix_ref, patch, llm, actual, bug_id, max_attempts, baseline_names, combine, review,
             )
 
         return self._run_with_baseline(repo_path, fix_ref, source_diff, bug_id, existing_diff, body, buggy_ref)
@@ -597,11 +617,16 @@ class Validator:
         max_attempts: int,
         baseline_names: set[str],
         combine: bool,
+        review: bool = False,
     ) -> GenerationAttemptResult:
-        """生成→判定（_judge_attempt）の試行ループ。combine なら既存テストの判定も拾う。"""
+        """
+        生成→判定（_judge_attempt）→レビュー（review=True のとき）の試行ループ。combine なら既存テストの
+        判定も拾う。レビューで「修正がそもそも欠陥の修正ではない」とされたら、書き直しても解決しないので打ち切る。
+        """
         feedback: str | None = None
         existing: ValidationResult | None = None
         judgement: AttemptJudgement | None = None
+        rejected: list[TestReviewInfo] = []
         for attempt in range(1, max_attempts + 1):
             try:
                 model = llm.generate_test(worktree, task, feedback)
@@ -619,13 +644,26 @@ class Validator:
 
             if judgement.confirmed:
                 generated = _build_generated_test(judgement, task.language, llm.provider, model, attempt)
+                if review:
+                    generated.review, judgement = _review(llm, task, judgement, bug_id, attempt)
+                    if not judgement.confirmed:
+                        rejected.append(generated.review)
+                        feedback = judgement.feedback
+                        self._reset_worktree(worktree, fix_ref)
+                        if set(generated.review.problems) & set(REVIEW_UNFIXABLE):
+                            logger.info(f"  [{bug_id}] review: the fix is not a defect fix; giving up")
+                            return GenerationAttemptResult(
+                                confirmed=False, attempts=attempt, last_feedback=feedback,
+                                existing_validation=existing, judgement=judgement, rejected_reviews=rejected,
+                            )
+                        continue
                 logger.info(
                     f"  [{bug_id}] generated test confirmed ({attempt} attempt(s)): "
                     f"{', '.join(judgement.reproducing_cases or judgement.case_names)}"
                 )
                 return GenerationAttemptResult(
                     confirmed=True, generated_test=generated, attempts=attempt,
-                    existing_validation=existing, judgement=judgement,
+                    existing_validation=existing, judgement=judgement, rejected_reviews=rejected,
                 )
 
             logger.debug(f"  [{bug_id}] attempt {attempt}: {_REASON_MESSAGES[judgement.reason]}")
@@ -634,7 +672,7 @@ class Validator:
 
         return GenerationAttemptResult(
             confirmed=False, attempts=max_attempts, last_feedback=feedback or "",
-            existing_validation=existing, judgement=judgement,
+            existing_validation=existing, judgement=judgement, rejected_reviews=rejected,
         )
 
     def _judge_attempt(
@@ -649,7 +687,8 @@ class Validator:
         worktree に書かれた生成テストを、fix 状態 → ソース差分の逆パッチ後（バグ状態）の順に実行して判定する
         （doc/generated-test-verification-fix.md 4.1〜4.4節）。worktree は呼び出し後に逆パッチ済みのことがある。
 
-        1. test_patterns に一致する作成・変更ファイルを集める（無ければ no_test_file）
+        1. test_patterns に一致する作成・変更ファイルを集める（無ければ no_test_file）。差分を検査し、既存テストの
+           変更・テスト以外のファイルの変更・言語ごとの禁止構文があれば実行せずに棄却する（lint。core/test_lint.py）
         2. fix 状態で実行し、ベースラインに無いケース名を生成テストのケースとする（無ければ case_not_found）。
            ケース名は完全一致で扱い、ソースからの関数名抽出・部分一致・全体成否へのフォールバックはしない
         3. 生成テストのケースがすべて PASS であること（でなければ fix_failed）
@@ -667,6 +706,24 @@ class Validator:
                     "No new or modified file matching one of these patterns was found: "
                     f"{test_patterns}. Create or edit the test file with the Write/Edit tools "
                     "(shell redirection and heredocs are not permitted)."
+                ),
+            )
+
+        # --- 差分の検査: 実行しても分からない不適切な生成物を、テストを流す前に棄却する ---
+        problems = lint_generated_test(
+            files,
+            non_test_paths=_non_test_changes(
+                worktree, test_patterns, lang_adapter.generated_artifact_paths() if lang_adapter else [],
+            ),
+            deleted_paths=_deleted_paths(worktree),
+            forbidden=lang_adapter.forbidden_test_constructs() if lang_adapter else [],
+        )
+        if problems:
+            return AttemptJudgement(
+                confirmed=False, reason=REASON_LINT, files=files,
+                feedback=(
+                    "The generated test was rejected before running it, because it is not an acceptable "
+                    "regression test:\n- " + "\n- ".join(problems)
                 ),
             )
 
@@ -693,7 +750,7 @@ class Validator:
                 confirmed=False, reason=REASON_CASE_NOT_FOUND, files=files,
                 feedback=(
                     f"{cause} Make sure the new test is actually compiled and run by the test command "
-                    f"({self._lang.test_command}): e.g. a new file may need to be registered "
+                    f"({fix_result.command or self._lang.test_command}): e.g. a new file may need to be registered "
                     "(a `mod` declaration in the crate's test entry point when the project sets "
                     "`autotests = false`), and the test name must not duplicate an existing test's name.\n"
                     + _run_output_excerpt(fix_result)
@@ -773,6 +830,7 @@ class Validator:
             return AttemptJudgement(
                 confirmed=True, files=files, case_names=generated, reproducing_cases=reproducing,
                 flaky_cases=flaky_gen, buggy_outcome=BUGGY_FAILED, existing=existing,
+                failure_output=_failure_excerpt(buggy_result, reproducing),
             )
         if buggy_result.timed_out:
             return AttemptJudgement(
@@ -789,6 +847,8 @@ class Validator:
                 return AttemptJudgement(
                     confirmed=True, files=files, case_names=generated,
                     buggy_outcome=BUGGY_NOT_BUILT, existing=existing,
+                    failure_output="(the test was not built or run with the fix reverted)\n"
+                    + _tail(buggy_result.stdout + "\n" + buggy_result.stderr, 2000),
                 )
             return AttemptJudgement(
                 confirmed=False, reason=REASON_NOT_BUILT, files=files, case_names=generated,
@@ -1066,6 +1126,23 @@ def _changed_paths(worktree: Path) -> list[tuple[str, str]]:
     return paths
 
 
+def _deleted_paths(worktree: Path) -> list[str]:
+    """直前の reset から削除された（git 管理下の）ファイル。"""
+    result = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=worktree, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    return [line[3:].strip() for line in result.stdout.splitlines() if len(line) >= 4 and "D" in line[:2]]
+
+
+def _non_test_changes(worktree: Path, test_patterns: list[str], artifacts: list[str]) -> list[str]:
+    """直前の reset からの新規/変更ファイルのうち、test_patterns に一致せず、ビルド等の生成物でもないもの。"""
+    return [
+        path for _status, path in _changed_paths(worktree)
+        if not is_test_file(path, test_patterns) and path not in artifacts
+    ]
+
+
 def _new_test_files(worktree: Path, test_patterns: list[str]) -> dict[str, str]:
     """
     直前の reset からの新規/変更ファイルのうち、test_patterns にマッチするものを
@@ -1085,12 +1162,11 @@ def _new_test_files(worktree: Path, test_patterns: list[str]) -> dict[str, str]:
 def _changed_test_files(worktree: Path, test_patterns: list[str]) -> list[GeneratedTestFile]:
     """
     生成テストのために作成・変更されたテストファイルを、内容と fix コミットからの差分つきで返す。
-    test_patterns に一致しないファイルの変更は生成テストに含めない（警告だけ出す）。
+    test_patterns に一致しないファイルの変更は含めない（_judge_attempt の差分検査で棄却する）。
     """
     files: list[GeneratedTestFile] = []
     for status, path in _changed_paths(worktree):
         if not is_test_file(path, test_patterns):
-            logger.warning(f"  generated test also changed a non-test file (ignored): {path}")
             continue
         try:
             content = (worktree / path).read_text(encoding="utf-8", errors="replace")
@@ -1174,6 +1250,75 @@ def _build_generated_test(
         flaky_cases=judgement.flaky_cases,
         buggy_outcome=judgement.buggy_outcome,
     )
+
+
+def _review(
+    llm: LLMAdapter, task: TestGenerationTask, judgement: AttemptJudgement, bug_id: str, attempt: int,
+) -> tuple[TestReviewInfo | None, AttemptJudgement]:
+    """
+    機械的に確認できた生成テストを LLM にレビューさせる。不自然と判定されたら、judgement を
+    reason=review の不採用に置き換えて返す。レビュー自体が失敗したら、確認済みのテストを捨てずに
+    採用する（review は None。警告を出す）。
+    """
+    request = TestReviewRequest(
+        test_diff="".join(f.diff for f in judgement.files),
+        reproducing_cases=judgement.reproducing_cases or judgement.case_names,
+        failure_output=judgement.failure_output,
+    )
+    try:
+        verdict = llm.review_test(task, request)
+    except Exception as e:
+        logger.warning(f"  [{bug_id}] attempt {attempt}: test review failed, accepting unreviewed: {e}")
+        return None, judgement
+    info = TestReviewInfo(
+        acceptable=verdict.acceptable,
+        problems=verdict.problems,
+        explanation=verdict.explanation,
+        provider=llm.provider,
+        model=verdict.model,
+        reviewed_at=datetime.now(timezone.utc),
+    )
+    if verdict.acceptable:
+        logger.info(f"  [{bug_id}] review: accepted: {verdict.explanation}")
+        return info, judgement
+    logger.info(f"  [{bug_id}] attempt {attempt}: review rejected ({', '.join(verdict.problems)}): {verdict.explanation}")
+    rejected = replace(
+        judgement,
+        confirmed=False,
+        reason=REASON_REVIEW,
+        feedback=(
+            "The generated test passed against the fix and failed with the fix reverted, but a review "
+            "rejected it as not a meaningful regression test for this bug "
+            f"(problems: {', '.join(verdict.problems)}).\n"
+            f"Reviewer's assessment: {verdict.explanation}\n"
+            + (f"What to change: {verdict.feedback}\n" if verdict.feedback else "")
+            + "Write a different test that exercises the reported defect through observable behaviour."
+        ),
+    )
+    return info, rejected
+
+
+def _failure_excerpt(result: TestRunResult, cases: list[str], limit: int = 3000) -> str:
+    """
+    バグ状態の実行出力から、cases の失敗の様子を抜き出す。cargo test の "---- <name> stdout ----" の
+    ブロックがあればそれを、無ければ（他の言語等）ケース名が最後に現れた位置の前後を使う。
+    """
+    text = f"{result.stdout}\n{result.stderr}"
+    parts: list[str] = []
+    for case in cases:
+        name = _short_name(case)
+        if not name:
+            continue
+        m = re.search(r"^---- (?:\S*::)?" + re.escape(name) + r" stdout ----$", text, re.MULTILINE)
+        if m:
+            rest = text[m.end():]
+            end = re.search(r"^(?:---- |failures:$|test result:)", rest, re.MULTILINE)
+            parts.append(text[m.start():m.end() + (end.start() if end else len(rest))].strip())
+            continue
+        idx = text.rfind(name)
+        if idx >= 0:
+            parts.append(text[max(0, idx - 500):idx + 1500].strip())
+    return "\n\n".join(parts)[:limit]
 
 
 def _run_output_excerpt(result: TestRunResult) -> str:

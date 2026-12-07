@@ -400,6 +400,75 @@ def validate_with_generated_test(
 既存テストの検証だけは `validate()` で行う。generate-tests 経路では既存テストは検証し直さない
 （`bp collect` 時の結果を残す）。
 
+### 6.3.2 生成テストの差分の検査（`core/test_lint.py`）
+
+buggy:FAIL / fix:PASS を満たしていても再現テストとして不適切な生成物がある。2026-12-07 に confirmed の
+生成テスト 259 件を読んで調べたところ、既存テストの削除・書き換え、ソースファイルを `include_str!` で読んで
+文字列を検査するもの、テストの中から `cargo test` / `cargo run --example` / `compile_example` を起動する
+ものが見つかった。実行結果では区別できないので、`_judge_attempt` はテストを流す前に差分を検査し
+（`lint_generated_test`）、違反があれば `reason=lint` で棄却して、違反の内容をフィードバックとして次の試行に渡す。
+
+| 検査 | 内容 |
+|---|---|
+| 既存行の削除・書き換え | 変更したテストファイルの差分で、"-" の行と同じ内容の "+" の行が無いもの（空白だけの書き換えも含む。空行と、git diff の行の対応づけでずれただけの行は除く） |
+| ファイルの削除 | `git status` で削除になっているファイル |
+| テスト以外のファイルの変更 | `test_patterns` に一致しないファイルの作成・変更。ビルドツールが書き換える生成物（`LanguageAdapter.generated_artifact_paths`。Rust は `Cargo.lock`）は除く |
+| 作業の残骸 | `*.orig` / `*.rej` / `*.bak` / `*.new` / `*.old` / `*.tmp` / `*.swp` / `*~` の追加 |
+| 言語ごとの禁止構文 | 追加行に対する正規表現（`LanguageAdapter.forbidden_test_constructs`）。Rust: `src/**.rs` を `include_str!` / `read_to_string` 等で読む、`env!("CARGO")` / `Command::new("cargo")` / `compile_example` / `escargot` でテストの中から cargo を起動する |
+
+生成プロンプトにも同じ禁止事項を書いてある（既存行は一切変えず追加だけにする、ソースを読んで文字列を検査しない、
+ビルドツールを起動しない、修正の付随的な細部ではなくバグそのものを検査する）。既存テストの関数を分割して
+間に差し込む（追加行だけで構造を変える）ような変更は検出できない。
+
+### 6.3.3 追加の feature（`language.optional_features`）
+
+上記の入れ子の cargo 起動・ソースの文字列検査の多くは、修正したコードが既定では無効な Cargo feature の裏に
+あった（clap_complete の `unstable-dynamic`、clap の `wrap_help`、toml_edit の `easy` 等）。テストコマンドが
+その feature を有効にしないので、LLM は feature つきのビルドをテストの中から起動して回避していた。
+
+`language.optional_features` に feature を並べると、Rust アダプタ（`apply_optional_features`）が
+`cargo metadata --no-deps` でそのコミットのワークスペースを調べ、**存在する feature だけ** `--features` に足す。
+feature は時期によって増減・改名されるため、存在しないものを渡して cargo がエラーで止まるのを避ける。
+"pkg/feat" はメンバー pkg の feature、"feat" はルートのパッケージの feature（ルートが仮想マニフェストなら
+feat を持つ全メンバー）。テストの実行ごとに求めるので、修正で feature が増減しても fix 状態・バグ状態
+それぞれで正しいコマンドになる。LLM にはこの補ったコマンドを伝える。
+
+### 6.3.4 生成テストのレビュー（`llm.review_tests`）
+
+6.3.2節の検査は差分の形しか見ないため、テストの「意味」がおかしいものは通ってしまう。2026-12-07 のレビューでは、
+次のようなテストが buggy:FAIL / fix:PASS を満たしたまま残っていた。
+- 内部表現を見ているもの（Debug 出力に内部の型名が含まれるか、等）
+- バグではなく付随的な変更を検査しているもの
+- 期待メッセージの無い `#[should_panic]`
+- 修正がそもそも仕様変更・機能追加で、新しい振る舞いを固定しているだけのもの
+
+`llm.review_tests: true` のとき、`_generation_loop` は機械的に確認できた（`_judge_attempt` が confirmed を返した）
+生成テストを `LLMAdapter.review_test(task, TestReviewRequest)` でレビューさせる。
+
+- **入力:** Issue/PR、ソース差分、生成テストの差分、バグ状態で失敗したケース名、その失敗出力の抜粋
+  （`_failure_excerpt`。cargo test の `---- <name> stdout ----` ブロック）。
+- **出力:** `{acceptable, problems, explanation, feedback}`。`problems` は `REVIEW_PROBLEMS` から選ぶ。
+
+| problems | 意味 |
+|---|---|
+| `not_the_bug` | 報告された欠陥ではなく、同じ差分にある別の・付随的な変更や別の経路を検査している |
+| `implementation_detail` | 観測できる振る舞いではなく内部（Debug 出力・内部名・ソースの文字列・修正の仕組み）を見ている。見えない違い（コンパイル時の違い等）を実行時に見せるためだけの作為的な構成も含む |
+| `weak_assertion` | 期待メッセージの無い should_panic / `is_err()` 等、無関係な理由でも成否が変わる。修正後のコードが panic することを確かめているだけのもの |
+| `nondeterministic` | 実時間・乱数・ハッシュ順・スケジューリング・実行環境に依存する |
+| `not_a_defect` | 修正がそもそも欠陥の修正ではない（機能追加・意図的な仕様変更・文言変更・リファクタ・性能改善） |
+| `other` | その他 |
+
+- **採用:** `GeneratedTestInfo.review` に結果を残して confirmed にする。
+- **不採用:** その試行を `reason=review` として扱い、worktree をリセットして、レビューの指摘（problems・explanation・feedback）を
+  フィードバックに次の試行へ進む。不採用にしたレビューは `GenerationInfo.rejected_reviews` に残す
+  （試行上限に達して failed になっても残る）。
+- **`not_a_defect` のとき:** テストを書き直しても解決しないので、残りの試行を使わずに打ち切る（generation=failed）。
+- **レビュー自体が失敗したとき**（タイムアウト・応答の解釈不能）: 確認済みのテストを捨てずに採用する（`review=None`、警告を出す）。
+
+レビューはツールを与えない `claude -p --json-schema` で行う（生成可否の判定・バグ判定と同じ）。モデルは
+`claude_code.review_model`、空なら `generate_model`。`bp stats` の `[Generated test review]` に、レビューを経て
+採用・断念したレコード数と、不採用にした指摘の内訳が出る。
+
 ### 6.4 `TestGenerator`（オーケストレーター）
 
 `core/test_generator.py` の `TestGenerator`。試行ループ自体は 6.3 の

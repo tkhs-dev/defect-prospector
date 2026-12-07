@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from .base import LanguageAdapter
+from ...core.test_lint import ForbiddenConstruct
 from ...core.models.record import TestCaseResult
 
 
@@ -127,6 +128,74 @@ class RustAdapter(LanguageAdapter):
             out.append(r.stdout.strip())
         return "; ".join(out)
 
+    def forbidden_test_constructs(self) -> list[ForbiddenConstruct]:
+        read_source = (
+            "the test reads the crate's source code and inspects its text instead of running it. "
+            "Exercise the behaviour through the code's API or binary and check the observable result."
+        )
+        run_cargo = (
+            "the test runs cargo (or builds examples/other targets) from inside the test. Do not build "
+            "or run another cargo invocation in a test: call the code directly, or use a binary the test "
+            "harness already builds (e.g. CARGO_BIN_EXE_<name>). If the buggy code is only compiled "
+            "under a Cargo feature the test command does not enable, write the test so that it does not "
+            "depend on that feature."
+        )
+        return [
+            ForbiddenConstruct(r'include_(?:str|bytes)!.*["/]src/[^"]*\.rs"', read_source),
+            ForbiddenConstruct(
+                r'(?:read_to_string|fs::read|File::open)\b.*["/]src/[^"]*\.rs"', read_source,
+            ),
+            ForbiddenConstruct(r'\.join\(\s*"(?:\./)?src/[^"]*\.rs"', read_source),
+            ForbiddenConstruct(r'env!\(\s*"CARGO"\s*\)', run_cargo),
+            ForbiddenConstruct(r'var(?:_os)?\(\s*"CARGO"\s*\)', run_cargo),
+            ForbiddenConstruct(r'Command::new\(\s*"cargo"', run_cargo),
+            ForbiddenConstruct(r'\bcompile_examples?\s*\(', run_cargo),
+            ForbiddenConstruct(r'\bescargot::|\bCargoBuild\b', run_cargo),
+        ]
+
+    def generated_artifact_paths(self) -> list[str]:
+        # cargo がテスト実行・ビルドのたびに書き換えることがある（ロックファイルをコミットしている
+        # リポジトリでも、ツールチェインの版によって形式や解決結果が変わる）
+        return ["Cargo.lock"]
+
+    def apply_optional_features(self, command: str, worktree: Path, features: list[str]) -> str:
+        """
+        `cargo test` に `--features a,b` を足す。足すのは worktree のコミットに存在する feature だけ
+        （`cargo metadata --no-deps` で調べる）。feature 名は時期によって増減・改名されるので、存在しない
+        ものを渡して cargo がエラーで止まり、テストが1件も走らなくなるのを避ける。
+
+        "pkg/feat" はワークスペースのメンバー pkg の feature、"feat" はルートのパッケージの feature
+        （ルートが仮想マニフェストなら、feat を持つメンバーすべての "pkg/feat" として足す）。
+        """
+        if not features:
+            return command
+        m = _CARGO_TEST.search(command)
+        if m is None:
+            return command
+        meta = _cargo_metadata(worktree)
+        if not meta:
+            logger.warning("  cargo metadata failed; optional_features are not applied")
+            return command
+        available = _workspace_features(meta, worktree)
+        root_pkg = available.pop("", None)
+        enabled: list[str] = []
+        for feat in features:
+            pkg, sep, name = feat.rpartition("/")
+            if sep:
+                if name in available.get(pkg, set()):
+                    enabled.append(feat)
+            elif root_pkg is not None:
+                if feat in root_pkg:
+                    enabled.append(feat)
+            else:
+                enabled.extend(f"{p}/{feat}" for p, fs in sorted(available.items()) if feat in fs)
+        enabled = list(dict.fromkeys(enabled))
+        if not enabled:
+            return command
+        head, rest = command[:m.end()], command[m.end():]
+        args_part, sep, tail = rest.partition(" -- ")
+        return f"{head} --features {','.join(enabled)}{args_part}{sep}{tail}"
+
     def build_command(self, test_command: str) -> str | None:
         """`cargo test ...` に --no-run を付けたもの（`--` 以降のテストバイナリへの引数は落とす）。"""
         m = _CARGO_TEST.search(test_command)
@@ -154,14 +223,7 @@ class RustAdapter(LanguageAdapter):
         """
         if not changed_files or _CARGO_TEST.search(command) is None:
             return []
-        try:
-            r = subprocess.run(
-                ["cargo", "metadata", "--no-deps", "--format-version", "1"],
-                cwd=worktree, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
-            )
-            meta = json.loads(r.stdout) if r.returncode == 0 else None
-        except (OSError, subprocess.TimeoutExpired, ValueError):
-            meta = None
+        meta = _cargo_metadata(worktree)
         if not meta:
             return []
         root = Path(meta.get("workspace_root") or worktree).resolve()
@@ -274,6 +336,39 @@ def _parse_duration(s: str) -> float | None:
         return None
     value = float(m.group(1))
     return value / 1000.0 if m.group(2) == "ms" else value
+
+
+def _cargo_metadata(worktree: Path) -> dict | None:
+    """`cargo metadata --no-deps`（依存を解決しないのでネットワークに出ない）。失敗したら None。"""
+    try:
+        r = subprocess.run(
+            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+            cwd=worktree, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+        )
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+
+
+def _workspace_features(meta: dict, worktree: Path) -> dict[str, set[str]]:
+    """
+    ワークスペースのメンバーごとの feature 名の集合（パッケージ名 -> feature の集合）。
+    worktree のルートにあるパッケージは、キー "" にも同じものを入れる。
+    """
+    member_ids = set(meta.get("workspace_members") or [])
+    root = Path(worktree).resolve()
+    result: dict[str, set[str]] = {}
+    for pkg in meta.get("packages") or []:
+        if pkg.get("id") not in member_ids:
+            continue
+        entry = set((pkg.get("features") or {}).keys())
+        result[pkg["name"]] = entry
+        try:
+            if Path(pkg["manifest_path"]).resolve().parent == root:
+                result[""] = entry
+        except (KeyError, OSError):
+            continue
+    return result
 
 
 def _is_workspace(worktree: Path) -> bool:

@@ -147,6 +147,44 @@ class GeneratedTestFile:
 BUGGY_FAILED = "failed"        # バグ状態で生成テストのケースが実行され、失敗した（動作の再現）
 BUGGY_NOT_BUILT = "not_built"  # バグ状態で生成テストのケースが実行されなかった（ビルド失敗等）。validation.accept_build_failure 時のみ
 
+# TestReviewInfo.problems の値（doc/test-generation.md 6.3.4節）
+REVIEW_PROBLEMS = (
+    "not_the_bug",            # 報告されたバグではなく、別の・付随的な変更を検査している
+    "implementation_detail",  # 観測できる振る舞いではなく内部（Debug出力・内部の型名・ソースの文字列・修正の仕組み）を見ている
+    "weak_assertion",         # 無関係な理由でも成否が変わる・振る舞いを縛らない検査（期待メッセージの無い should_panic 等）
+    "nondeterministic",       # 時間・乱数・実行環境に依存する
+    "not_a_defect",           # 修正がそもそも欠陥の修正ではない（機能追加・意図的な仕様変更・文言変更・リファクタ）
+    "other",
+)
+# このどれかが挙がったら、テストを書き直しても解決しないので再試行しない
+REVIEW_UNFIXABLE = ("not_a_defect",)
+
+
+@dataclass
+class TestReviewInfo:
+    """
+    機械的に確認できた生成テストを、LLMに「バグの再現テストとして自然か」レビューさせた結果
+    （doc/test-generation.md 6.3.4節）。acceptable=False のテストは採用せず、指摘をフィードバックして作り直させる。
+    """
+    acceptable: bool
+    problems: list[str]       # REVIEW_PROBLEMS のうち当てはまるもの（acceptable なら空）
+    explanation: str          # 判定理由
+    provider: str
+    model: str
+    reviewed_at: datetime
+
+    @classmethod
+    def from_dict(cls, d: dict) -> TestReviewInfo:
+        return cls(
+            acceptable=d["acceptable"],
+            problems=list(d.get("problems", [])),
+            explanation=d.get("explanation", ""),
+            provider=d.get("provider", ""),
+            model=d.get("model", ""),
+            reviewed_at=datetime.fromisoformat(d["reviewed_at"]),
+        )
+
+
 @dataclass
 class GeneratedTestInfo:
     """LLMが合成した再現テストの情報（doc/test-generation.md, doc/generated-test-verification-fix.md）。"""
@@ -168,6 +206,8 @@ class GeneratedTestInfo:
     buggy_outcome: str = BUGGY_FAILED   # BUGGY_*
     # 生成テストのケースのうち、繰り返し実行で結果が揺れたため再現に数えなかったもの
     flaky_cases: list[str] = field(default_factory=list)
+    # LLMによるレビューで採用したときの結果（llm.review_tests。レビューしていない・レビューに失敗したら None）
+    review: TestReviewInfo | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> GeneratedTestInfo:
@@ -186,6 +226,7 @@ class GeneratedTestInfo:
             reproducing_cases=d.get("reproducing_cases", []),
             buggy_outcome=d.get("buggy_outcome", BUGGY_FAILED),
             flaky_cases=d.get("flaky_cases", []),
+            review=TestReviewInfo.from_dict(d["review"]) if d.get("review") else None,
         )
 
 
@@ -208,6 +249,8 @@ class GenerationInfo:
     provider: str
     attempted_at: datetime
     route: str = ""           # "collect"（bp collect 内）/ "generate-tests"（後から別途）
+    # 機械的には確認できたが、LLMのレビューで不自然と判定して採用しなかった試行のレビュー結果（llm.review_tests）
+    rejected_reviews: list[TestReviewInfo] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, d: dict) -> GenerationInfo:
@@ -218,6 +261,7 @@ class GenerationInfo:
             provider=d.get("provider", ""),
             attempted_at=datetime.fromisoformat(d["attempted_at"]),
             route=d.get("route", ""),
+            rejected_reviews=[TestReviewInfo.from_dict(x) for x in d.get("rejected_reviews") or []],
         )
 
 

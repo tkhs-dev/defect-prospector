@@ -168,6 +168,7 @@ language:
   setup_commands: []              # テスト実行前に一度だけ実行する追加の環境構築コマンド（Rust はテストのビルドを別に行うので通常不要）
   test_command: "RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"  # テスト実行コマンド
   normalize_test_command: true    # true: Rust の cargo test に --workspace / --no-fail-fast が無ければ補う
+  optional_features: []           # テストで追加で有効にする feature（Rust。"pkg/feat" でメンバー指定）。そのコミットに存在するものだけ足す
   test_timeout: 120               # テスト実行タイムアウト（秒。ビルドは含まない）。超えると validation.status=timeout
   build_timeout: 1800             # テストのビルド（cargo test --no-run）のタイムアウト（秒）
   setup_timeout: 300              # setup_commands 1コマンドあたりのタイムアウト（秒）
@@ -190,6 +191,7 @@ llm:
   max_attempts: 3                 # 1レコードあたりの生成・検証リトライ上限
   max_context_chars: 20000        # プロンプトに埋め込むIssue本文/diffの文字数上限
   screening: false                # true で生成前にLLMへ「テストで再現可能か」を尋ね、不可能なものを除外する
+  review_tests: false             # true で確認できた生成テストをLLMにレビューさせ、不自然なものは指摘をフィードバックして作り直させる
   classify_bugs: false            # true で bp collect 時にLLMへ「バグ報告とその修正か」を尋ね、違えば not_bug として記録
                                   # （PR起点・直接コミットを有効にするなら必須。無いと設定エラー）
   claude_code:
@@ -197,6 +199,7 @@ llm:
     model: ""                     # classify_model/generate_modelが空のときのフォールバック。空ならclaudeの既定
     classify_model: ""            # バグ判定（llm.classify_bugs）に使うモデル。空ならmodelを使う
     generate_model: ""            # テスト生成・生成可否判定（llm.screening）に使うモデル。空ならmodelを使う
+    review_model: ""              # 生成テストのレビュー（llm.review_tests）に使うモデル。空ならgenerate_modelを使う
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 600
     rust_bottom_up: true          # Rust向けのボトムアップ構築ガイダンスをプロンプトに付けるか

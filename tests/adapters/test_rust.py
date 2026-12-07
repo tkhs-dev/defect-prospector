@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -373,3 +374,72 @@ class TestTargetsInOutput:
 def test_toolchain_version(adapter):
     version = adapter.toolchain_version(Path(__file__).resolve().parents[2])
     assert version.startswith("rustc ") and "; cargo " in version
+
+
+# ---------------------------------------------------------------------------
+# language.optional_features（doc/test-generation.md 6.3.3節）
+# ---------------------------------------------------------------------------
+
+def _add_features(manifest: Path, features: list[str]) -> None:
+    text = manifest.read_text()
+    block = "[features]\n" + "".join(f"{f} = []\n" for f in features)
+    # [workspace] より前（[package] の直後）に置く
+    if "[workspace]" in text:
+        head, _, tail = text.partition("[workspace]")
+        manifest.write_text(head + block + "\n[workspace]" + tail)
+    else:
+        manifest.write_text(text + "\n" + block)
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="cargo is required")
+class TestApplyOptionalFeatures:
+    def test_enables_only_features_that_exist(self, adapter, tmp_path):
+        root = _workspace(tmp_path)
+        _add_features(root / "Cargo.toml", ["wrap_help"])
+        _add_features(root / "crates" / "a" / "Cargo.toml", ["unstable-dynamic"])
+        cmd = adapter.apply_optional_features(
+            "RUSTFLAGS=x cargo test --workspace -- --nocapture", root,
+            ["wrap_help", "env", "a/unstable-dynamic", "a/gone", "missing/x"],
+        )
+        assert cmd == "RUSTFLAGS=x cargo test --features wrap_help,a/unstable-dynamic --workspace -- --nocapture"
+
+    def test_unqualified_feature_in_virtual_workspace_targets_members(self, adapter, tmp_path):
+        root = _workspace(tmp_path, root_package=False)
+        _add_features(root / "crates" / "b" / "Cargo.toml", ["serde"])
+        assert adapter.apply_optional_features("cargo test --workspace", root, ["serde"]) == \
+            "cargo test --features b/serde --workspace"
+
+    def test_unchanged_when_nothing_applies(self, adapter, tmp_path):
+        root = _workspace(tmp_path)
+        assert adapter.apply_optional_features("cargo test", root, ["nope"]) == "cargo test"
+        assert adapter.apply_optional_features("cargo test", root, []) == "cargo test"
+        assert adapter.apply_optional_features("pytest", root, ["x"]) == "pytest"
+
+    def test_build_command_keeps_features(self, adapter, tmp_path):
+        root = _workspace(tmp_path)
+        _add_features(root / "Cargo.toml", ["full"])
+        cmd = adapter.apply_optional_features("cargo test --workspace", root, ["full"])
+        assert adapter.build_command(cmd) == "cargo test --no-run --features full --workspace"
+
+
+class TestForbiddenTestConstructs:
+    @pytest.mark.parametrize("line", [
+        '    let src = include_str!("../../src/env/shells.rs");',
+        '    let s = std::fs::read_to_string("src/lib.rs").unwrap();',
+        '    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/env/shells.rs");',
+        '    let cargo = env!("CARGO");',
+        '    let cargo = std::env::var_os("CARGO").unwrap();',
+        '    let out = Command::new("cargo").args(["test"]).output();',
+        '    let bin = snapbox::cmd::compile_example("dynamic", []).unwrap();',
+    ])
+    def test_detects(self, adapter, line):
+        assert any(re.search(c.pattern, line) for c in adapter.forbidden_test_constructs())
+
+    @pytest.mark.parametrize("line", [
+        '    dir.create("src/main.rs", "fn main() {}");',
+        '    let cmd = snapbox::cmd::Command::new(snapbox::cmd::cargo_bin!("stdio-fixture"));',
+        '    let data = include_str!("fixtures/input.toml");',
+        '    assert_eq!(cmd.render_usage().to_string(), "Usage: prog");',
+    ])
+    def test_allows(self, adapter, line):
+        assert not any(re.search(c.pattern, line) for c in adapter.forbidden_test_constructs())

@@ -45,3 +45,35 @@ class TestRequireClassification:
         root = Path(__file__).resolve().parent.parent
         for path in sorted(root.glob("*.yaml")):
             ProjectConfig.from_file(path)
+
+
+class TestOptionalFeatures:
+    def test_default_empty(self, tmp_path):
+        cfg = ProjectConfig.from_file(_write(tmp_path, {"issues": {"enabled": True}}, classify=False))
+        assert cfg.language.optional_features == []
+
+    def test_parsed(self, tmp_path):
+        p = tmp_path / "p.yaml"
+        p.write_text(yaml.safe_dump({
+            "project_id": "x", "repo": {"url": "https://github.com/o/r"},
+            "tracker": {"url": "https://github.com/o/r"},
+            "language": {"type": "rust", "optional_features": ["wrap_help", "clap_complete/unstable-dynamic"]},
+        }))
+        assert ProjectConfig.from_file(p).language.optional_features == ["wrap_help", "clap_complete/unstable-dynamic"]
+
+
+class TestReviewSettings:
+    def test_parsed(self, tmp_path):
+        p = tmp_path / "p.yaml"
+        p.write_text(yaml.safe_dump({
+            "project_id": "x", "repo": {"url": "https://github.com/o/r"},
+            "tracker": {"url": "https://github.com/o/r"},
+            "llm": {"review_tests": True, "claude_code": {"review_model": "opus"}},
+        }))
+        cfg = ProjectConfig.from_file(p)
+        assert cfg.llm.review_tests is True
+        assert cfg.llm.claude_code.review_model == "opus"
+
+    def test_default_off(self, tmp_path):
+        cfg = ProjectConfig.from_file(_write(tmp_path, {"issues": {"enabled": True}}, classify=False))
+        assert cfg.llm.review_tests is False
