@@ -37,8 +37,12 @@ language:
   # テストのビルドは test_command から作る `cargo test --no-run` で、テスト実行の前に build_timeout
   # （既定 1800 秒）の範囲で行う（doc/collection-quality-fix.md 4.3節）。ここには追加の環境構築だけを書く
   setup_commands: []
+  # __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1: cargo 1.100 から build-dir の新レイアウトが既定になり、
+  # テストバイナリが target/debug/deps/ ではなく target/debug/build/<pkg>/<hash>/out/ に置かれる。
+  # `current_exe()` を基準にバイナリを探す当時のテスト（旧 ripgrep の tests/util.rs 等）が全滅するため、
+  # 旧レイアウトに戻す。名前のとおり一時的な抜け道で、将来の cargo では無くなる可能性がある
   # テスト実行コマンド
-  test_command: "RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"
+  test_command: "__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1 RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"
   # テスト実行で追加で有効にする feature（そのコミットに存在するものだけ。"pkg/feat" でメンバー指定）。
   # 既定の feature では clap_complete の動的補完（unstable-dynamic）や wrap_help 等がコンパイルされず、
   # そこのバグの再現テストを LLM が入れ子の cargo 起動やソースの文字列検査で回避していたため、
@@ -53,8 +57,8 @@ language:
     - wrap_help
     - unstable-ext
     - clap_complete/unstable-dynamic
-  # タイムアウト（秒）
-  test_timeout: 120
+  # タイムアウト（秒）。120 では負荷が高いと足りず、テスト実行がタイムアウトして検証できなかった
+  test_timeout: 300
 
 validation:
   # true にするとリバースパッチ戦略でテスト検証を行い

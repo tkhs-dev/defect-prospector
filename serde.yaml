@@ -18,7 +18,7 @@ search:
   # ラベルでは絞らず、修正PR/コミットを特定できた Issue をLLMでバグか判定する（llm.classify_bugs）
   labels: []
   state: closed
-  # 上限なし（closed Issue 約1650件。GitHub検索の1000件上限は期間分割で回避する）
+  # 上限なし
   limit: null
   # 2022年以降に作成された Issue（PR起点ではマージされた PR）が対象。古いコミットは今のツールチェインで
   # ビルドできないことが多いため
@@ -39,8 +39,12 @@ language:
   # テストのビルドは test_command から作る `cargo test --no-run` で、テスト実行の前に build_timeout
   # （既定 1800 秒）の範囲で行う（doc/collection-quality-fix.md 4.3節）。ここには追加の環境構築だけを書く
   setup_commands: []
+  # __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1: cargo 1.100 から build-dir の新レイアウトが既定になり、
+  # テストバイナリが target/debug/deps/ ではなく target/debug/build/<pkg>/<hash>/out/ に置かれる。
+  # `current_exe()` を基準にバイナリを探す当時のテスト（旧 ripgrep の tests/util.rs 等）が全滅するため、
+  # 旧レイアウトに戻す。名前のとおり一時的な抜け道で、将来の cargo では無くなる可能性がある
   # テスト実行コマンド
-  test_command: "RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"
+  test_command: "__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1 RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast"
   # タイムアウト（秒）
   test_timeout: 120
 
