@@ -70,6 +70,9 @@ validation:
   dependency_pinning:
     enabled: false
     commands: []
+  # 使い回す worktree の target/ の上限（GB）。full,test-util でのビルドは 1レコードあたりの成果物が大きく、
+  # 既定の 30 では数レコードごとに target/ を消してゼロからビルドし直すことになり遅いため上げる
+  max_build_artifacts_gb: 100
 
 llm:
   # bp generate-tests 用（doc/test-generation.md 参照）
