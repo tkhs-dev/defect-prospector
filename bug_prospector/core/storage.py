@@ -1,12 +1,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
+import time
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
 from .models.record import BugRecord
+from .process import DiskFullError
+
+logger = logging.getLogger(__name__)
+
+# 別プロセス（複数プロジェクトの同時実行）が書き込み中でロックが取れないときの待ち時間・再試行
+_BUSY_TIMEOUT = 60.0
+_SAVE_RETRIES = 3
 
 _DDL = """
 CREATE TABLE IF NOT EXISTS bug_records (
@@ -29,19 +38,32 @@ class Storage:
             conn.execute(_DDL)
 
     def save(self, record: BugRecord) -> None:
+        """
+        レコードを保存する。ディスク不足（SQLITE_FULL）なら DiskFullError で実行全体を止める（以降の
+        レコードも保存できないため）。ロック待ちで失敗したら間をおいて再試行し、それでも失敗したら送出する。
+        """
         data = json.dumps(asdict(record), default=_serialize)
-        with self._connect() as conn:
-            conn.execute(
-                "INSERT OR REPLACE INTO bug_records VALUES (?,?,?,?,?,?)",
-                (
-                    record.id,
-                    record.source.tracker_type,
-                    record.reproduction.environment.language,
-                    record.source.severity,
-                    record.metadata.collected_at.isoformat(),
-                    data,
-                ),
-            )
+        row = (
+            record.id,
+            record.source.tracker_type,
+            record.reproduction.environment.language,
+            record.source.severity,
+            record.metadata.collected_at.isoformat(),
+            data,
+        )
+        for attempt in range(1, _SAVE_RETRIES + 1):
+            try:
+                with self._connect() as conn:
+                    conn.execute("INSERT OR REPLACE INTO bug_records VALUES (?,?,?,?,?,?)", row)
+                return
+            except sqlite3.OperationalError as e:
+                message = str(e)
+                if "disk is full" in message:
+                    raise DiskFullError(f"could not save {record.id}: {message}") from e
+                if "locked" not in message and "busy" not in message or attempt == _SAVE_RETRIES:
+                    raise
+                logger.warning(f"  [{record.id}] database busy ({message}); retrying save ({attempt}/{_SAVE_RETRIES})")
+                time.sleep(5 * attempt)
 
     def exists(self, bug_id: str) -> bool:
         with self._connect() as conn:
@@ -75,7 +97,7 @@ class Storage:
             conn.execute("DELETE FROM bug_records WHERE id = ?", (bug_id,))
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self._db)
+        conn = sqlite3.connect(self._db, timeout=_BUSY_TIMEOUT)
         conn.isolation_level = None  # autocommit
         return conn
 

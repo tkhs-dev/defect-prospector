@@ -183,6 +183,9 @@ validation:
     commands: []                  # 空なら言語アダプタの既定（Rust: cargo -Z direct-minimal-versions update）
   accept_build_failure: false     # true: バグ状態でテストがビルドできない場合も再現とみなす（derive マクロのバグ等。同梱テスト・生成テスト共通）
   repeat: 3                       # フレーキーなテストを除くための実行回数（fix:PASS / バグ状態:FAIL が見つかったときだけ繰り返す。1 で無効）
+  max_baseline_failure_ratio: 0.1 # 生成前の fix 状態の実行で既存テストのケースがこの割合を超えて落ちたら、環境が壊れているとみなし LLM を呼ばない（generation.status=error）。1.0 で無効
+  max_build_artifacts_gb: 30      # 使い回す worktree のビルド成果物（Rust: target/）がこれを超えたら、コミット切り替え時に削除する。0 で無効
+  min_free_disk_gb: 10            # 空きがこれを下回ったら、レコードを処理する前に実行全体を止める。0 で無効
 
 llm:
   enabled: false                  # true でLLMによる再現テスト生成を行う
@@ -249,6 +252,8 @@ bp stats [--tracker <URLの前方一致>] [--json]
 収集済みデータセット全体の統計を表示する: 言語・トラッカー別件数、fixのサイズ
 （追加/削除行数、変更ファイル数）、Issueのクローズまでの日数、検証ステータスの内訳、
 テスト生成の結果（`generation.status`）と確認済み生成テストのバグ状態での結果（失敗 / ビルドされず）、
+検証ステータスごとのテスト生成の結果と成功率、LLM の費用（`<dataset-dir>/llm-usage/*.jsonl`）のレコードの
+生成結果ごと・呼び出しの種類ごとの内訳、
 計測できなかった理由（`setup_failed` / `build_failed` / `buggy_build_failed` / `baseline_broken` / `timeout` 等の
 `validation.detail`）、
 テストケース単位のFAIL→PASS集計。
@@ -290,7 +295,7 @@ fixコミットでPASS・buggyコミット（ソース差分のみ逆パッチ�
 ```
 bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--status <validationステータス>]
                    [--bug-id <ID>]... [--kind <出自>]... [--limit N] [--max-attempts N] [--screen-only] [--rescreen]
-                   [--retry-failed] [--dry-run]
+                   [--retry-failed] [--include-buggy-build-failed] [--dry-run]
 ```
 
 - プロジェクトYAMLに `llm.enabled: true` が必要（既定は無効）。
@@ -299,6 +304,14 @@ bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--s
   除外されていない」「前回の生成が `failed`（試行上限到達）でない」をすべて満たすレコード。
   同梱テストの有無は問わない。`failed` のものは `--retry-failed` を付けたときだけ再挑戦する
   （判定失敗・セットアップ失敗等の `error` は毎回再挑戦する）。
+- `validation.status=buggy_build_failed` のレコードは既定で対象にしない（`--include-buggy-build-failed` で対象にする）。
+  修正に同梱されたテストがバグ状態でコンパイルできず、同じビルドに入る生成テストも実行されないため。
+- 生成前の fix 状態の実行（ベースライン）で既存テストの大半が落ちる場合（`validation.max_baseline_failure_ratio`）は、
+  環境が壊れているとみなして LLM を呼ばずに `error` とする（既存テストの検証は行う）。
+- ディスクの空きが `validation.min_free_disk_gb` を下回った、またはビルド・テストがディスク不足で失敗した場合は、
+  処理中のレコードを保存せずに実行全体を止める（終了コード 1）。空きを作ってから再実行する。
+- テスト・ビルド・セットアップ・`claude -p` がタイムアウトしたときは、それが起動したプロセス（cargo やテストバイナリ）も
+  プロセスグループごと止める。
 - `llm.screening: true` のときは、生成の前にLLMへ「このバグはテストで再現可能か」を尋ねる
   （Issue本文とソース差分のみで判定し、ツールは使わせない）。プログラム起因でない
   （ドキュメント・CI・依存更新等）、環境依存でテストでは安定して再現できない、などの理由で

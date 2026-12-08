@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from .base import LanguageAdapter
+from ...core.process import run_command
 from ...core.test_lint import ForbiddenConstruct
 from ...core.models.record import TestCaseResult
 
@@ -47,6 +48,9 @@ class RustAdapter(LanguageAdapter):
         # ライブラリの Cargo.lock は gitignore されていることが多く、前のコミットの cargo build が
         # 作ったものが残ると、そのコミットには無い依存バージョンで解決されてビルドが壊れうる
         return ["Cargo.lock"]
+
+    def build_artifact_dirs(self) -> list[str]:
+        return ["target"]
 
     def invalidate_build_for(self, worktree: Path, added_paths: list[str]) -> None:
         """
@@ -120,7 +124,7 @@ class RustAdapter(LanguageAdapter):
         out = []
         for cmd in (["rustc", "-V"], ["cargo", "-V"]):
             try:
-                r = subprocess.run(cmd, cwd=worktree, capture_output=True, text=True, timeout=60)
+                r = run_command(cmd, cwd=worktree, timeout=60)
             except (OSError, subprocess.TimeoutExpired):
                 return None
             if r.returncode != 0:
@@ -341,10 +345,7 @@ def _parse_duration(s: str) -> float | None:
 def _cargo_metadata(worktree: Path) -> dict | None:
     """`cargo metadata --no-deps`（依存を解決しないのでネットワークに出ない）。失敗したら None。"""
     try:
-        r = subprocess.run(
-            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
-            cwd=worktree, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
-        )
+        r = run_command(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=worktree, timeout=120)
         return json.loads(r.stdout) if r.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return None

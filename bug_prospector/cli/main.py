@@ -11,6 +11,21 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _exit_on_termination_signals() -> None:
+    """
+    SIGTERM / SIGHUP（kill や screen のウィンドウを閉じたとき）を SystemExit に変える。外部コマンドは
+    別のプロセスグループで動かしている（core/process.py）ので端末からのシグナルが届かない。例外にすれば
+    run_command がプロセスグループごと止め、finally の後始末（worktree の削除等）も走る。
+    """
+    import signal
+
+    def _handler(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, _handler)
+
+
 @click.group()
 @click.option(
     "--dataset-dir",
@@ -30,6 +45,7 @@ load_dotenv()
 @click.pass_context
 def cli(ctx: click.Context, dataset_dir: str, verbose: bool, log_file: str | None, no_log_file: bool) -> None:
     ctx.ensure_object(dict)
+    _exit_on_termination_signals()
     ctx.obj["dataset_dir"] = Path(dataset_dir).resolve()
     ctx.obj["verbose"] = verbose
 
@@ -197,6 +213,7 @@ def collect(
         click.echo("  LLM test generation skipped: it needs validation.enabled: true")
 
     from bug_prospector.core.collector import CollectionInterrupted
+    from bug_prospector.core.process import DiskFullError
 
     storage = Storage(dataset_dir)
     collector = Collector(storage=storage, dataset_dir=dataset_dir)
@@ -244,6 +261,13 @@ def collect(
             f"\n[interrupted] Collected so far: {e.new} new  |  {e.skipped} skipped  |  {e.failed} failed"
         )
         _echo_validation_counts(e.validation_counts)
+        _echo_generation_counts()
+        _echo_llm_cost()
+        _echo_log_path()
+        raise SystemExit(1)
+    except DiskFullError as e:
+        # 処理中のレコードは保存していない（次回の実行で収集し直す）
+        click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
         _echo_generation_counts()
         _echo_llm_cost()
         _echo_log_path()
@@ -357,6 +381,20 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         if gt is not None and gt.confirmed:
             key = gt.buggy_outcome or "failed"
             buggy_outcome_counts[key] = buggy_outcome_counts.get(key, 0) + 1
+
+    # --- 既存テストでの検証結果（validation.status）ごとの、テスト生成の結果 ---
+    # 生成テストが必要なのは既存テストで再現できなかったレコードなので、そこでの成功率を見る
+    generation_by_validation: dict[str, dict[str, int]] = {}
+    for r in records:
+        g = r.reproduction.generation
+        if g is None:
+            continue
+        v = r.validation.status if r.validation else SKIPPED
+        per = generation_by_validation.setdefault(v, {})
+        per[g.status] = per.get(g.status, 0) + 1
+
+    # --- LLM の費用（dataset/llm-usage/*.jsonl）を、レコードの現在の生成結果ごとに集計する ---
+    llm_cost = _llm_cost_by_outcome(dataset_dir / "llm-usage", {r.id: r for r in records})
 
     # --- flaky tests excluded by repeated runs (validation.repeat) ---
     flaky_records = sum(1 for r in records if r.validation and r.validation.flaky_tests)
@@ -479,6 +517,8 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "test_generation": generation_counts,
         "generated_test_buggy_outcome": buggy_outcome_counts,
         "generated_test_review": {"records": review_counts, "rejections_by_problem": review_problem_counts},
+        "test_generation_by_validation": generation_by_validation,
+        "llm_cost": llm_cost,
         "unmeasured_reasons": unmeasured_reasons,
         "flaky": {"records": flaky_records, "tests": flaky_tests_total},
         "fix_lines_added": _stats(lines_added),
@@ -548,6 +588,31 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         n_conf = sum(buggy_outcome_counts.values())
         click.echo("\n[Confirmed generated tests by outcome at buggy state]  (not_built: accepted build failure)")
         _bar(buggy_outcome_counts, n_conf)
+
+    if generation_by_validation:
+        click.echo("\n[Test generation by validation status]  (confirmed / failed / error / not_testable; llm_valid = reproduced only by a generated test)")
+        for v, per in sorted(generation_by_validation.items(), key=lambda kv: -sum(kv[1].values())):
+            # LLM に生成させたもの（confirmed / failed）に占める confirmed の割合。error は試行0回
+            tried = per.get("confirmed", 0) + per.get("failed", 0)
+            rate = f"{per.get('confirmed', 0) / tried * 100:5.1f}% of attempted" if tried else "       n/a"
+            click.echo(
+                f"  {v:<20} {per.get('confirmed', 0):>5} / {per.get('failed', 0):>5} / {per.get('error', 0):>5}"
+                f" / {per.get('not_testable', 0):>5}   {rate}"
+            )
+
+    if llm_cost["calls"]:
+        click.echo(
+            f"\n[LLM cost by current generation outcome]  (total ${llm_cost['total_usd']:.2f}, "
+            f"{llm_cost['calls']} call(s))"
+        )
+        for k, c in sorted(llm_cost["by_generation_status"].items(), key=lambda kv: -kv[1]):
+            pct = c / llm_cost["total_usd"] * 100 if llm_cost["total_usd"] else 0.0
+            click.echo(f"  {k:<20} ${c:>9.2f}  ({pct:5.1f}%)")
+        click.echo("  by call kind: " + ", ".join(
+            f"{k}=${c:.2f}" for k, c in sorted(llm_cost["by_kind"].items(), key=lambda kv: -kv[1])
+        ))
+        if llm_cost["broken_lines"]:
+            click.echo(f"  ({llm_cost['broken_lines']} unreadable line(s) in the usage logs were skipped)")
 
     if any(k != "confirmed without review" for k in review_counts):
         click.echo("\n[Generated test review]  (records)")
@@ -850,6 +915,11 @@ def export_dataset_cmd(
     "--retry-failed", is_flag=True,
     help="Also target records whose earlier generation ran out of attempts (generation.status=failed).",
 )
+@click.option(
+    "--include-buggy-build-failed", is_flag=True,
+    help="Also target records at validation=buggy_build_failed (skipped by default: the fix's own tests "
+         "do not compile at the buggy state, so a generated test in the same build is never run).",
+)
 @click.option("--dry-run", is_flag=True, help="List candidates only. No LLM calls are made.")
 @click.pass_context
 def generate_tests(
@@ -864,6 +934,7 @@ def generate_tests(
     screen_only: bool,
     rescreen: bool,
     retry_failed: bool,
+    include_buggy_build_failed: bool,
     dry_run: bool,
 ) -> None:
     """Generate reproduction tests for already-collected bug-fix records.
@@ -908,6 +979,8 @@ def generate_tests(
     from bug_prospector.adapters.vcs.git import GitAdapter
     from bug_prospector.config import ProjectConfig
     from bug_prospector.core.storage import Storage
+    from bug_prospector.core.models.record import BUGGY_BUILD_FAILED
+    from bug_prospector.core.process import DiskFullError
     from bug_prospector.core.test_generator import TestGenerator, is_candidate
     from bug_prospector.core.validator import Validator
 
@@ -943,7 +1016,15 @@ def generate_tests(
         r for r in records
         if r.reproduction.testability and not r.reproduction.testability.testable
     ]
-    candidates = [r for r in records if is_candidate(r, retry_failed=retry_failed)]
+    candidates = [
+        r for r in records
+        if is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=include_buggy_build_failed)
+    ]
+    deferred = [
+        r for r in records
+        if not include_buggy_build_failed and r.validation and r.validation.status == BUGGY_BUILD_FAILED
+        and is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=True)
+    ]
     gave_up = [
         r for r in records
         if r.reproduction.generation and r.reproduction.generation.status == "failed"
@@ -957,6 +1038,11 @@ def generate_tests(
         click.echo(f"  ({len(screened_out)} record(s) excluded earlier by screening as not testable)")
     if gave_up and not retry_failed:
         click.echo(f"  ({len(gave_up)} record(s) whose earlier generation failed; use --retry-failed to retry)")
+    if deferred:
+        click.echo(
+            f"  ({len(deferred)} record(s) at validation=buggy_build_failed skipped; "
+            "use --include-buggy-build-failed to target them)"
+        )
     if not candidates:
         return
 
@@ -999,7 +1085,12 @@ def generate_tests(
     try:
         confirmed, failed, _skipped, excluded = generator.run(
             local_repo, candidates, screen_only=screen_only, retry_failed=retry_failed,
+            include_buggy_build_failed=include_buggy_build_failed,
         )
+    except DiskFullError as e:
+        # 処理中のレコードは保存していない（次回の実行で対象に残る）
+        click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
+        raise SystemExit(1)
     finally:
         validator.close()
         _print_llm_usage(getattr(llm, "usage_records", []), getattr(generator, "outcomes", {}), usage_log_path)
@@ -1008,6 +1099,49 @@ def generate_tests(
         click.echo(f"\nScreening: {excluded} excluded as not testable  |  {failed} screening error(s)")
     else:
         click.echo(f"\nGenerated: {confirmed} confirmed  |  {failed} failed  |  {excluded} excluded by screening")
+
+
+def _llm_cost_by_outcome(usage_dir: Path, records_by_id: dict) -> dict:
+    """
+    LLM の使用量ログ（<dataset>/llm-usage/*.jsonl）の費用を、対象レコードの現在の生成結果
+    （reproduction.generation.status。生成を試みていなければ "(no generation)"）ごと・呼び出しの種類ごとに
+    合計する。対象レコード（records_by_id）以外の呼び出しは数えない。読めない行（書き込み途中で
+    ディスクが一杯になった等）は飛ばして件数を数える。
+    """
+    import json
+
+    by_status: dict[str, float] = {}
+    by_kind: dict[str, float] = {}
+    calls = broken = 0
+    total = 0.0
+    for path in sorted(usage_dir.glob("*.jsonl")) if usage_dir.is_dir() else []:
+        with path.open(encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    broken += 1
+                    continue
+                record = records_by_id.get(entry.get("bug_id"))
+                if record is None:
+                    continue
+                cost = entry.get("total_cost_usd") or 0.0
+                g = record.reproduction.generation
+                key = g.status if g is not None else "(no generation)"
+                by_status[key] = by_status.get(key, 0.0) + cost
+                kind = entry.get("kind") or "unknown"
+                by_kind[kind] = by_kind.get(kind, 0.0) + cost
+                calls += 1
+                total += cost
+    return {
+        "total_usd": round(total, 4),
+        "calls": calls,
+        "by_generation_status": {k: round(v, 4) for k, v in by_status.items()},
+        "by_kind": {k: round(v, 4) for k, v in by_kind.items()},
+        "broken_lines": broken,
+    }
 
 
 def _print_llm_usage(usage_records: list[dict], outcomes: dict[str, tuple[bool, int]], log_path: Path) -> None:

@@ -142,6 +142,11 @@ class TestIsCandidate:
     def test_candidate_for_each_retargetable_status(self, status):
         assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, status=status)) is True
 
+    def test_buggy_build_failed_is_skipped_by_default(self):
+        r = _record(diff=_DIFF_WITH_TEST, status="buggy_build_failed")
+        assert is_candidate(r) is False
+        assert is_candidate(r, include_buggy_build_failed=True) is True
+
     def test_not_candidate_when_no_validation_result_but_status_field_none(self):
         # validation=None はフォールバックで "skipped" 扱い → 対象
         r = _record(diff=_DIFF_SOURCE_ONLY)

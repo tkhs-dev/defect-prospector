@@ -462,7 +462,7 @@ class TestDependencyPinning:
     def test_uses_language_default_when_no_command_given(self, tmp_path, monkeypatch):
         ran = []
         monkeypatch.setattr(
-            "bug_prospector.core.validator.subprocess.run",
+            "bug_prospector.core.validator.run_command",
             lambda cmd, **kw: ran.append(cmd) or SimpleNamespace(returncode=0, stdout="", stderr=""),
         )
         v = _pinning_validator(tmp_path, DependencyPinningConfig(enabled=True))
@@ -999,3 +999,21 @@ class TestFailureExcerpt:
         excerpt = _failure_excerpt(TestRunResult(passed=False, exit_code=101, stdout=out), ["tests/a.rs (a)::a::repro"])
         assert excerpt.startswith("---- a::repro stdout ----")
         assert "assert failed" in excerpt and "unrelated" not in excerpt
+
+
+class TestUnhealthyBaselineSkipsGeneration:
+    def test_llm_is_not_called_when_most_existing_tests_fail_at_fix(self, tmp_path):
+        # ツールチェーンの変化等で、修正済みのコミットでも既存テストの大半が落ちる環境では、
+        # 生成テストも通らないので LLM を呼ばない。既存テストの検証は通常どおり行う
+        broken = "".join(f"def test_broken_{i}():\n    assert False\n\n" for i in range(6))
+        repo = _make_repo(tmp_path, "r", _FIXED, base_tests={
+            "tests/test_env.py": broken + "def test_ok():\n    assert True\n",
+        })
+        llm = _FilesLLM({"tests/test_gen.py": _REPRO})
+
+        result = _generate(tmp_path, repo, llm)
+
+        assert llm.calls == 0
+        assert result.confirmed is False and result.attempts == 0
+        assert result.last_feedback.startswith("baseline unhealthy: 6 of 7")
+        assert result.existing_validation is not None

@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from ..adapters.llm.base import LLMAdapter, TestGenerationTask
 from ..config import LanguageConfig, LLMConfig
 from .models.record import (
+    BUGGY_BUILD_FAILED,
     BugRecord,
     ERROR,
     ExistingTestInfo,
@@ -48,6 +49,11 @@ logger = logging.getLogger(__name__)
 
 # バグ修正ではないため生成対象にしない validation.status
 _EXCLUDED_STATUSES = {NOT_BUG, FIX_REJECTED}
+
+# バグ修正ではあるが、今の生成方式では確認できる見込みが無いため既定で対象にしない validation.status。
+# buggy_build_failed: 修正に同梱されたテストがバグ状態でコンパイルできず、同じビルドに入る生成テストも
+# 実行されない（2026-12 の再生成で 0/19 件）。include_buggy_build_failed=True で対象に戻せる
+_DEFERRED_STATUSES = {BUGGY_BUILD_FAILED}
 
 # reproduction.generation.detail に残す最後のフィードバックの文字数上限
 _DETAIL_LIMIT = 2000
@@ -82,7 +88,9 @@ def attach_existing_test(record: BugRecord, test_patterns: list[str]) -> bool:
     return True
 
 
-def is_candidate(record: BugRecord, retry_failed: bool = False) -> bool:
+def is_candidate(
+    record: BugRecord, retry_failed: bool = False, include_buggy_build_failed: bool = False,
+) -> bool:
     """
     record が bp generate-tests の対象かどうかを判定する（doc/test-generation.md 3節）。
 
@@ -90,6 +98,8 @@ def is_candidate(record: BugRecord, retry_failed: bool = False) -> bool:
     すべて対象（生成テストが confirmed になるまで）。ただし、max_attempts 回試行して確認できなかった
     （reproduction.generation.status=failed の）レコードは retry_failed=True のときだけ対象にする。
     判定失敗・セットアップ失敗等の error は毎回再挑戦する。
+    validation.status=buggy_build_failed のレコードは include_buggy_build_failed=True のときだけ対象にする
+    （_DEFERRED_STATUSES）。
     """
     if not record.repository.buggy_commit or not record.repository.fix_commit:
         return False
@@ -101,6 +111,8 @@ def is_candidate(record: BugRecord, retry_failed: bool = False) -> bool:
     if gen is not None and gen.status == GEN_FAILED and not retry_failed:
         return False
     status = record.validation.status if record.validation else "skipped"
+    if status in _DEFERRED_STATUSES and not include_buggy_build_failed:
+        return False
     return status not in _EXCLUDED_STATUSES
 
 
@@ -214,6 +226,7 @@ class TestGenerator:
         records: list[BugRecord],
         screen_only: bool = False,
         retry_failed: bool = False,
+        include_buggy_build_failed: bool = False,
     ) -> tuple[int, int, int, int]:
         """
         bp generate-tests: 候補レコードごとに生成テストを作って確認し、保存する。既存テストの検証は
@@ -229,7 +242,9 @@ class TestGenerator:
         for record in records:
             # 既存レコードにも同梱テストの列を補完する（生成対象かどうかに関わらず）
             backfilled = attach_existing_test(record, self._lang.test_patterns)
-            if not is_candidate(record, retry_failed=retry_failed):
+            if not is_candidate(
+                record, retry_failed=retry_failed, include_buggy_build_failed=include_buggy_build_failed,
+            ):
                 if backfilled:
                     self._storage.save(record)
                 skipped += 1

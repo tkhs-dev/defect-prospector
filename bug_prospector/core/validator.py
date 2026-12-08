@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import platform
 import re
+import shutil
 import subprocess
 import time
 import uuid
@@ -50,6 +51,7 @@ from .models.record import (
     TestRunResult,
     ValidationResult,
 )
+from .process import check_disk_full, directory_size, ensure_free_space, run_command
 from .test_lint import lint_generated_test
 from .patch import SplitDiff, apply_patch, apply_reverse_patch, diff_files, is_test_file, split_commit_diff, split_diff
 
@@ -69,6 +71,9 @@ REASON_NOT_REPRODUCED = "not_reproduced"    # バグ状態でも生成テスト�
 REASON_FLAKY = "flaky"                      # 繰り返し実行で、生成テストの結果が毎回同じにならなかった
 REASON_LINT = "lint"                        # 差分の検査で不適切な生成物と判定した（既存テストの変更・ソースの文字列検査等）
 REASON_REVIEW = "review"                    # LLMのレビューで、再現テストとして不自然と判定した（llm.review_tests）
+
+# ベースラインを「壊れている」とみなすのに必要な、失敗した既存テストのケースの最小件数（_unhealthy_baseline）
+_MIN_UNHEALTHY_FAILURES = 5
 
 _REASON_MESSAGES = {
     REASON_NO_TEST_FILE: "no new or modified file matching test_patterns",
@@ -583,7 +588,14 @@ class Validator:
                     existing_validation=unmeasurable if want_existing else None,
                 )
 
-            result = body(worktree, gen_patch, set(_case_names(baseline)), can_combine)
+            unhealthy = self._unhealthy_baseline(baseline)
+            if unhealthy is not None:
+                # 生成テストが fix 状態で通る見込みが無いので LLM は呼ばない。既存テストの検証は通常どおり行う
+                logger.warning(f"  [{bug_id}] {unhealthy.splitlines()[0]}; skipping test generation")
+                _log_run_output(f"{bug_id} fix (baseline)", baseline)
+                result = GenerationAttemptResult(confirmed=False, attempts=0, last_feedback=unhealthy)
+            else:
+                result = body(worktree, gen_patch, set(_case_names(baseline)), can_combine)
             existing = result.existing_validation if want_existing else None
             if want_existing and existing is None:
                 logger.debug(f"  [{bug_id}] validating existing tests separately")
@@ -605,6 +617,32 @@ class Validator:
 
         finally:
             self._release_worktree(repo, worktree, fix_ref, created_temp)
+
+    def _unhealthy_baseline(self, baseline: TestRunResult) -> str | None:
+        """
+        ベースライン（素の fix 状態）で失敗した既存テストのケースの割合が validation.max_baseline_failure_ratio
+        を超えていれば、その説明を返す（超えていなければ None）。
+
+        修正済みのコミットで既存テストが大量に落ちるのは、ツールチェーンの変化でテストの前提が崩れた等、
+        環境が壊れているときで、生成テストも fix 状態で通らない（cargo 1.100 の build-dir の新レイアウトで、
+        `current_exe()` から rg を探す旧 ripgrep の統合テストが全滅した例がある）。
+        テストの少ないプロジェクトで、元から落ちている数件だけで打ち切らないよう、失敗が
+        _MIN_UNHEALTHY_FAILURES 件未満なら割合に関わらず健全とみなす。
+        """
+        limit = self._val.max_baseline_failure_ratio
+        names = _case_names(baseline)
+        if limit >= 1.0 or not names:
+            return None
+        failed = [n for n in names if not _case_passed(baseline, n)]
+        ratio = len(failed) / len(names)
+        if ratio <= limit or len(failed) < _MIN_UNHEALTHY_FAILURES:
+            return None
+        sample = ", ".join(failed[:10]) + (" ..." if len(failed) > 10 else "")
+        return (
+            f"baseline unhealthy: {len(failed)} of {len(names)} existing test case(s) "
+            f"({ratio:.0%}) fail at the fix commit (validation.max_baseline_failure_ratio={limit})\n"
+            f"failing: {sample}"
+        )
 
     def _generation_loop(
         self,
@@ -877,7 +915,11 @@ class Validator:
     # ------------------------------------------------------------------
 
     def _acquire_worktree(self, repo: git.Repo, fix_ref: str) -> tuple[Path, bool]:
-        """fix_ref のスナップショットを持つworktreeを用意する。Returns: (worktree, created_temp)。"""
+        """
+        fix_ref のスナップショットを持つworktreeを用意する。Returns: (worktree, created_temp)。
+        先に空き容量を確かめ、validation.min_free_disk_gb を下回っていれば DiskFullError で実行全体を止める。
+        """
+        ensure_free_space(Path(repo.working_dir), self._val.min_free_disk_gb)
         if self._worktree_path is not None:
             worktree = self._worktree_path
             if self._active_worktree is None:
@@ -891,12 +933,34 @@ class Validator:
             logger.debug(f"Switching worktree to {fix_ref[:8]}")
             # コミットが変わるので、前のコミットのセットアップが残した成果物も消す
             self._reset_worktree(worktree, fix_ref, clean_stale=True)
+            self._trim_build_artifacts(worktree)
             return worktree, False
 
         worktree = Path(repo.working_dir).parent / f"{Path(repo.working_dir).name}-validate-{uuid.uuid4().hex[:8]}"
         logger.debug(f"Creating temp worktree at {worktree} for {fix_ref[:8]}")
         repo.git.worktree("add", str(worktree), fix_ref)
         return worktree, True
+
+    def _trim_build_artifacts(self, worktree: Path) -> None:
+        """
+        使い回す worktree のビルドキャッシュ（LanguageAdapter.build_artifact_dirs）が
+        validation.max_build_artifacts_gb を超えていたら削除する。コミットを切り替えるたびに成果物が
+        積み重なり、ディスクを使い切ることがあるため（2026-12 に tokio の worktree でディスクが一杯になった）。
+        """
+        limit = self._val.max_build_artifacts_gb
+        if limit <= 0 or self._lang_adapter is None:
+            return
+        for rel in self._lang_adapter.build_artifact_dirs():
+            path = worktree / rel
+            if not path.is_dir():
+                continue
+            size_gb = directory_size(path) / 1024 ** 3
+            if size_gb > limit:
+                logger.info(
+                    f"  removing build artifacts {path} ({size_gb:.1f} GB > "
+                    f"validation.max_build_artifacts_gb={limit})"
+                )
+                shutil.rmtree(path, ignore_errors=True)
 
     def _reset_worktree(self, worktree: Path, fix_ref: str, clean_stale: bool = False) -> None:
         """
@@ -940,16 +1004,14 @@ class Validator:
         for cmd in self._lang.setup_commands:
             logger.info(f"  Running setup command: {cmd} at {cwd}")
             try:
-                r = subprocess.run(
-                    cmd, shell=True, cwd=cwd, encoding="utf-8", errors="replace",
-                    capture_output=True, text=True, timeout=self._lang.setup_timeout,
-                )
+                r = run_command(cmd, shell=True, cwd=cwd, timeout=self._lang.setup_timeout)
             except subprocess.TimeoutExpired:
                 msg = f"setup command timed out after {self._lang.setup_timeout}s: {cmd}"
                 logger.warning(f"  {msg}")
                 return False, msg
             _log_command_output(f"setup: {cmd}", r.returncode, r.stdout, r.stderr)
             if r.returncode != 0:
+                self._check_disk_full(cwd, r.stdout, r.stderr)
                 # 末尾を返す。cargo/pytest ともにエラーは出力の末尾に出て、先頭は警告で埋まるため
                 return False, _tail(r.stderr or r.stdout)
         return True, ""
@@ -976,10 +1038,7 @@ class Validator:
         for cmd in commands:
             logger.info(f"  Running dependency pinning command: {cmd} at {cwd}")
             try:
-                r = subprocess.run(
-                    cmd, shell=True, cwd=cwd, encoding="utf-8", errors="replace",
-                    capture_output=True, text=True, timeout=self._lang.setup_timeout,
-                )
+                r = run_command(cmd, shell=True, cwd=cwd, timeout=self._lang.setup_timeout)
             except subprocess.TimeoutExpired:
                 logger.warning(f"  dependency pinning timed out: {cmd} (continuing unpinned)")
                 return
@@ -1010,12 +1069,7 @@ class Validator:
 
         start = time.monotonic()
         try:
-            r = subprocess.run(
-                command, shell=True, cwd=cwd,
-                encoding="utf-8", errors="replace",
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                timeout=self._lang.test_timeout,
-            )
+            r = run_command(command, shell=True, cwd=cwd, merge_stderr=True, timeout=self._lang.test_timeout)
         except subprocess.TimeoutExpired:
             return TestRunResult(
                 passed=False,
@@ -1027,6 +1081,8 @@ class Validator:
                 build=build,
             )
         duration = time.monotonic() - start
+        if r.returncode != 0:
+            self._check_disk_full(cwd, r.stdout)
         if log_path is not None:
             log_path.parent.mkdir(parents=True, exist_ok=True)
             log_path.write_text(
@@ -1048,14 +1104,14 @@ class Validator:
             build=build,
         )
 
+    def _check_disk_full(self, cwd: Path, *outputs: str | None) -> None:
+        """失敗したコマンドの出力がディスク不足を示していれば、実行全体を止める（DiskFullError）。"""
+        check_disk_full(cwd, self._val.min_free_disk_gb, *outputs)
+
     def _run_build(self, cwd: Path, build_command: str) -> BuildResult:
         start = time.monotonic()
         try:
-            r = subprocess.run(
-                build_command, shell=True, cwd=cwd, encoding="utf-8", errors="replace",
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                timeout=self._lang.build_timeout,
-            )
+            r = run_command(build_command, shell=True, cwd=cwd, merge_stderr=True, timeout=self._lang.build_timeout)
         except subprocess.TimeoutExpired:
             logger.warning(f"  build timed out after {self._lang.build_timeout}s: {build_command}")
             return BuildResult(
@@ -1066,6 +1122,7 @@ class Validator:
         _log_command_output(f"build: {build_command} at {cwd} ({duration:.1f}s)", r.returncode, r.stdout, "")
         if r.returncode == 0:
             return BuildResult(succeeded=True, duration_seconds=duration)
+        self._check_disk_full(cwd, r.stdout)
         return BuildResult(
             succeeded=False, duration_seconds=duration,
             failed_targets=self._lang_adapter.failed_build_targets(r.stdout) if self._lang_adapter else [],

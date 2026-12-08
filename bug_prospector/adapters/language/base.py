@@ -59,6 +59,13 @@ class LanguageAdapter(ABC):
         """
         return []
 
+    def build_artifact_dirs(self) -> list[str]:
+        """
+        ビルドキャッシュのディレクトリ（repo ルートからの相対）。使い回す worktree では大きくなり続けるので、
+        validation.max_build_artifacts_gb を超えたら削除する。
+        """
+        return []
+
     def invalidate_build_for(self, worktree: Path, added_paths: list[str]) -> None:
         """
         新しく追加したテストファイルが、次のテスト実行で確実にビルドされるようにする。

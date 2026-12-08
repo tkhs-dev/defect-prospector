@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from bug_prospector.adapters.llm.base import TestGenerationTask
+from bug_prospector.adapters.llm import claude_code
 from bug_prospector.adapters.llm.claude_code import ClaudeCodeAdapter
 from bug_prospector.config import ClaudeCodeConfig
 
@@ -35,7 +36,7 @@ class TestCommandConstruction:
             captured["kwargs"] = kwargs
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         adapter.generate_test(tmp_path, _task())
 
@@ -53,7 +54,7 @@ class TestCommandConstruction:
             captured["cmd"] = cmd
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         adapter.generate_test(tmp_path, _task(test_command="cargo test"))
 
@@ -67,7 +68,7 @@ class TestCommandConstruction:
             captured["cmd"] = cmd
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         # test_command がラッパー経由(cargo以外が先頭)でも、rustなら cargo check は常に許可される
         adapter.generate_test(tmp_path, _task(test_command="just test", language="rust"))
@@ -87,7 +88,7 @@ class TestCommandConstruction:
             captured["cmd"] = cmd
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         adapter.generate_test(tmp_path, _task(test_command="pytest -q", language="python"))
 
@@ -104,7 +105,7 @@ class TestCommandConstruction:
             captured["cmd"] = cmd
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig(rust_bottom_up=False))
         adapter.generate_test(tmp_path, _task(test_command="cargo test", language="rust"))
 
@@ -121,7 +122,7 @@ class TestCommandConstruction:
             captured["cmd"] = cmd
             return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         adapter.generate_test(tmp_path, _task(), feedback="the test did not fail as expected")
 
@@ -132,7 +133,7 @@ class TestCommandConstruction:
 class TestResultHandling:
     def test_extracts_model_from_model_usage(self, monkeypatch, tmp_path):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(json.dumps({
                 "is_error": False, "result": "ok",
                 "modelUsage": {"claude-opus-5": {"inputTokens": 1}},
@@ -144,7 +145,7 @@ class TestResultHandling:
 
     def test_raises_on_is_error(self, monkeypatch, tmp_path):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(json.dumps({"is_error": True, "result": "failed to comply"})),
         )
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
@@ -152,7 +153,7 @@ class TestResultHandling:
             adapter.generate_test(tmp_path, _task())
 
     def test_raises_on_unparseable_output(self, monkeypatch, tmp_path):
-        monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: _completed("not json", returncode=1))
+        monkeypatch.setattr(claude_code, "run_command", lambda cmd, **kw: _completed("not json", returncode=1))
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         with pytest.raises(RuntimeError):
             adapter.generate_test(tmp_path, _task())
@@ -161,7 +162,7 @@ class TestResultHandling:
         def fake_run(cmd, **kw):
             raise subprocess.TimeoutExpired(cmd=cmd, timeout=1)
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig(timeout=1))
         with pytest.raises(RuntimeError, match="timed out"):
             adapter.generate_test(tmp_path, _task())
@@ -182,7 +183,7 @@ class TestAssessTestability:
             captured["cmd"] = cmd
             return _completed(_screening_output({"testable": True, "category": "program_bug", "reason": "r"}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         ClaudeCodeAdapter(ClaudeCodeConfig()).assess_testability(_task(language="rust", test_command="cargo test"))
 
         cmd = captured["cmd"]
@@ -196,7 +197,7 @@ class TestAssessTestability:
 
     def test_parses_structured_output(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output(
                 {"testable": False, "category": "not_program_bug", "reason": "docs only"})),
         )
@@ -208,20 +209,20 @@ class TestAssessTestability:
 
     def test_falls_back_to_json_in_result_text(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output(
                 None, result='{"testable": true, "category": "program_bug", "reason": "logic"}')),
         )
         assert ClaudeCodeAdapter(ClaudeCodeConfig()).assess_testability(_task()).testable is True
 
     def test_raises_without_verdict(self, monkeypatch):
-        monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: _completed(_screening_output(None, "I am not sure")))
+        monkeypatch.setattr(claude_code, "run_command", lambda cmd, **kw: _completed(_screening_output(None, "I am not sure")))
         with pytest.raises(RuntimeError, match="no usable screen verdict"):
             ClaudeCodeAdapter(ClaudeCodeConfig()).assess_testability(_task())
 
     def test_usage_is_recorded_with_kind(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output({"testable": True, "category": "program_bug", "reason": ""})),
         )
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
@@ -237,7 +238,7 @@ class TestClassifyBug:
             captured["cmd"] = cmd
             return _completed(_screening_output({"is_bug": True, "category": "bug", "reason": "r"}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         task = _task()
         task.fix_title = "Fix crash on empty input"
         verdict = ClaudeCodeAdapter(ClaudeCodeConfig()).classify_bug(task)
@@ -261,7 +262,7 @@ class TestClassifyBug:
             captured["cmd"] = cmd
             return _completed(_screening_output({"is_bug": False, "category": "feature_request", "reason": "r"}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         task = _task()
         task.source_kind = kind
         task.labels = ["C-bug", "A-printer"]
@@ -274,7 +275,7 @@ class TestClassifyBug:
 
     def test_parses_negative_verdict_and_records_kind(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output(
                 {"is_bug": False, "category": "question", "reason": "usage question"})),
         )
@@ -286,7 +287,7 @@ class TestClassifyBug:
 
     def test_raises_when_decision_missing(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output({"testable": True, "category": "bug", "reason": ""})),
         )
         with pytest.raises(RuntimeError, match="no usable classify verdict"):
@@ -303,7 +304,7 @@ class TestClassifyBug:
             captured["cmd"] = cmd
             return _completed(_screening_output({"is_bug": True, "category": "bug", "reason": ""}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         task = _task()
         task.source_kind = kind
         ClaudeCodeAdapter(ClaudeCodeConfig()).classify_bug(task)
@@ -331,7 +332,7 @@ class TestReviewTest:
             return _completed(_screening_output(
                 {"acceptable": True, "problems": [], "explanation": "ok", "feedback": ""}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig(generate_model="sonnet", review_model="opus"))
         verdict = adapter.review_test(_task(), self._request())
 
@@ -356,13 +357,13 @@ class TestReviewTest:
             return _completed(_screening_output(
                 {"acceptable": True, "problems": [], "explanation": "", "feedback": ""}))
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
         ClaudeCodeAdapter(ClaudeCodeConfig(generate_model="sonnet")).review_test(_task(), self._request())
         assert captured["cmd"][captured["cmd"].index("--model") + 1] == "sonnet"
 
     def test_rejection_keeps_known_problems_only(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output({
                 "acceptable": False, "problems": ["weak_assertion", "bogus"],
                 "explanation": "bare should_panic", "feedback": "assert the message",
@@ -375,7 +376,7 @@ class TestReviewTest:
 
     def test_rejection_without_problems_becomes_other(self, monkeypatch):
         monkeypatch.setattr(
-            subprocess, "run",
+            claude_code, "run_command",
             lambda cmd, **kw: _completed(_screening_output(
                 {"acceptable": False, "problems": [], "explanation": "odd", "feedback": ""})),
         )

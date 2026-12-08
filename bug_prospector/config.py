@@ -102,6 +102,17 @@ class ValidationConfig:
     # フレーキーなテストを除くための実行回数。fix:PASS / バグ状態:FAIL のテストが見つかったときだけ、各状態で
     # 合計この回数まで実行し、毎回同じ結果だったテストだけを再現に数える。1 なら繰り返さない
     repeat: int = 3
+    # 生成テストの前に流す fix 状態の実行（ベースライン）で、既存テストのケースのうち失敗した割合がこれを
+    # 超えたら、環境が壊れているとみなして LLM を呼ばずに打ち切る（generation.status=error）。
+    # 例: ツールチェーンの変化でテストの前提（テストバイナリの置き場所等）が崩れ、統合テストが全滅している。
+    # 1.0 以上なら確認しない
+    max_baseline_failure_ratio: float = 0.1
+    # 使い回す worktree のビルド成果物（Rust: target/）がこの大きさ（GB）を超えたら、コミットを切り替える
+    # ときに削除する。0 以下なら削除しない
+    max_build_artifacts_gb: float = 30.0
+    # データセットのあるファイルシステムの空きがこれ（GB）を下回ったら、レコードを処理する前に実行全体を
+    # 止める。0 以下なら確認しない
+    min_free_disk_gb: float = 10.0
 
 
 @dataclass
@@ -371,6 +382,9 @@ class ProjectConfig:
             ),
             accept_build_failure=val_d.get("accept_build_failure", False),
             repeat=val_d.get("repeat", 3),
+            max_baseline_failure_ratio=val_d.get("max_baseline_failure_ratio", 0.1),
+            max_build_artifacts_gb=val_d.get("max_build_artifacts_gb", 30.0),
+            min_free_disk_gb=val_d.get("min_free_disk_gb", 10.0),
         )
         claude_code_d = llm_d.get("claude_code", {})
         llm = LLMConfig(

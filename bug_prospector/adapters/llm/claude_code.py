@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ...config import ClaudeCodeConfig
+from ...core.process import run_command
 from ...core.models.record import BUG_CATEGORIES, REVIEW_PROBLEMS, TESTABILITY_CATEGORIES
 from .base import (
     BugVerdict,
@@ -505,10 +506,8 @@ class ClaudeCodeAdapter(LLMAdapter):
     def _run(self, cmd: list[str], cwd: Path, task: TestGenerationTask, kind: str) -> dict:
         """claude -p を実行し、使用量を記録したうえで JSON 出力を返す。失敗時は RuntimeError。"""
         try:
-            result = subprocess.run(
-                cmd, cwd=cwd, capture_output=True, text=True,
-                encoding="utf-8", errors="replace", timeout=self._config.timeout,
-            )
+            # タイムアウト時は claude が起動したビルド・テスト等もまとめて止める
+            result = run_command(cmd, cwd=cwd, timeout=self._config.timeout)
         except subprocess.TimeoutExpired as e:
             raise RuntimeError(f"claude -p timed out after {self._config.timeout}s") from e
 
