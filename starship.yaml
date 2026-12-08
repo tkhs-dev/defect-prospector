@@ -37,9 +37,17 @@ language:
   # テストのビルドは test_command から作る `cargo test --no-run` で、テスト実行の前に build_timeout
   # （既定 1800 秒）の範囲で行う（doc/collection-quality-fix.md 4.3節）。ここには追加の環境構築だけを書く
   setup_commands: []
+  # __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1: cargo 1.100 から build-dir の新レイアウトが既定になり、
+  # テストバイナリが target/debug/deps/ ではなく target/debug/build/<pkg>/<hash>/out/ に置かれる。
+  # `current_exe()` を基準にバイナリを探す当時のテスト（旧 ripgrep の tests/util.rs 等）が全滅するため、
+  # 旧レイアウトに戻す。名前のとおり一時的な抜け道で、将来の cargo では無くなる可能性がある
   # テスト実行コマンド（モジュールのテストは src/modules/*.rs 内の #[cfg(test)]。
   # 一部のテストは git / mercurial コマンドを使う）
-  test_command: 'RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast'
+  test_command: '__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1 RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast'
+  # テスト実行で追加で有効にする feature（そのコミットに存在するものだけ）。CI は --all-features で
+  # テストしているので、既定に含まれない config-schema（設定スキーマの生成）も有効にする
+  optional_features:
+    - config-schema
   # タイムアウト（秒）
   test_timeout: 300
 

@@ -227,33 +227,25 @@ class RustAdapter(LanguageAdapter):
         """
         if not changed_files or _CARGO_TEST.search(command) is None:
             return []
-        meta = _cargo_metadata(worktree)
-        if not meta:
+        members = _workspace_member_dirs(worktree)
+        if members is None:
             return []
-        root = Path(meta.get("workspace_root") or worktree).resolve()
-        member_ids = set(meta.get("workspace_members") or [])
-        dirs: dict[str, str] = {}   # パッケージのディレクトリ（root からの相対） -> パッケージ名
-        for pkg in meta.get("packages") or []:
-            if pkg.get("id") not in member_ids:
-                continue
-            try:
-                rel = Path(pkg["manifest_path"]).resolve().parent.relative_to(root).as_posix()
-            except ValueError:
-                continue
-            dirs["" if rel == "." else rel] = pkg["name"]
+        dirs, root = members
         tested = _tested_packages(command, dirs, root, worktree)
         uncovered: list[str] = []
-        for f in changed_files:
-            owner = max(
-                (d for d in dirs if d == "" or f == d or f.startswith(d + "/")),
-                key=len, default=None,
-            )
-            if owner is None:
-                continue
-            name = dirs[owner]
+        for name in _owning_packages(changed_files, dirs):
             if name not in tested and name not in uncovered:
                 uncovered.append(name)
         return uncovered
+
+    def changed_packages(self, worktree: Path, changed_files: list[str]) -> list[str]:
+        """changed_files を含むワークスペースのパッケージ（ディレクトリの最長一致）。"""
+        if not changed_files:
+            return []
+        members = _workspace_member_dirs(worktree)
+        if members is None:
+            return []
+        return list(dict.fromkeys(_owning_packages(changed_files, members[0])))
 
     def parse_test_output(self, stdout: str, stderr: str) -> list[TestCaseResult]:
         """cargo test の出力からテストケース単体の結果を抽出する。
@@ -380,6 +372,39 @@ def _is_workspace(worktree: Path) -> bool:
     return re.search(r"^\s*\[workspace\]", text, re.MULTILINE) is not None
 
 
+def _workspace_member_dirs(worktree: Path) -> tuple[dict[str, str], Path] | None:
+    """ワークスペースのメンバーのディレクトリ（ワークスペースルートからの相対。ルートは ""）→ パッケージ名と、
+    ワークスペースルート。cargo metadata が失敗したら None。"""
+    meta = _cargo_metadata(worktree)
+    if not meta:
+        return None
+    root = Path(meta.get("workspace_root") or worktree).resolve()
+    member_ids = set(meta.get("workspace_members") or [])
+    dirs: dict[str, str] = {}
+    for pkg in meta.get("packages") or []:
+        if pkg.get("id") not in member_ids:
+            continue
+        try:
+            rel = Path(pkg["manifest_path"]).resolve().parent.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        dirs["" if rel == "." else rel] = pkg["name"]
+    return dirs, root
+
+
+def _owning_packages(changed_files: list[str], dirs: dict[str, str]) -> list[str]:
+    """各ファイルを含むパッケージ名（ディレクトリの最長一致。どのメンバーにも入らないファイルは飛ばす）。"""
+    owners: list[str] = []
+    for f in changed_files:
+        owner = max(
+            (d for d in dirs if d == "" or f == d or f.startswith(d + "/")),
+            key=len, default=None,
+        )
+        if owner is not None:
+            owners.append(dirs[owner])
+    return owners
+
+
 def _tested_packages(command: str, dirs: dict[str, str], root: Path, worktree: Path) -> set[str]:
     """cargo test のパッケージ選択から、テスト対象になるパッケージ名の集合を求める。"""
     m = _CARGO_TEST.search(command)
@@ -389,7 +414,14 @@ def _tested_packages(command: str, dirs: dict[str, str], root: Path, worktree: P
     except ValueError:
         tokens = args_part.split()
     if "--workspace" in tokens or "--all" in tokens:
-        return set(dirs.values())
+        # --exclude（--workspace と併用したときだけ有効）で外したパッケージは対象外
+        excluded: set[str] = set()
+        for i, t in enumerate(tokens):
+            if t == "--exclude" and i + 1 < len(tokens):
+                excluded.add(tokens[i + 1])
+            elif t.startswith("--exclude="):
+                excluded.add(t.split("=", 1)[1])
+        return set(dirs.values()) - excluded
     selected: set[str] = set()
     for i, t in enumerate(tokens):
         if t in ("-p", "--package") and i + 1 < len(tokens):

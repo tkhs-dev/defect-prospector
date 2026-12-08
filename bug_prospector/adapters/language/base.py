@@ -91,6 +91,12 @@ class LanguageAdapter(ABC):
         """
         return []
 
+    def changed_packages(self, worktree: Path, changed_files: list[str]) -> list[str]:
+        """
+        changed_files を含むパッケージ（uncovered_packages と同じ単位）。判定できない言語・状況では空リスト。
+        """
+        return []
+
     def build_command(self, test_command: str) -> str | None:
         """
         テストを実行せずにビルドだけ行うコマンド（language.build_timeout で別に時間を数える）。

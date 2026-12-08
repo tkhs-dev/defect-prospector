@@ -981,7 +981,7 @@ def generate_tests(
     from bug_prospector.core.storage import Storage
     from bug_prospector.core.models.record import BUGGY_BUILD_FAILED
     from bug_prospector.core.process import DiskFullError
-    from bug_prospector.core.test_generator import TestGenerator, is_candidate
+    from bug_prospector.core.test_generator import TestGenerator, is_candidate, tests_not_run_for_change
     from bug_prospector.core.validator import Validator
 
     dataset_dir: Path = ctx.obj["dataset_dir"]
@@ -1025,6 +1025,7 @@ def generate_tests(
         if not include_buggy_build_failed and r.validation and r.validation.status == BUGGY_BUILD_FAILED
         and is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=True)
     ]
+    untested = [r for r in records if tests_not_run_for_change(r)]
     gave_up = [
         r for r in records
         if r.reproduction.generation and r.reproduction.generation.status == "failed"
@@ -1042,6 +1043,10 @@ def generate_tests(
         click.echo(
             f"  ({len(deferred)} record(s) at validation=buggy_build_failed skipped; "
             "use --include-buggy-build-failed to target them)"
+        )
+    if untested:
+        click.echo(
+            f"  ({len(untested)} record(s) skipped: every package the fix changes is outside the test command)"
         )
     if not candidates:
         return

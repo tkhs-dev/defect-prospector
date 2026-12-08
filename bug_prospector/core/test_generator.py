@@ -43,7 +43,7 @@ from .models.record import (
 )
 from .patch import diff_files, split_diff
 from .storage import Storage
-from .validator import Validator
+from .validator import NO_CHANGED_PACKAGE_TESTED, Validator
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +100,7 @@ def is_candidate(
     判定失敗・セットアップ失敗等の error は毎回再挑戦する。
     validation.status=buggy_build_failed のレコードは include_buggy_build_failed=True のときだけ対象にする
     （_DEFERRED_STATUSES）。
+    修正で変更したパッケージがすべてテストコマンドの対象外のレコードは対象にしない（tests_not_run_for_change）。
     """
     if not record.repository.buggy_commit or not record.repository.fix_commit:
         return False
@@ -113,7 +114,18 @@ def is_candidate(
     status = record.validation.status if record.validation else "skipped"
     if status in _DEFERRED_STATUSES and not include_buggy_build_failed:
         return False
+    if tests_not_run_for_change(record):
+        return False
     return status not in _EXCLUDED_STATUSES
+
+
+def tests_not_run_for_change(record: BugRecord) -> bool:
+    """
+    修正で変更したパッケージがすべてテストコマンドの対象外（nushell の --exclude nu_plugin_polars 等）。
+    再現テストを書いても実行されず確認できないので、生成の対象にしない。
+    """
+    v = record.validation
+    return v is not None and NO_CHANGED_PACKAGE_TESTED in (v.detail or "")
 
 
 class TestGenerator:

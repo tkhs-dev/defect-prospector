@@ -306,6 +306,9 @@ bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--s
   （判定失敗・セットアップ失敗等の `error` は毎回再挑戦する）。
 - `validation.status=buggy_build_failed` のレコードは既定で対象にしない（`--include-buggy-build-failed` で対象にする）。
   修正に同梱されたテストがバグ状態でコンパイルできず、同じビルドに入る生成テストも実行されないため。
+- 修正で変更したパッケージがすべてテストコマンドの対象外（`--exclude` で外した、`-p` で選んでいない等）の
+  レコードは対象にしない。そこに再現テストを置いても実行されないため（`validation.detail` に
+  `no changed package is covered by test command` と記録される）。
 - 生成前の fix 状態の実行（ベースライン）で既存テストの大半が落ちる場合（`validation.max_baseline_failure_ratio`）は、
   環境が壊れているとみなして LLM を呼ばずに `error` とする（既存テストの検証は行う）。
 - ディスクの空きが `validation.min_free_disk_gb` を下回った、またはビルド・テストがディスク不足で失敗した場合は、

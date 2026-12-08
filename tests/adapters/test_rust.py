@@ -324,6 +324,21 @@ class TestUncoveredPackages:
         root = _workspace(tmp_path)
         assert adapter.uncovered_packages(root, "cargo test -p a", ["crates/a/src/lib.rs", "crates/b/src/lib.rs"]) == ["b"]
 
+    @pytest.mark.parametrize("command", [
+        "cargo test --workspace --no-fail-fast --exclude b",
+        "cargo test --workspace --exclude=b",
+        "cargo test --all --exclude b",
+    ])
+    def test_excluded_package_is_uncovered(self, adapter, tmp_path, command):
+        # nushell: --workspace --exclude nu_plugin_polars
+        root = _workspace(tmp_path)
+        assert adapter.uncovered_packages(root, command, ["crates/a/src/lib.rs", "crates/b/src/lib.rs"]) == ["b"]
+
+    def test_changed_packages(self, adapter, tmp_path):
+        root = _workspace(tmp_path)
+        files = ["crates/b/src/lib.rs", "src/lib.rs", "crates/b/src/x.rs", "README.md"]
+        assert adapter.changed_packages(root, files) == ["b", "root"]
+
 
 class TestFailedBuildTargets:
     def test_extracts_targets(self, adapter):

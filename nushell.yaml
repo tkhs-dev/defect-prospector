@@ -37,10 +37,19 @@ language:
   # テストのビルドは test_command から作る `cargo test --no-run` で、テスト実行の前に build_timeout
   # （既定 1800 秒）の範囲で行う（doc/collection-quality-fix.md 4.3節）。ここには追加の環境構築だけを書く
   setup_commands: []
-  # テスト実行コマンド（ワークスペース全体: crates/* + ルートの統合テスト）。テスト数が多いため長めに設定
-  test_command: 'RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast'
+  # __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1: cargo 1.100 から build-dir の新レイアウトが既定になり、
+  # テストバイナリが target/debug/deps/ ではなく target/debug/build/<pkg>/<hash>/out/ に置かれる。
+  # `current_exe()` を基準にバイナリを探す当時のテスト（旧 ripgrep の tests/util.rs 等）が全滅するため、
+  # 旧レイアウトに戻す。名前のとおり一時的な抜け道で、将来の cargo では無くなる可能性がある
+  # テスト実行コマンド。nu_plugin_polars は polars 本体のビルドだけでワークスペースの残りと同程度の時間と
+  # ディスクを使うため外す。そこだけを変更した修正は検証できず（validation.detail に対象外と記録される）、
+  # bp generate-tests の対象にもならない。このパッケージが存在しない時期のコミットでも cargo はエラーにしない
+  test_command: '__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT=1 RUSTFLAGS=--cap-lints=warn cargo test --workspace --no-fail-fast --exclude nu_plugin_polars'
   # タイムアウト（秒）
   test_timeout: 900
+  # テストのビルドのタイムアウト（秒）。ワークスペースが大きく、target/ を消した直後のフルビルドは
+  # 既定の 1800 を超えることがある
+  build_timeout: 3600
 
 validation:
   # true にするとリバースパッチ戦略でテスト検証を行い
@@ -53,6 +62,9 @@ validation:
   save_test_output: true
   # true にすると失敗したテストケース名をログに出力する
   show_failed_tests: true
+  # 使い回す worktree の target/ の上限（GB）。ワークスペースが大きく、既定の 30 では
+  # 数レコードごとに target/ を消してゼロからビルドし直すことになり遅いため上げる
+  max_build_artifacts_gb: 60
   # 依存を「そのコミットの時代」のバージョンに寄せる（既定で無効）。
   # Cargo.lock をコミットしないプロジェクトでは古いコミットでも依存が最新版に解決され、
   # バグと無関係にビルドが壊れることがある（serde はルートの [patch.crates-io] により

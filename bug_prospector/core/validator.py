@@ -57,6 +57,9 @@ from .patch import SplitDiff, apply_patch, apply_reverse_patch, diff_files, is_t
 
 logger = logging.getLogger(__name__)
 
+# ValidationResult.detail に付ける注記。変更したパッケージがすべてテストコマンドの対象外（_annotate）
+NO_CHANGED_PACKAGE_TESTED = "no changed package is covered by test command"
+
 _VALID = "valid"
 _INVALID = "invalid"
 
@@ -442,6 +445,8 @@ class Validator:
         - テストとソースを分けられなかったファイル（patch.notes）
         - 修正で変更したソースを含むパッケージがテストコマンドの対象外であること。テストを走らせていない
           パッケージの修正は、invalid でも「再現しない」の根拠にならないため
+        - 変更したパッケージがすべて対象外であること（NO_CHANGED_PACKAGE_TESTED）。そこに再現テストを
+          置いても実行されないので、bp generate-tests の対象から外す（test_generator.is_candidate）
         """
         notes = list(patch.notes)
         if result.status in (_VALID, _INVALID) and self._lang_adapter is not None:
@@ -450,6 +455,9 @@ class Validator:
             )
             if uncovered:
                 notes.append(f"changed package not covered by test command: {', '.join(uncovered)}")
+                changed = self._lang_adapter.changed_packages(worktree, patch.source_files)
+                if changed and set(changed) <= set(uncovered):
+                    notes.append(NO_CHANGED_PACKAGE_TESTED)
         if not notes:
             return result
         return replace(result, detail="\n".join([result.detail, *notes]).strip())

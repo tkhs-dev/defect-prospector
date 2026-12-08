@@ -116,6 +116,20 @@ class TestIsCandidate:
         r.reproduction.testability = _testability(True)
         assert is_candidate(r) is True
 
+    def test_not_candidate_when_no_changed_package_is_tested(self):
+        # nushell の --exclude nu_plugin_polars 等: 再現テストを置いても実行されない
+        r = _record(diff=_DIFF_SOURCE_ONLY, status=INVALID)
+        r.validation.detail = (
+            "no fail-to-pass\nchanged package not covered by test command: nu_plugin_polars\n"
+            "no changed package is covered by test command"
+        )
+        assert is_candidate(r) is False
+
+    def test_candidate_when_only_some_changed_packages_are_untested(self):
+        r = _record(diff=_DIFF_SOURCE_ONLY, status=INVALID)
+        r.validation.detail = "changed package not covered by test command: nu_plugin_polars"
+        assert is_candidate(r) is True
+
     def test_not_candidate_without_buggy_commit(self):
         assert is_candidate(_record(diff=_DIFF_SOURCE_ONLY, buggy_commit="")) is False
 
