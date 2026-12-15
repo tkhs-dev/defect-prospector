@@ -10,9 +10,17 @@ from bug_prospector.core.models.query import IssueQuery
 
 
 class _FakeResults(list):
+    """PyGithub の PaginatedList を模倣する。totalCount は最初のページを取得するまで1000で頭打ち
+    （最終ページ番号から求めるため）で、get_page() で応答の total_count に置き換わる。"""
+
     def __init__(self, items, total):
         super().__init__(items)
-        self.totalCount = total
+        self._total = total
+        self.totalCount = min(total, 1000)
+
+    def get_page(self, page):
+        self.totalCount = self._total
+        return list(self[page * 100:(page + 1) * 100])
 
 
 class _FakeGithub:

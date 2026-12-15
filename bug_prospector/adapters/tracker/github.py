@@ -83,8 +83,11 @@ class GitHubAdapter(IssueTrackerAdapter):
         yield from self._paginate(paginated)
 
     def _total_count(self, paginated) -> int:
+        # PyGithub の totalCount は最終ページ番号から件数を求めるため、ページが1000までしか辿れない
+        # 検索APIでは1000で頭打ちになる。最初のページを取得すると、応答の total_count（実際の件数）に置き換わる
         while True:
             try:
+                paginated.get_page(0)
                 return paginated.totalCount
             except RateLimitExceededException:
                 self._wait_for_rate_limit()
