@@ -160,6 +160,22 @@ class LLMConfig:
     claude_code: ClaudeCodeConfig = field(default_factory=ClaudeCodeConfig)
 
 
+@dataclass
+class CoverageConfig:
+    """生成テストの LLVM カバレッジ計測（bp coverage、doc/coverage.md）。現状は Rust のみ。"""
+    # llvm-profdata / llvm-cov のあるディレクトリ。空なら worktree で使われるツールチェインの
+    # sysroot（rustup の llvm-tools コンポーネント）から探す。プロファイルの形式はツールチェインの LLVM の
+    # 版に合わせる必要があるため、PATH 上の llvm-cov は使わない
+    llvm_tools_dir: str = ""
+    # true: ツールチェインに llvm-tools が無ければ `rustup component add llvm-tools-preview` で入れる
+    install_llvm_tools: bool = True
+    # 計装ビルドの出力先（worktree からの相対）。通常のテストのビルドキャッシュと分け、互いに作り直させない。
+    # target/ の下に置くと validation.max_build_artifacts_gb の削除対象にも入る
+    target_dir: str = "target/bp-coverage"
+    # true: 計測結果を <dataset-dir>/coverage/<project_id>/<bug_id>/*.lcov にも保存する（ワークスペースのソースのみ）
+    save_lcov: bool = True
+
+
 # ---------------------------------------------------------------------------
 # 修正の機械的な確認（doc/fix-checks.md）
 # ---------------------------------------------------------------------------
@@ -330,6 +346,7 @@ class ProjectConfig:
     language: LanguageConfig = field(default_factory=LanguageConfig)
     validation: ValidationConfig = field(default_factory=ValidationConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
+    coverage: CoverageConfig = field(default_factory=CoverageConfig)
     # 修正の機械的な確認の既定値（sources.<source>.fix_checks で収集元ごとに上書き済みの値が sources に入る）
     fix_checks: FixCheckConfig = field(default_factory=FixCheckConfig)
     sources: SourcesConfig = field(default_factory=SourcesConfig)
@@ -408,6 +425,12 @@ class ProjectConfig:
             ),
         )
 
+        cov_d = d.get("coverage", {}) or {}
+        unknown = set(cov_d) - set(CoverageConfig.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"Unknown coverage key(s): {', '.join(sorted(unknown))}")
+        coverage = CoverageConfig(**cov_d)
+
         fix_checks = FixCheckConfig.from_dict(d.get("fix_checks"))
         sources = _parse_sources(d.get("sources", {}) or {}, fix_checks)
 
@@ -423,6 +446,7 @@ class ProjectConfig:
             language=language,
             validation=validation,
             llm=llm,
+            coverage=coverage,
             fix_checks=fix_checks,
             sources=sources,
         )

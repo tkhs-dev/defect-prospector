@@ -92,6 +92,10 @@ _REASON_MESSAGES = {
 }
 
 
+class SetupError(Exception):
+    """setup_commands が失敗した（Validator.run_in_fix_worktree）。メッセージは出力の末尾。"""
+
+
 @dataclass
 class AttemptJudgement:
     """
@@ -267,6 +271,37 @@ class Validator:
 
         finally:
             self._release_worktree(repo, worktree, fix_ref, created_temp)
+
+    def run_in_fix_worktree(self, repo_path: Path, fix_ref: str, body):
+        """
+        fix_ref の worktree を用意してセットアップし、body(worktree) の戻り値を返す（bp coverage 用）。
+        セットアップに失敗したら SetupError。終わったら worktree を元に戻す（body が書いたファイルも消える）。
+        """
+        repo = git.Repo(repo_path)
+        worktree, created_temp = self._acquire_worktree(repo, fix_ref)
+        try:
+            self._record_environment(worktree)
+            ok, err = self._run_setup(worktree)
+            if not ok:
+                raise SetupError(err)
+            return body(worktree)
+        finally:
+            self._release_worktree(repo, worktree, fix_ref, created_temp)
+
+    @property
+    def language_adapter(self):
+        return self._lang_adapter
+
+    def test_command(self, worktree: Path) -> str:
+        """worktree で実際に実行するテストコマンド（言語アダプタが補い、optional_features を足したもの）。"""
+        return self._test_command(worktree)
+
+    def source_patch(self, worktree: Path, buggy_ref: str, fix_ref: str) -> SplitDiff:
+        """修正のうちソース部分（逆パッチする部分）。テストファイル・ソースファイル内のテストを除く。"""
+        return self._source_patch(worktree, buggy_ref, fix_ref)
+
+    def check_disk_full(self, cwd: Path, *outputs: str | None) -> None:
+        self._check_disk_full(cwd, *outputs)
 
     def _validate_in_worktree(
         self, worktree: Path, fix_ref: str, patch: SplitDiff, bug_id: str | None,

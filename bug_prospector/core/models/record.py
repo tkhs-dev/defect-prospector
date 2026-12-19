@@ -364,6 +364,105 @@ BUG_CATEGORIES = (
 
 
 # ---------------------------------------------------------------------------
+# 生成テストのカバレッジ（bp coverage、doc/coverage.md）
+# ---------------------------------------------------------------------------
+
+# CoverageInfo.status の値
+COV_MEASURED = "measured"          # 計測できた（generated に結果がある）
+COV_ERROR = "error"                # 計測できなかった（ツールが無い・ビルド失敗・ケースが実行されない等。detail に理由）
+COV_SETUP_FAILED = "setup_failed"  # setup_commands が失敗した
+
+
+@dataclass
+class CoverageMetrics:
+    """
+    あるテストケースの集合だけを LLVM のソースベースカバレッジ付きで fix 状態で実行した結果
+    （doc/coverage.md）。行・関数の数は計装された（実行可能な）ものだけを数える。
+    """
+    cases: list[str]                  # 計測に使ったテストケース（TestCaseResult.key）
+    cases_run: list[str]              # そのうち実際に実行されたもの
+    cases_failed: list[str]           # そのうち失敗したもの（計装による挙動の違い等。カバレッジは数える）
+    # 修正（ソース差分）で追加・変更した行のうち、計装された行と、そのうち実行された行
+    changed_lines: int
+    changed_lines_covered: int
+    # 修正で追加・変更した行の総数（空行を除く。計装されない宣言・コメント等も含む）
+    changed_lines_total: int
+    # 実行されなかった修正行（ファイル → 行番号。fix コミットでの位置）
+    changed_lines_uncovered: dict[str, list[int]] = field(default_factory=dict)
+    # 修正で変更したソースファイルのうち、計測結果に現れなかったもの（どのテストバイナリにもリンクされない等）
+    changed_files_unmeasured: list[str] = field(default_factory=list)
+    # 修正で変更したソースファイル全体の行
+    changed_files_lines: int = 0
+    changed_files_lines_covered: int = 0
+    # ワークスペースのソース全体（テストファイル・ソースファイル内のテストを除く）の行と関数
+    total_lines: int = 0
+    total_lines_covered: int = 0
+    total_functions: int = 0
+    total_functions_covered: int = 0
+
+    @property
+    def changed_line_ratio(self) -> float | None:
+        """修正行カバレッジ（計装された修正行が無ければ None）。"""
+        return self.changed_lines_covered / self.changed_lines if self.changed_lines else None
+
+    @property
+    def line_ratio(self) -> float | None:
+        return self.total_lines_covered / self.total_lines if self.total_lines else None
+
+    @classmethod
+    def from_dict(cls, d: dict) -> CoverageMetrics:
+        return cls(
+            cases=d.get("cases", []),
+            cases_run=d.get("cases_run", []),
+            cases_failed=d.get("cases_failed", []),
+            changed_lines=d.get("changed_lines", 0),
+            changed_lines_covered=d.get("changed_lines_covered", 0),
+            changed_lines_total=d.get("changed_lines_total", 0),
+            changed_lines_uncovered={k: list(v) for k, v in (d.get("changed_lines_uncovered") or {}).items()},
+            changed_files_unmeasured=d.get("changed_files_unmeasured", []),
+            changed_files_lines=d.get("changed_files_lines", 0),
+            changed_files_lines_covered=d.get("changed_files_lines_covered", 0),
+            total_lines=d.get("total_lines", 0),
+            total_lines_covered=d.get("total_lines_covered", 0),
+            total_functions=d.get("total_functions", 0),
+            total_functions_covered=d.get("total_functions_covered", 0),
+        )
+
+
+@dataclass
+class CoverageInfo:
+    """
+    確認済みの生成テストの LLVM カバレッジを計測した結果（bp coverage、doc/coverage.md）。
+    生成テストの質の評価用。existing は比較用に、修正に同梱されたテストのうちバグを検出したケース
+    （validation で fix:PASS / バグ状態:FAIL だったもの）を同じ方法で計測した結果（--compare-existing）。
+    """
+    status: str                        # COV_*
+    measured_at: datetime
+    detail: str = ""
+    toolchain: str = ""                # rustc -V 等
+    # 計測した生成テストの generated_at。生成テストを作り直すと食い違うので、古い計測と分かる
+    test_generated_at: datetime | None = None
+    generated: CoverageMetrics | None = None
+    existing: CoverageMetrics | None = None
+
+    def is_stale(self, generated_test: GeneratedTestInfo | None) -> bool:
+        """今の生成テストとは別の生成テストを計測した結果か。"""
+        return generated_test is None or self.test_generated_at != generated_test.generated_at
+
+    @classmethod
+    def from_dict(cls, d: dict) -> CoverageInfo:
+        return cls(
+            status=d["status"],
+            measured_at=datetime.fromisoformat(d["measured_at"]),
+            detail=d.get("detail", ""),
+            toolchain=d.get("toolchain", ""),
+            test_generated_at=datetime.fromisoformat(d["test_generated_at"]) if d.get("test_generated_at") else None,
+            generated=CoverageMetrics.from_dict(d["generated"]) if d.get("generated") else None,
+            existing=CoverageMetrics.from_dict(d["existing"]) if d.get("existing") else None,
+        )
+
+
+# ---------------------------------------------------------------------------
 # 検証結果
 # ---------------------------------------------------------------------------
 
@@ -411,7 +510,8 @@ class ValidationResult:
         return cls(
             status=d["status"],
             fix_result=TestRunResult.from_dict(d["fix_result"]) if d.get("fix_result") else None,
-            # 旧データに残っている "coverage" キー（カバレッジ計測は削除済み）は無視する
+            # 旧データに残っている "coverage" キー（削除した、プロジェクト全体のカバレッジ計測）は無視する。
+            # 生成テストのカバレッジ（bp coverage）は BugRecord.coverage で、これとは別
             buggy_result=TestRunResult.from_dict(d["buggy_result"]) if d.get("buggy_result") else None,
             detail=d.get("detail", ""),
             buggy_outcome=d.get("buggy_outcome", ""),
@@ -528,6 +628,8 @@ class BugRecord:
     bug_classification: BugClassificationInfo | None = None
     # 修正の機械的な確認の結果（確認名 → 結果）。実行しなかった確認は含まれない
     fix_checks: dict[str, FixCheckResult] = field(default_factory=dict)
+    # 生成テストのカバレッジ（bp coverage で計測していなければ None）
+    coverage: CoverageInfo | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> BugRecord:
@@ -544,4 +646,5 @@ class BugRecord:
                 BugClassificationInfo.from_dict(d["bug_classification"]) if d.get("bug_classification") else None
             ),
             fix_checks={k: FixCheckResult.from_dict(v) for k, v in (d.get("fix_checks") or {}).items()},
+            coverage=CoverageInfo.from_dict(d["coverage"]) if d.get("coverage") else None,
         )

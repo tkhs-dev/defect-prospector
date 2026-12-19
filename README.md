@@ -207,6 +207,12 @@ llm:
     timeout: 600
     rust_bottom_up: true          # Rust向けのボトムアップ構築ガイダンスをプロンプトに付けるか
 
+coverage:                         # 生成テストの LLVM カバレッジ計測（bp coverage、doc/coverage.md。Rust のみ）
+  llvm_tools_dir: ""              # llvm-profdata / llvm-cov の場所。空ならツールチェインの sysroot から探す
+  install_llvm_tools: true        # 無ければ rustup component add llvm-tools-preview を試す
+  target_dir: target/bp-coverage  # 計装ビルドの出力先（worktree からの相対。通常のビルドと分ける）
+  save_lcov: true                 # <dataset-dir>/coverage/<project_id>/<bug_id>/*.lcov にも保存する
+
 fix_checks:                       # 修正の機械的な確認。off / record / exclude（doc/fix-checks.md）
   revert: record                  # 後でリバートされていないか
   follow_up_fix: record           # 追加した行が30日以内に書き換えられていないか（修正の修正の疑い）
@@ -370,6 +376,34 @@ bp export-tests [--tracker <URLの前方一致>] [--bug-id <ID>]... [--out-dir <
 bp export-tests --tracker https://github.com/clap-rs/clap
 ```
 
+### `bp coverage`
+
+```
+bp coverage --project <project>.yaml [--tracker <URLの前方一致>] [--bug-id <ID>]... [--kind <出自>]...
+            [--sample N|P%] [--seed S] [--compare-existing] [--remeasure] [--out <file>.json] [--dry-run]
+```
+
+確認済みの生成テストの質を評価するため、LLVM のソースベースカバレッジ（`-C instrument-coverage`）を計測する
+（Rust のみ。詳細は [doc/coverage.md](doc/coverage.md)）。fix コミットに生成テストを戻し、生成テストのケースだけを
+計装付きでビルド・実行して、**修正（ソース差分）で追加・変更した行のうち何割を実行したか（修正行カバレッジ）**、
+修正したファイル・ワークスペース全体の行・関数カバレッジを求め、`BugRecord.coverage` に保存する。
+
+- 対象は確認済みの生成テストを持つレコード。既定は**全件**、`--sample 20`（件数）/ `--sample 10%`（割合）で
+  **ランダムサンプリング**。同じ `--seed` なら同じ標本になる（省くと乱数で決めて表示する）。
+- 今の生成テストを計測済みのレコードは計測し直さない（`--remeasure` で計測し直す）。途中で止めても同じ
+  `--sample` / `--seed` で再実行すれば続きから計測できる。終了時に標本全体の集計（修正行カバレッジの平均・
+  中央値・合算・分布）を表示し、`--out` でレコードごとの結果と集計を JSON に書き出す。
+- `--compare-existing` で、修正に同梱されたテストのうちバグを検出したケース（`valid`）も同じ方法で計測し、
+  生成テストと比べる。
+- llvm-profdata / llvm-cov は、リポジトリが使うツールチェインの `llvm-tools` コンポーネントを使う（無ければ
+  `rustup component add llvm-tools-preview` を試す）。`coverage:` 設定で場所等を変えられる。
+- 集計は `bp stats` にも表示される。
+
+```bash
+bp coverage --project clap.yaml --dry-run                      # 対象の確認
+bp coverage --project clap.yaml --sample 30 --seed 1 --compare-existing --out clap-cov.json
+```
+
 ### `bp export-dataset`
 
 ```
@@ -466,6 +500,7 @@ logs/<command>-<timestamp>.log        # 実行ログ。セットアップ・テ�
                                       # （--log-file で変更、--no-log-file で無効化）
 llm-usage/<project_id>.jsonl          # bp generate-tests の claude -p 呼び出しごとのトークン使用量・コスト
 generated-tests/<bug_id>/             # bp export-tests の出力（テストファイル + meta.json）
+coverage/<project_id>/<bug_id>/       # bp coverage の lcov（generated.lcov / existing.lcov。coverage.save_lcov 時）
 ```
 
 `bp generate-tests` が合成した再現テストのソースの正本は `dataset.db` 内の

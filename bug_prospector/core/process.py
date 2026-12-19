@@ -36,14 +36,17 @@ def run_command(
     shell: bool = False,
     merge_stderr: bool = False,
     input: str | None = None,
+    env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     """
     subprocess.run(capture_output=True, text=True) 相当。子を新しいセッションで起動し、タイムアウト
     （subprocess.TimeoutExpired を送出）・中断（KeyboardInterrupt 等）のときはプロセスグループ全体を
     SIGKILL で止めてから例外を送出する。merge_stderr=True なら標準エラーを標準出力にまとめる。
+    env は今の環境変数に上書きで足す（None なら今の環境のまま）。
     """
     proc = subprocess.Popen(
         cmd, shell=shell, cwd=cwd,
+        env={**os.environ, **env} if env is not None else None,
         stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE,

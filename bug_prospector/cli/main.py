@@ -396,6 +396,10 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
     # --- LLM の費用（dataset/llm-usage/*.jsonl）を、レコードの現在の生成結果ごとに集計する ---
     llm_cost = _llm_cost_by_outcome(dataset_dir / "llm-usage", {r.id: r for r in records})
 
+    # --- 生成テストの LLVM カバレッジ（bp coverage、doc/coverage.md） ---
+    from bug_prospector.core.coverage import summarize as summarize_coverage
+    coverage_summary = summarize_coverage(records)
+
     # --- flaky tests excluded by repeated runs (validation.repeat) ---
     flaky_records = sum(1 for r in records if r.validation and r.validation.flaky_tests)
     flaky_tests_total = sum(len(r.validation.flaky_tests) for r in records if r.validation)
@@ -519,6 +523,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "generated_test_review": {"records": review_counts, "rejections_by_problem": review_problem_counts},
         "test_generation_by_validation": generation_by_validation,
         "llm_cost": llm_cost,
+        "generated_test_coverage": coverage_summary,
         "unmeasured_reasons": unmeasured_reasons,
         "flaky": {"records": flaky_records, "tests": flaky_tests_total},
         "fix_lines_added": _stats(lines_added),
@@ -622,6 +627,10 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
             click.echo("  rejections by problem (attempts):")
             for k, v in sorted(review_problem_counts.items(), key=lambda kv: -kv[1]):
                 click.echo(f"    {k:<30} {v}")
+
+    if coverage_summary["status"] or coverage_summary["stale"]:
+        click.echo("\n[Generated test coverage (LLVM, bp coverage)]")
+        _echo_coverage_summary(coverage_summary)
 
     if flaky_records:
         click.echo(f"\n[Flaky tests excluded by repeated runs]  {flaky_tests_total} test(s) in {flaky_records} record(s)")
@@ -762,6 +771,11 @@ def delete(
         for pattern in (f"**/{r.id}.patch", f"**/{r.id}-*.log"):
             for p in dataset_dir.glob(pattern):
                 p.unlink(missing_ok=True)
+                deleted_files += 1
+        for d in dataset_dir.glob(f"coverage/*/{r.id}"):   # bp coverage の lcov
+            if d.is_dir():
+                import shutil
+                shutil.rmtree(d, ignore_errors=True)
                 deleted_files += 1
 
     suffix = f" and {deleted_files} related file(s)" if deleted_files else ""
@@ -1104,6 +1118,227 @@ def generate_tests(
         click.echo(f"\nScreening: {excluded} excluded as not testable  |  {failed} screening error(s)")
     else:
         click.echo(f"\nGenerated: {confirmed} confirmed  |  {failed} failed  |  {excluded} excluded by screening")
+
+
+@cli.command(name="coverage")
+@click.option(
+    "--project", "-p", "project_file", required=True, type=click.Path(exists=True),
+    help="Per-project YAML config file (language and validation settings are used to build and run tests)",
+)
+@click.option("--tracker", default=None, help="Filter by tracker URL (prefix match; defaults to the project's tracker_url)")
+@click.option("--bug-id", "bug_ids", multiple=True, help="Filter by exact bug ID (repeatable)")
+@click.option(
+    "--kind", "kinds", multiple=True, type=click.Choice(["issue", "pull_request", "commit"]),
+    help="Only records of these source kinds (repeatable)",
+)
+@click.option(
+    "--sample", default=None, metavar="N|P%",
+    help="Measure a random sample of N records (or P percent) instead of all of them. "
+         "The sample is drawn from the records sorted by ID, so the same --seed gives the same sample.",
+)
+@click.option("--seed", type=int, default=None, help="Random seed for --sample (default: random; it is printed)")
+@click.option(
+    "--compare-existing", is_flag=True,
+    help="Also measure the tests shipped with the fix that detected the bug (validation=valid), for comparison.",
+)
+@click.option("--remeasure", is_flag=True, help="Measure again even if the current generated test was measured.")
+@click.option(
+    "--out", "out_file", default=None, type=click.Path(dir_okay=False),
+    help="Write the per-record results and the summary of the selected records as JSON.",
+)
+@click.option("--dry-run", is_flag=True, help="List the selected records only. Nothing is built or run.")
+@click.pass_context
+def coverage_cmd(
+    ctx: click.Context,
+    project_file: str,
+    tracker: str | None,
+    bug_ids: tuple[str, ...],
+    kinds: tuple[str, ...],
+    sample: str | None,
+    seed: int | None,
+    compare_existing: bool,
+    remeasure: bool,
+    out_file: str | None,
+    dry_run: bool,
+) -> None:
+    """Measure LLVM source-based coverage of confirmed generated tests.
+
+    Targets records with a confirmed generated test. For each one, the
+    generated test is put back on the fix commit and only its test cases are
+    built and run with `-C instrument-coverage`; llvm-profdata / llvm-cov then
+    give the share of the lines added or changed by the fix that the test
+    executes (changed-line coverage), and the line and function coverage of
+    the workspace sources. Results are stored in BugRecord.coverage, and
+    records whose current generated test was already measured are skipped
+    (use --remeasure). Rust only. See doc/coverage.md.
+
+    \b
+    Examples:
+      bp coverage --project clap.yaml --dry-run
+      bp coverage --project clap.yaml                         # all records
+      bp coverage --project clap.yaml --sample 20 --seed 1    # random sample of 20
+      bp coverage --project clap.yaml --sample 10% --compare-existing --out cov.json
+    """
+    import json
+    import random
+
+    from bug_prospector.adapters.tracker.github import GitHubAdapter
+    from bug_prospector.adapters.vcs.git import GitAdapter
+    from bug_prospector.config import ProjectConfig
+    from bug_prospector.core.coverage import (
+        CoverageMeasurer, is_coverage_candidate, needs_measurement, select_records, summarize,
+    )
+    from bug_prospector.core.process import DiskFullError
+    from bug_prospector.core.storage import Storage
+    from bug_prospector.core.validator import Validator
+
+    dataset_dir: Path = ctx.obj["dataset_dir"]
+    project = ProjectConfig.from_file(Path(project_file))
+    if project.language.type.lower() != "rust":
+        raise click.UsageError(f"bp coverage supports Rust projects only (language.type={project.language.type})")
+
+    storage = Storage(dataset_dir)
+    prefix = tracker or project.tracker_url
+    records = [r for r in storage.list_all() if r.source.tracker_url.startswith(prefix)]
+    if bug_ids:
+        records = [r for r in records if r.id in bug_ids]
+    if kinds:
+        records = [r for r in records if getattr(r.source, "kind", "issue") in kinds]
+    population = [r for r in records if is_coverage_candidate(r)]
+
+    if sample is not None and seed is None:
+        seed = random.SystemRandom().randrange(2 ** 31)
+    try:
+        selected = select_records(population, sample, seed or 0)
+    except ValueError as e:
+        raise click.BadParameter(str(e), param_hint="--sample")
+    todo = [r for r in selected if needs_measurement(r, remeasure)]
+
+    click.echo(f"{len(population)} record(s) with a confirmed generated test.")
+    if sample is not None:
+        click.echo(f"  Random sample: {len(selected)} record(s)  (--sample {sample} --seed {seed})")
+    else:
+        click.echo(f"  All {len(selected)} record(s) selected.")
+    if len(todo) < len(selected):
+        click.echo(f"  ({len(selected) - len(todo)} already measured with the current generated test; "
+                   "use --remeasure to measure again)")
+
+    for r in todo[:20]:
+        g = r.reproduction.generated_test
+        click.echo(f"  {r.id}  ({len(g.case_names)} generated case(s))")
+    if len(todo) > 20:
+        click.echo(f"  ... and {len(todo) - 20} more")
+    if dry_run:
+        click.echo("[dry-run] Nothing was built or run.")
+        return
+
+    if todo:
+        slug = GitHubAdapter.parse_slug(project.tracker_url)
+        repo_slug_flat = slug.replace("/", "-")
+        local_repo = dataset_dir / "repos" / repo_slug_flat
+        GitAdapter().ensure_repo(project.repo_url, local_repo)
+        validator = Validator(
+            project.language, project.validation, worktree_path=dataset_dir / "worktrees" / repo_slug_flat,
+        )
+        measurer = CoverageMeasurer(
+            validator, project.language, project.coverage,
+            report_dir=dataset_dir / "coverage" / project.project_id,
+        )
+        click.echo(f"\nMeasuring coverage of {len(todo)} record(s)...")
+        try:
+            for i, r in enumerate(todo, 1):
+                click.echo(f"[{i}/{len(todo)}] {r.id}")
+                r.coverage = measurer.measure(local_repo, r, compare_existing=compare_existing)
+                storage.save(r)
+                click.echo(f"  {_coverage_line(r)}")
+        except DiskFullError as e:
+            click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
+            raise SystemExit(1)
+        finally:
+            validator.close()
+
+    summary = summarize(selected)
+    click.echo("\n[Coverage of the selected records]")
+    _echo_coverage_summary(summary)
+
+    if out_file:
+        rows = []
+        for r in selected:
+            c = r.coverage
+            rows.append({
+                "bug_id": r.id,
+                "status": c.status if c else None,
+                "stale": bool(c and c.status == "measured" and c.is_stale(r.reproduction.generated_test)),
+                "detail": c.detail if c else "",
+                "toolchain": c.toolchain if c else "",
+                "measured_at": c.measured_at.isoformat() if c else None,
+                "generated": _metrics_dict(c.generated) if c and c.generated else None,
+                "existing": _metrics_dict(c.existing) if c and c.existing else None,
+            })
+        payload = {
+            "project_id": project.project_id,
+            "population": len(population),
+            "sample": sample,
+            "seed": seed if sample is not None else None,
+            "summary": summary,
+            "records": rows,
+        }
+        Path(out_file).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_file).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        click.echo(f"\nWrote {out_file}")
+
+
+def _metrics_dict(m) -> dict:
+    from dataclasses import asdict
+
+    return {
+        **asdict(m),
+        "changed_line_ratio": m.changed_line_ratio,
+        "line_ratio": m.line_ratio,
+    }
+
+
+def _pct(ratio: float | None) -> str:
+    return "n/a" if ratio is None else f"{ratio * 100:.1f}%"
+
+
+def _coverage_line(record) -> str:
+    """1レコードのカバレッジ結果の1行要約。"""
+    c = record.coverage
+    if c is None:
+        return "not measured"
+    if c.generated is None:
+        return f"{c.status}: {(c.detail.strip().splitlines() or [''])[0][:150]}"
+    g = c.generated
+    text = (
+        f"changed lines {g.changed_lines_covered}/{g.changed_lines} ({_pct(g.changed_line_ratio)}), "
+        f"workspace lines {_pct(g.line_ratio)}"
+    )
+    if c.existing is not None:
+        e = c.existing
+        text += f"  | existing tests: changed lines {e.changed_lines_covered}/{e.changed_lines} ({_pct(e.changed_line_ratio)})"
+    return text
+
+
+def _echo_coverage_summary(summary: dict) -> None:
+    status = ", ".join(f"{k}={v}" for k, v in sorted(summary["status"].items(), key=lambda kv: -kv[1]))
+    click.echo(f"  status: {status or '(none measured)'}" + (
+        f"  ({summary['stale']} stale: the generated test was regenerated after measuring)" if summary["stale"] else ""
+    ))
+    for label in ("generated", "existing"):
+        s = summary.get(label)
+        if not s or not s["records"]:
+            continue
+        cl = s["changed_line_coverage"]
+        click.echo(
+            f"  {label:<9} ({s['records']} record(s))  changed-line coverage: mean {_pct(cl['mean'])}, "
+            f"median {_pct(cl['median'])}, pooled {_pct(cl['pooled'])}; "
+            f"workspace line coverage mean {_pct(s['workspace_line_coverage_mean'])}"
+        )
+        click.echo("            distribution: " + ", ".join(f"{k}={v}" for k, v in cl["distribution"].items()))
+    cmp = summary.get("paired_changed_line_coverage")
+    if cmp:
+        click.echo("  generated vs existing (changed lines, same record): " + ", ".join(f"{k}={v}" for k, v in cmp.items()))
 
 
 def _llm_cost_by_outcome(usage_dir: Path, records_by_id: dict) -> dict:
