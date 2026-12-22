@@ -399,6 +399,8 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
     # --- 生成テストの LLVM カバレッジ（bp coverage、doc/coverage.md） ---
     from bug_prospector.core.coverage import summarize as summarize_coverage
     coverage_summary = summarize_coverage(records)
+    from bug_prospector.core.mutation import summarize as summarize_mutation
+    mutation_summary = summarize_mutation(records)
 
     # --- flaky tests excluded by repeated runs (validation.repeat) ---
     flaky_records = sum(1 for r in records if r.validation and r.validation.flaky_tests)
@@ -524,6 +526,7 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
         "test_generation_by_validation": generation_by_validation,
         "llm_cost": llm_cost,
         "generated_test_coverage": coverage_summary,
+        "generated_test_mutation": mutation_summary,
         "unmeasured_reasons": unmeasured_reasons,
         "flaky": {"records": flaky_records, "tests": flaky_tests_total},
         "fix_lines_added": _stats(lines_added),
@@ -631,6 +634,10 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
     if coverage_summary["status"] or coverage_summary["stale"]:
         click.echo("\n[Generated test coverage (LLVM, bp coverage)]")
         _echo_coverage_summary(coverage_summary)
+
+    if mutation_summary["status"] or mutation_summary["stale"] or mutation_summary["outdated"]:
+        click.echo("\n[Generated test mutation analysis on the changed lines (bp mutation)]")
+        _echo_mutation_summary(mutation_summary)
 
     if flaky_records:
         click.echo(f"\n[Flaky tests excluded by repeated runs]  {flaky_tests_total} test(s) in {flaky_records} record(s)")
@@ -772,7 +779,8 @@ def delete(
             for p in dataset_dir.glob(pattern):
                 p.unlink(missing_ok=True)
                 deleted_files += 1
-        for d in dataset_dir.glob(f"coverage/*/{r.id}"):   # bp coverage の lcov
+        for d in [*dataset_dir.glob(f"coverage/*/{r.id}"), *dataset_dir.glob(f"mutation/*/{r.id}")]:
+            # bp coverage の lcov、bp mutation の変異ごとの結果
             if d.is_dir():
                 import shutil
                 shutil.rmtree(d, ignore_errors=True)
@@ -1199,7 +1207,7 @@ def coverage_cmd(
 
     storage = Storage(dataset_dir)
     prefix = tracker or project.tracker_url
-    records = [r for r in storage.list_all() if r.source.tracker_url.startswith(prefix)]
+    records = storage.list_by_tracker(prefix)
     if bug_ids:
         records = [r for r in records if r.id in bug_ids]
     if kinds:
@@ -1339,6 +1347,261 @@ def _echo_coverage_summary(summary: dict) -> None:
     cmp = summary.get("paired_changed_line_coverage")
     if cmp:
         click.echo("  generated vs existing (changed lines, same record): " + ", ".join(f"{k}={v}" for k, v in cmp.items()))
+
+
+@cli.command(name="mutation")
+@click.option(
+    "--project", "-p", "project_file", required=True, type=click.Path(exists=True),
+    help="Per-project YAML config file (language and validation settings are used to build and run tests)",
+)
+@click.option("--tracker", default=None, help="Filter by tracker URL (prefix match; defaults to the project's tracker_url)")
+@click.option("--bug-id", "bug_ids", multiple=True, help="Filter by exact bug ID (repeatable)")
+@click.option(
+    "--kind", "kinds", multiple=True, type=click.Choice(["issue", "pull_request", "commit"]),
+    help="Only records of these source kinds (repeatable)",
+)
+@click.option(
+    "--sample", default=None, metavar="N|P%",
+    help="Analyze a random sample of N records (or P percent) instead of all of them. "
+         "Same sampling as bp coverage: the same --seed gives the same sample.",
+)
+@click.option("--seed", type=int, default=None, help="Random seed for --sample (default: random; it is printed)")
+@click.option(
+    "--compare-existing", is_flag=True,
+    help="Also run the tests shipped with the fix that detected the bug (validation=valid) against the same mutants.",
+)
+@click.option("--reanalyze", is_flag=True, help="Analyze again even if the current generated test was analyzed.")
+@click.option(
+    "--out", "out_file", default=None, type=click.Path(dir_okay=False),
+    help="Write the per-record results and the summary of the selected records as JSON.",
+)
+@click.option("--dry-run", is_flag=True, help="List the selected records only. Nothing is built or run.")
+@click.pass_context
+def mutation_cmd(
+    ctx: click.Context,
+    project_file: str,
+    tracker: str | None,
+    bug_ids: tuple[str, ...],
+    kinds: tuple[str, ...],
+    sample: str | None,
+    seed: int | None,
+    compare_existing: bool,
+    reanalyze: bool,
+    out_file: str | None,
+    dry_run: bool,
+) -> None:
+    """Mutation analysis of confirmed generated tests, limited to the changed lines.
+
+    Targets records with a confirmed generated test. For each one, the
+    generated test is put back on the fix commit, cargo-mutants lists the
+    mutants on the lines added or changed by the fix (ignoring whitespace-only
+    changes by default), and each mutant is applied, built and tested with the
+    project's test command, running only the generated test cases. The share
+    of mutants that make a generated case fail is the mutation score. Results
+    are stored in BugRecord.mutation. Rust only; needs cargo-mutants
+    (`cargo install --locked cargo-mutants`). See doc/mutation.md.
+
+    \b
+    Examples:
+      bp mutation --project clap.yaml --dry-run
+      bp mutation --project clap.yaml --sample 10% --seed 1 --compare-existing --out mut.json
+    """
+    import json
+    import random
+
+    from bug_prospector.adapters.tracker.github import GitHubAdapter
+    from bug_prospector.adapters.vcs.git import GitAdapter
+    from bug_prospector.config import ProjectConfig
+    from bug_prospector.core.coverage import is_coverage_candidate, select_records
+    from bug_prospector.core.mutation import MutationAnalyzer, needs_analysis, summarize
+    from bug_prospector.core.process import DiskFullError
+    from bug_prospector.core.storage import Storage
+    from bug_prospector.core.validator import Validator
+
+    dataset_dir: Path = ctx.obj["dataset_dir"]
+    project = ProjectConfig.from_file(Path(project_file))
+    if project.language.type.lower() != "rust":
+        raise click.UsageError(f"bp mutation supports Rust projects only (language.type={project.language.type})")
+
+    storage = Storage(dataset_dir)
+    prefix = tracker or project.tracker_url
+    records = storage.list_by_tracker(prefix)
+    if bug_ids:
+        records = [r for r in records if r.id in bug_ids]
+    if kinds:
+        records = [r for r in records if getattr(r.source, "kind", "issue") in kinds]
+    population = [r for r in records if is_coverage_candidate(r)]
+
+    if sample is not None and seed is None:
+        seed = random.SystemRandom().randrange(2 ** 31)
+    try:
+        selected = select_records(population, sample, seed or 0)
+    except ValueError as e:
+        raise click.BadParameter(str(e), param_hint="--sample")
+    todo = [r for r in selected if needs_analysis(r, reanalyze)]
+
+    click.echo(f"{len(population)} record(s) with a confirmed generated test.")
+    if sample is not None:
+        click.echo(f"  Random sample: {len(selected)} record(s)  (--sample {sample} --seed {seed})")
+    else:
+        click.echo(f"  All {len(selected)} record(s) selected.")
+    if len(todo) < len(selected):
+        click.echo(f"  ({len(selected) - len(todo)} already analyzed with the current generated test; "
+                   "use --reanalyze to analyze again)")
+    for r in todo[:20]:
+        click.echo(f"  {r.id}  ({len(r.reproduction.generated_test.case_names)} generated case(s))")
+    if len(todo) > 20:
+        click.echo(f"  ... and {len(todo) - 20} more")
+    if dry_run:
+        click.echo("[dry-run] Nothing was built or run.")
+        return
+
+    if todo:
+        slug = GitHubAdapter.parse_slug(project.tracker_url)
+        repo_slug_flat = slug.replace("/", "-")
+        local_repo = dataset_dir / "repos" / repo_slug_flat
+        GitAdapter().ensure_repo(project.repo_url, local_repo)
+        validator = Validator(
+            project.language, project.validation, worktree_path=dataset_dir / "worktrees" / repo_slug_flat,
+        )
+        analyzer = MutationAnalyzer(
+            validator, project.language, project.mutation,
+            report_dir=dataset_dir / "mutation" / project.project_id,
+        )
+        click.echo(f"\nAnalyzing {len(todo)} record(s)...")
+        try:
+            for i, r in enumerate(todo, 1):
+                click.echo(f"[{i}/{len(todo)}] {r.id}")
+                r.mutation = analyzer.analyze(local_repo, r, compare_existing=compare_existing)
+                storage.save(r)
+                click.echo(f"  {_mutation_line(r)}")
+        except DiskFullError as e:
+            click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
+            raise SystemExit(1)
+        finally:
+            validator.close()
+
+    summary = summarize(selected)
+    click.echo("\n[Mutation analysis of the selected records]")
+    _echo_mutation_summary(summary)
+
+    if out_file:
+        from dataclasses import asdict
+
+        def metrics(m):
+            if m is None:
+                return None
+            return {
+                **asdict(m),
+                "score": m.score, "viable": m.viable,
+                "operator_score": m.operator_score, "operator_viable": m.subset("operator").viable,
+                "function_score": m.function_score, "function_viable": m.subset("function").viable,
+            }
+
+        rows = []
+        for r in selected:
+            m = r.mutation
+            rows.append({
+                "bug_id": r.id,
+                "status": m.status if m else None,
+                "stale": bool(m and m.status == "measured" and m.is_stale(r.reproduction.generated_test)),
+                "outdated": bool(m and m.is_outdated),
+                "method_version": m.method_version if m else None,
+                "detail": m.detail if m else "",
+                "tool": m.tool if m else "",
+                "toolchain": m.toolchain if m else "",
+                "measured_at": m.measured_at.isoformat() if m else None,
+                "ignore_whitespace": m.ignore_whitespace if m else None,
+                "mutants_listed": m.mutants_listed if m else 0,
+                "changed_lines": m.changed_lines if m else 0,
+                "unmutated_file_lines": m.unmutated_file_lines if m else 0,
+                "mutated_lines": m.mutated_lines if m else 0,
+                "operator_mutated_lines": m.operator_mutated_lines if m else 0,
+                "fallback_mutants": m.fallback_mutants if m else 0,
+                "uncompiled_mutants": m.uncompiled_mutants if m else 0,
+                "generated": metrics(m.generated) if m else None,
+                "existing": metrics(m.existing) if m else None,
+            })
+        payload = {
+            "project_id": project.project_id,
+            "population": len(population),
+            "sample": sample,
+            "seed": seed if sample is not None else None,
+            "summary": summary,
+            "records": rows,
+        }
+        Path(out_file).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_file).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        click.echo(f"\nWrote {out_file}")
+
+
+def _mutation_line(record) -> str:
+    """1レコードのミューテーション解析の1行要約。"""
+    m = record.mutation
+    if m is None:
+        return "not analyzed"
+    if m.generated is None:
+        return f"{m.status}: {(m.detail.strip().splitlines() or [''])[0][:150]}"
+
+    def part(x) -> str:
+        op, fn = x.subset("operator"), x.subset("function")
+        return (
+            f"operator {op.killed}/{op.viable} ({_pct(op.score)}), function {fn.killed}/{fn.viable} ({_pct(fn.score)})"
+            + (f", unviable {x.count('unviable')}" if x.count("unviable") else "")
+        )
+
+    lines = f"{m.mutated_lines}/{m.changed_lines} changed line(s) mutated"
+    if not m.generated.mutants:
+        reason = next((n for n in reversed(m.detail.strip().splitlines()) if n.startswith(("no changed line", "no mutant", "all "))), "")
+        return f"no mutant ({lines})" + (f": {reason[:150]}" if reason else "")
+    text = f"{len(m.generated.mutants)} mutant(s) ({lines}): {part(m.generated)}"
+    if m.existing is not None:
+        text += f"  | existing tests: {part(m.existing)}"
+    return text
+
+
+def _echo_mutation_summary(summary: dict) -> None:
+    status = ", ".join(f"{k}={v}" for k, v in sorted(summary["status"].items(), key=lambda kv: -kv[1]))
+    click.echo(f"  status: {status or '(none analyzed)'}" + (
+        f"  ({summary['stale']} stale: the generated test was regenerated after analyzing)" if summary["stale"] else ""
+    ) + (
+        f"  ({summary['outdated']} outdated: analyzed with an older method; run bp mutation again)"
+        if summary.get("outdated") else ""
+    ))
+    reach = summary.get("reach")
+    if reach and reach["lines"]["changed"]:
+        lines, mutants, without = reach["lines"], reach["mutants"], reach["records_without_mutants"]
+        click.echo(
+            f"  changed lines with a mutant: {lines['mutated']}/{lines['changed']} ({_pct(lines['mutated_ratio'])}), "
+            f"with an operator mutant: {lines['operator_mutated']} ({_pct(lines['operator_mutated_ratio'])})"
+        )
+        click.echo(
+            f"  mutants listed: {mutants['listed']} (via --Zmutate-file {mutants['fallback']}, "
+            f"not compiled {mutants['uncompiled']})"
+        )
+        if any(without.values()):
+            click.echo("  records without a mutant: " + ", ".join(f"{k}={v}" for k, v in without.items() if v))
+    for label in ("generated", "existing"):
+        s = summary.get(label)
+        if not s or not s["records"]:
+            continue
+        click.echo(f"  {label} ({s['records']} record(s))")
+        for kind in ("operator", "function", "all"):
+            ms, counts = s["mutation_score"][kind], s["mutants"][kind]
+            click.echo(
+                f"    {kind:<9} score: mean {_pct(ms['mean'])}, median {_pct(ms['median'])}, "
+                f"pooled {_pct(ms['pooled'])}  | "
+                + ", ".join(f"{k}={v}" for k, v in counts.items() if v)
+            )
+            click.echo("              distribution: " + ", ".join(f"{k}={v}" for k, v in ms["distribution"].items()))
+    cmp = summary.get("paired_mutation_score")
+    if cmp:
+        click.echo("  generated vs existing (same record, same mutants):")
+        for kind in ("operator", "function", "all"):
+            click.echo(
+                f"    {kind:<9} score: " + ", ".join(f"{k}={v}" for k, v in cmp[kind].items())
+                + "  | per mutant: " + ", ".join(f"{k}={v}" for k, v in summary["paired_mutants"][kind].items())
+            )
 
 
 def _llm_cost_by_outcome(usage_dir: Path, records_by_id: dict) -> dict:

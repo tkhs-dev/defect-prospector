@@ -213,6 +213,14 @@ coverage:                         # 生成テストの LLVM カバレッジ計�
   target_dir: target/bp-coverage  # 計装ビルドの出力先（worktree からの相対。通常のビルドと分ける）
   save_lcov: true                 # <dataset-dir>/coverage/<project_id>/<bug_id>/*.lcov にも保存する
 
+mutation:                         # 生成テストの修正行ミューテーション解析（bp mutation、doc/mutation.md。Rust のみ）
+  cargo_mutants: "cargo mutants"  # 変異の生成に使う cargo-mutants（cargo install --locked cargo-mutants）
+  ignore_whitespace: true         # 修正行を git diff -w で求める（字下げだけの変更を除く）
+  max_mutants: 60                 # 1レコードの変異の上限（0 で無制限。超えたらバグ ID を種に選ぶ）
+  timeout_multiplier: 5.0         # 変異ごとの実行の時間制限 = 変異前の実行時間 × これ（最低 min_test_timeout 秒）
+  min_test_timeout: 60
+  save_report: true               # <dataset-dir>/mutation/<project_id>/<bug_id>/mutants.json にも保存する
+
 fix_checks:                       # 修正の機械的な確認。off / record / exclude（doc/fix-checks.md）
   revert: record                  # 後でリバートされていないか
   follow_up_fix: record           # 追加した行が30日以内に書き換えられていないか（修正の修正の疑い）
@@ -404,6 +412,30 @@ bp coverage --project clap.yaml --dry-run                      # 対象の確認
 bp coverage --project clap.yaml --sample 30 --seed 1 --compare-existing --out clap-cov.json
 ```
 
+### `bp mutation`
+
+```
+bp mutation --project <project>.yaml [--tracker <URLの前方一致>] [--bug-id <ID>]... [--kind <出自>]...
+            [--sample N|P%] [--seed S] [--compare-existing] [--reanalyze] [--out <file>.json] [--dry-run]
+```
+
+確認済みの生成テストを、**修正行に限ったミューテーション解析**で評価する（Rust のみ。詳細は
+[doc/mutation.md](doc/mutation.md)）。修正で追加・変更した行（既定で字下げだけの変更を除く）に cargo-mutants が
+生成する変異を1つずつ当ててビルドし、生成テストのケースだけを実行して、**変異を検出した割合（ミューテーション
+スコア）**を求め、`BugRecord.mutation` に保存する。カバレッジ（`bp coverage`）が「修正箇所を実行したか」しか
+示さないのに対し、アサーションで誤りを捕まえられるかまで評価できる。
+
+- 対象・サンプリング・再開の仕方は `bp coverage` と同じ。同じ `--sample` / `--seed` なら同じ標本になる。
+- `--compare-existing` で、同梱テストのうちバグを検出したケースも同じ変異で調べ、変異ごとにどちらが検出したかを比べる。
+- cargo-mutants が必要（`cargo install --locked cargo-mutants`）。集計は `bp stats` にも表示される。
+- cargo-mutants がたどれないファイル（マクロの中で宣言したモジュール等）は単一ファイル指定で補い、テストのビルドで
+  コンパイルされないファイルの変異は除く。修正行のうち変異が掛かる行の割合と、変異が0件のレコードの理由も記録する。
+- 対象のプロジェクトのレコードだけをデータベースから読むので、プロジェクトごとに並べて実行できる（`bp coverage` も同じ）。
+
+```bash
+bp mutation --project clap.yaml --sample 10% --seed 1874538615 --compare-existing --out clap-mut.json
+```
+
 ### `bp export-dataset`
 
 ```
@@ -501,6 +533,7 @@ logs/<command>-<timestamp>.log        # 実行ログ。セットアップ・テ�
 llm-usage/<project_id>.jsonl          # bp generate-tests の claude -p 呼び出しごとのトークン使用量・コスト
 generated-tests/<bug_id>/             # bp export-tests の出力（テストファイル + meta.json）
 coverage/<project_id>/<bug_id>/       # bp coverage の lcov（generated.lcov / existing.lcov。coverage.save_lcov 時）
+mutation/<project_id>/<bug_id>/       # bp mutation の変異ごとの判定と差分（mutants.json。mutation.save_report 時）
 ```
 
 `bp generate-tests` が合成した再現テストのソースの正本は `dataset.db` 内の

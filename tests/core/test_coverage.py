@@ -195,6 +195,9 @@ class TestCommands:
             "cargo test --workspace -- a::b c --exact"
         assert filtered_test_command("cargo test -- --test-threads=1", ["x y"]) == \
             "cargo test -- --test-threads=1 'x y' --exact"
+        # #[should_panic] のテストは出力の名前に " - should panic" が付くが、フィルタには付けない
+        assert filtered_test_command("cargo test", ["m::p - should panic", "m::q"]) == \
+            "cargo test -- m::p m::q --exact"
 
     @pytest.mark.parametrize("key,expected", [
         ("tests/x.rs (x)::mod_a::repro", ("tests/x.rs (x)", "mod_a::repro")),

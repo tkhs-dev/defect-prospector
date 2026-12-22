@@ -463,6 +463,152 @@ class CoverageInfo:
 
 
 # ---------------------------------------------------------------------------
+# 生成テストのミューテーション解析（bp mutation、doc/mutation.md）
+# ---------------------------------------------------------------------------
+
+# MutantResult.outcome の値
+MUT_CAUGHT = "caught"        # 対象のケースのどれかが失敗した（変異を検出した）
+MUT_MISSED = "missed"        # 対象のケースがすべて通った（変異を見逃した）
+MUT_TIMEOUT = "timeout"      # テストの実行が時間切れ（無限ループ等。検出とみなす）
+MUT_UNVIABLE = "unviable"    # 変異させるとビルドできない（スコアから除く）
+MUT_ERROR = "error"          # 対象のケースが1件も実行されなかった等（スコアから除く）
+
+# 関数全体を置き換える変異の種類（cargo-mutants の genre）。関数の本体を丸ごと `()` / `Ok(())` / `true` /
+# `Default::default()` 等に置き換えるもので、関数のどこかが修正行に掛かれば生成される。出力をどれだけ厳しく
+# 確かめているかは分かるが、呼びさえすれば検出されることが多いので、演算子レベルの変異（条件・演算の一部を
+# 変えるもの）とスコアを分けて報告する（doc/mutation.md 2節）
+FUNCTION_GENRES = frozenset({"FnValue"})
+
+
+@dataclass
+class MutantResult:
+    """1つの変異（cargo-mutants が生成したもの）に対する、あるテストケースの集合の結果。"""
+    name: str                 # cargo-mutants の名前（"src/x.rs:12:5: replace == with != in f"）
+    file: str
+    line: int
+    genre: str                # cargo-mutants の種類（BinaryOperator / UnaryOperator / FnValue 等）
+    outcome: str              # MUT_*
+
+    @classmethod
+    def from_dict(cls, d: dict) -> MutantResult:
+        return cls(name=d["name"], file=d.get("file", ""), line=d.get("line", 0),
+                   genre=d.get("genre", ""), outcome=d["outcome"])
+
+
+@dataclass
+class MutationMetrics:
+    """あるテストケースの集合で、修正行の変異をどれだけ検出したか（doc/mutation.md）。"""
+    cases: list[str]                       # 使ったテストケース（TestCaseResult.key）
+    mutants: list[MutantResult] = field(default_factory=list)
+
+    def subset(self, kind: str) -> MutationMetrics:
+        """kind: "all" / "operator"（関数全体の置き換え以外）/ "function"（関数全体の置き換え）の変異だけ。"""
+        if kind == "all":
+            return self
+        want_function = kind == "function"
+        return MutationMetrics(
+            cases=self.cases, mutants=[m for m in self.mutants if (m.genre in FUNCTION_GENRES) == want_function],
+        )
+
+    def count(self, outcome: str) -> int:
+        return sum(1 for m in self.mutants if m.outcome == outcome)
+
+    @property
+    def killed(self) -> int:
+        """検出した変異の数（時間切れを含む）。"""
+        return self.count(MUT_CAUGHT) + self.count(MUT_TIMEOUT)
+
+    @property
+    def viable(self) -> int:
+        """スコアの分母: 検出・見逃し・時間切れの数（ビルドできない変異とエラーは除く）。"""
+        return self.count(MUT_CAUGHT) + self.count(MUT_MISSED) + self.count(MUT_TIMEOUT)
+
+    @property
+    def score(self) -> float | None:
+        """ミューテーションスコア（時間切れは検出とみなす）。対象の変異が無ければ None。"""
+        v = self.viable
+        return self.killed / v if v else None
+
+    @property
+    def operator_score(self) -> float | None:
+        """演算子レベルの変異だけのスコア（ビルドできる演算子レベルの変異が無ければ None）。"""
+        return self.subset("operator").score
+
+    @property
+    def function_score(self) -> float | None:
+        """関数全体を置き換える変異だけのスコア。"""
+        return self.subset("function").score
+
+    @classmethod
+    def from_dict(cls, d: dict) -> MutationMetrics:
+        return cls(cases=d.get("cases", []), mutants=[MutantResult.from_dict(m) for m in d.get("mutants", [])])
+
+
+# ミューテーション解析の方法の版。これより古い版の結果は解析し直し（needs_analysis）、集計に入れない。
+# 1: 最初の版。2: cargo-mutants が見落としたファイルの補完、コンパイルの確認、修正行の範囲の記録を加えた
+MUTATION_METHOD_VERSION = 2
+
+
+@dataclass
+class MutationInfo:
+    """
+    確認済みの生成テストで、修正行に限ったミューテーション解析をした結果（bp mutation、doc/mutation.md）。
+    existing は比較用に、修正に同梱されたテストのうちバグを検出したケースで同じ変異を調べた結果。
+    status の値は CoverageInfo と同じ（COV_MEASURED / COV_ERROR / COV_SETUP_FAILED）。
+    """
+    status: str
+    measured_at: datetime
+    detail: str = ""
+    tool: str = ""                      # cargo-mutants の版
+    toolchain: str = ""
+    test_generated_at: datetime | None = None
+    ignore_whitespace: bool = True      # 修正行を空白の違いを無視した差分（git diff -w）で求めたか
+    method_version: int = MUTATION_METHOD_VERSION   # 解析の方法の版（保存されていなければ 1）
+    mutants_listed: int = 0             # 修正行に掛かる変異の数（コンパイル確認・max_mutants で絞る前。補った分を含む）
+    # 変異を作れた範囲（変異が 0 件のレコードの理由を区別する。doc/mutation.md）
+    # 修正行の数（ソースの .rs ファイルの追加行と削除箇所の隣の行。--in-diff と同じ基準）。ただし空行と
+    # コメントだけの行は数えない（変異の選び方は --in-diff のまま。割合の分母を実際のコードの行にするため）
+    changed_lines: int = 0
+    unmutated_file_lines: int = 0       # そのうち、変異させないファイル（examples/・build.rs 等）の行の数
+    mutated_lines: int = 0              # そのうち、解析できる変異（コンパイルされるファイルの変異）が掛かる行の数
+    operator_mutated_lines: int = 0     # そのうち、演算子レベルの変異（FnValue 以外）が掛かる行の数
+    fallback_mutants: int = 0           # cargo-mutants がたどれなかったファイルから単一ファイル指定で補った変異の数
+    uncompiled_mutants: int = 0         # テストのビルドでコンパイルされないファイルにあり、除いた変異の数
+    generated: MutationMetrics | None = None
+    existing: MutationMetrics | None = None
+
+    def is_stale(self, generated_test: GeneratedTestInfo | None) -> bool:
+        return generated_test is None or self.test_generated_at != generated_test.generated_at
+
+    @property
+    def is_outdated(self) -> bool:
+        """今より古い方法で解析した結果か。"""
+        return self.method_version < MUTATION_METHOD_VERSION
+
+    @classmethod
+    def from_dict(cls, d: dict) -> MutationInfo:
+        return cls(
+            status=d["status"],
+            measured_at=datetime.fromisoformat(d["measured_at"]),
+            detail=d.get("detail", ""),
+            tool=d.get("tool", ""),
+            toolchain=d.get("toolchain", ""),
+            test_generated_at=datetime.fromisoformat(d["test_generated_at"]) if d.get("test_generated_at") else None,
+            ignore_whitespace=d.get("ignore_whitespace", True),
+            method_version=d.get("method_version", 1),
+            mutants_listed=d.get("mutants_listed", 0),
+            changed_lines=d.get("changed_lines", 0),
+            unmutated_file_lines=d.get("unmutated_file_lines", 0),
+            mutated_lines=d.get("mutated_lines", 0),
+            operator_mutated_lines=d.get("operator_mutated_lines", 0),
+            fallback_mutants=d.get("fallback_mutants", 0),
+            uncompiled_mutants=d.get("uncompiled_mutants", 0),
+            generated=MutationMetrics.from_dict(d["generated"]) if d.get("generated") else None,
+            existing=MutationMetrics.from_dict(d["existing"]) if d.get("existing") else None,
+        )
+
+
+# ---------------------------------------------------------------------------
 # 検証結果
 # ---------------------------------------------------------------------------
 
@@ -630,6 +776,8 @@ class BugRecord:
     fix_checks: dict[str, FixCheckResult] = field(default_factory=dict)
     # 生成テストのカバレッジ（bp coverage で計測していなければ None）
     coverage: CoverageInfo | None = None
+    # 生成テストのミューテーション解析（bp mutation で調べていなければ None）
+    mutation: MutationInfo | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> BugRecord:
@@ -647,4 +795,5 @@ class BugRecord:
             ),
             fix_checks={k: FixCheckResult.from_dict(v) for k, v in (d.get("fix_checks") or {}).items()},
             coverage=CoverageInfo.from_dict(d["coverage"]) if d.get("coverage") else None,
+            mutation=MutationInfo.from_dict(d["mutation"]) if d.get("mutation") else None,
         )

@@ -358,8 +358,16 @@ def instrumented_command(command: str, inherited_rustflags: str = "") -> tuple[s
     return command.strip(), flags
 
 
+# libtest が #[should_panic] のテストの名前の後ろに付けて表示する印（フィルタの名前には含まれない）
+_SHOULD_PANIC = " - should panic"
+
+
 def filtered_test_command(command: str, names: list[str]) -> str:
-    """テストコマンドに、names のテストだけを完全一致で実行させる引数（libtest のフィルタ）を足す。"""
+    """
+    テストコマンドに、names のテストだけを完全一致で実行させる引数（libtest のフィルタ）を足す。
+    names はテスト出力の名前（"<name> - should panic" を含む）でもよい。
+    """
+    names = [n[: -len(_SHOULD_PANIC)] if n.endswith(_SHOULD_PANIC) else n for n in names]
     filters = " ".join(shlex.quote(n) for n in dict.fromkeys(names))
     if " -- " in command or command.endswith(" --"):
         return f"{command} {filters} --exact"

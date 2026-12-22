@@ -17,6 +17,7 @@
 | [test-generation.md](test-generation.md) | テスト非同梱バグに対するLLMベース再現テスト生成の設計・`bp generate-tests`コマンド |
 | [generated-test-verification-fix.md](generated-test-verification-fix.md) | 生成テストの判定（ケースの特定・既存テストへの混入・保存形式）と検証結果の記録の修正設計、既存データの再検証 `bp reverify-tests` |
 | [collection-quality-fix.md](collection-quality-fix.md) | 収集・検証の品質問題（バグでない変更の混入、テスト対象の取りこぼし、ビルド失敗の扱い等）の修正設計と既存データの移行 |
+| [mutation.md](mutation.md) | 確認済み生成テストの、修正行に限ったミューテーション解析（cargo-mutants で変異を生成）`bp mutation` |
 | [coverage.md](coverage.md) | 確認済み生成テストの LLVM カバレッジ計測（修正行カバレッジ等）と、全件 / ランダムサンプリングでの評価 `bp coverage` |
 | [model-comparison.md](model-comparison.md) | 再現テスト生成の opus / sonnet / haiku 比較実験（`experiments/model_comparison.py`）の結果 |
 | [rug-paper-summary.md](rug-paper-summary.md) | RUG論文（Rust向けLLMテスト生成＋ファジング）の要約 |

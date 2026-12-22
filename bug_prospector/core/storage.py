@@ -88,6 +88,20 @@ class Storage:
             ).fetchall()
         return [BugRecord.from_dict(json.loads(r[0])) for r in rows]
 
+    def list_by_tracker(self, prefix: str) -> list[BugRecord]:
+        """
+        source.tracker_url が prefix で始まるレコードだけを読む（list_all と同じ順）。データベース全体を
+        メモリに載せないので、プロジェクトごとの処理を並べて実行できる。
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT record_json FROM bug_records"
+                " WHERE substr(json_extract(record_json, '$.source.tracker_url'), 1, length(?1)) = ?1"
+                " ORDER BY collected_at DESC",
+                (prefix,),
+            ).fetchall()
+        return [BugRecord.from_dict(json.loads(r[0])) for r in rows]
+
     def count(self) -> int:
         with self._connect() as conn:
             return conn.execute("SELECT COUNT(*) FROM bug_records").fetchone()[0]

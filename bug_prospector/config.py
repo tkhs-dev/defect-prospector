@@ -176,6 +176,24 @@ class CoverageConfig:
     save_lcov: bool = True
 
 
+@dataclass
+class MutationConfig:
+    """生成テストの、修正行に限ったミューテーション解析（bp mutation、doc/mutation.md）。現状は Rust のみ。"""
+    # 変異の生成に使う cargo-mutants の起動方法（`cargo install --locked cargo-mutants`）
+    cargo_mutants: str = "cargo mutants"
+    # true: 修正行を空白の違いを無視した差分（git diff -w）で求める。字下げだけ変わった行の変異を数えない
+    ignore_whitespace: bool = True
+    # 1レコードで調べる変異の上限（0 で無制限）。超えたら、バグ ID を種にした乱数で max_mutants 件を選ぶ
+    # （同じレコードなら毎回同じ変異になる）
+    max_mutants: int = 60
+    # 変異ごとのテスト実行の時間制限: 変異前の実行時間 × timeout_multiplier（最低 min_test_timeout 秒、
+    # 最大 language.test_timeout）。超えたら timeout（検出とみなす）
+    timeout_multiplier: float = 5.0
+    min_test_timeout: int = 60
+    # true: 結果（変異ごとの判定）を <dataset-dir>/mutation/<project_id>/<bug_id>/mutants.json にも保存する
+    save_report: bool = True
+
+
 # ---------------------------------------------------------------------------
 # 修正の機械的な確認（doc/fix-checks.md）
 # ---------------------------------------------------------------------------
@@ -347,6 +365,7 @@ class ProjectConfig:
     validation: ValidationConfig = field(default_factory=ValidationConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
     coverage: CoverageConfig = field(default_factory=CoverageConfig)
+    mutation: MutationConfig = field(default_factory=MutationConfig)
     # 修正の機械的な確認の既定値（sources.<source>.fix_checks で収集元ごとに上書き済みの値が sources に入る）
     fix_checks: FixCheckConfig = field(default_factory=FixCheckConfig)
     sources: SourcesConfig = field(default_factory=SourcesConfig)
@@ -431,6 +450,12 @@ class ProjectConfig:
             raise ValueError(f"Unknown coverage key(s): {', '.join(sorted(unknown))}")
         coverage = CoverageConfig(**cov_d)
 
+        mut_d = d.get("mutation", {}) or {}
+        unknown = set(mut_d) - set(MutationConfig.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"Unknown mutation key(s): {', '.join(sorted(unknown))}")
+        mutation = MutationConfig(**mut_d)
+
         fix_checks = FixCheckConfig.from_dict(d.get("fix_checks"))
         sources = _parse_sources(d.get("sources", {}) or {}, fix_checks)
 
@@ -447,6 +472,7 @@ class ProjectConfig:
             validation=validation,
             llm=llm,
             coverage=coverage,
+            mutation=mutation,
             fix_checks=fix_checks,
             sources=sources,
         )
