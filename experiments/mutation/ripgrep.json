@@ -1,0 +1,3749 @@
+{
+  "project_id": "burntsushi-ripgrep",
+  "population": 35,
+  "sample": "26",
+  "seed": 20261219,
+  "summary": {
+    "status": {
+      "measured": 26
+    },
+    "stale": 0,
+    "outdated": 0,
+    "reach": {
+      "lines": {
+        "changed": 807,
+        "mutated": 378,
+        "operator_mutated": 45,
+        "mutated_ratio": 0.4684,
+        "operator_mutated_ratio": 0.0558
+      },
+      "mutants": {
+        "listed": 176,
+        "fallback": 0,
+        "uncompiled": 0
+      },
+      "records_without_mutants": {
+        "no_changed_line": 0,
+        "only_unmutated_files": 0,
+        "nothing_to_mutate": 0,
+        "not_compiled": 0
+      }
+    },
+    "generated": {
+      "records": 26,
+      "mutants": {
+        "all": {
+          "caught": 64,
+          "missed": 50,
+          "timeout": 9,
+          "unviable": 53,
+          "error": 0
+        },
+        "operator": {
+          "caught": 35,
+          "missed": 42,
+          "timeout": 4,
+          "unviable": 0,
+          "error": 0
+        },
+        "function": {
+          "caught": 29,
+          "missed": 8,
+          "timeout": 5,
+          "unviable": 53,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.7393,
+          "median": 0.8661,
+          "pooled": 0.5935,
+          "distribution": {
+            "0%": 1,
+            "1-49%": 3,
+            "50-99%": 8,
+            "100%": 10,
+            "n/a": 4
+          }
+        },
+        "operator": {
+          "mean": 0.5723,
+          "median": 0.75,
+          "pooled": 0.4815,
+          "distribution": {
+            "0%": 4,
+            "1-49%": 3,
+            "50-99%": 5,
+            "100%": 5,
+            "n/a": 9
+          }
+        },
+        "function": {
+          "mean": 0.8254,
+          "median": 1.0,
+          "pooled": 0.8095,
+          "distribution": {
+            "0%": 3,
+            "50-99%": 2,
+            "100%": 16,
+            "n/a": 5
+          }
+        }
+      }
+    },
+    "existing": {
+      "records": 22,
+      "mutants": {
+        "all": {
+          "caught": 78,
+          "missed": 32,
+          "timeout": 8,
+          "unviable": 50,
+          "error": 0
+        },
+        "operator": {
+          "caught": 50,
+          "missed": 26,
+          "timeout": 4,
+          "unviable": 0,
+          "error": 0
+        },
+        "function": {
+          "caught": 28,
+          "missed": 6,
+          "timeout": 4,
+          "unviable": 50,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.8211,
+          "median": 0.875,
+          "pooled": 0.7288,
+          "distribution": {
+            "1-49%": 2,
+            "50-99%": 8,
+            "100%": 9,
+            "n/a": 3
+          }
+        },
+        "operator": {
+          "mean": 0.7733,
+          "median": 0.9286,
+          "pooled": 0.675,
+          "distribution": {
+            "0%": 1,
+            "1-49%": 2,
+            "50-99%": 5,
+            "100%": 8,
+            "n/a": 6
+          }
+        },
+        "function": {
+          "mean": 0.8819,
+          "median": 1.0,
+          "pooled": 0.8421,
+          "distribution": {
+            "0%": 1,
+            "50-99%": 4,
+            "100%": 13,
+            "n/a": 4
+          }
+        }
+      }
+    },
+    "paired_mutation_score": {
+      "all": {
+        "generated_higher": 1,
+        "equal": 12,
+        "existing_higher": 6,
+        "n/a": 3
+      },
+      "operator": {
+        "generated_higher": 0,
+        "equal": 11,
+        "existing_higher": 5,
+        "n/a": 6
+      },
+      "function": {
+        "generated_higher": 1,
+        "equal": 15,
+        "existing_higher": 2,
+        "n/a": 4
+      }
+    },
+    "paired_mutants": {
+      "all": {
+        "generated_only": 1,
+        "existing_only": 18,
+        "both": 68,
+        "neither": 31
+      },
+      "operator": {
+        "generated_only": 0,
+        "existing_only": 15,
+        "both": 39,
+        "neither": 26
+      },
+      "function": {
+        "generated_only": 1,
+        "existing_only": 3,
+        "both": 29,
+        "neither": 5
+      }
+    }
+  },
+  "records": [
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-2576",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T09:55:56.226910+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 9,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 9,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2574_word_boundary_offsets"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/word.rs:134:9: replace WordMatcher::fast_find -> Result<Option<Match>, ()> with Ok(None)",
+            "file": "crates/regex/src/word.rs",
+            "line": 134,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/regex/src/word.rs:134:9: replace WordMatcher::fast_find -> Result<Option<Match>, ()> with Ok(Some(Default::default()))",
+            "file": "crates/regex/src/word.rs",
+            "line": 134,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2574"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/word.rs:134:9: replace WordMatcher::fast_find -> Result<Option<Match>, ()> with Ok(None)",
+            "file": "crates/regex/src/word.rs",
+            "line": 134,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/regex/src/word.rs:134:9: replace WordMatcher::fast_find -> Result<Option<Match>, ()> with Ok(Some(Default::default()))",
+            "file": "crates/regex/src/word.rs",
+            "line": 134,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-2609",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:06:02.510552+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 16,
+      "changed_lines": 89,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 64,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r1757_subdir_ignore"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::from(Default::default())",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::from_iter([Default::default()])",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::new()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::new(Default::default())",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1234:9: replace WalkParallel::visit with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1234,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1413:9: replace Stack::new_for_each_thread -> Vec<Stack> with vec![Default::default()]",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1413,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1413:9: replace Stack::new_for_each_thread -> Vec<Stack> with vec![]",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1413,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1436:9: replace Stack::push with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1436,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1441:9: replace Stack::pop -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1441,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1441:9: replace Stack::pop -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1441,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1448:9: replace Stack::steal -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1448,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1448:9: replace Stack::steal -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1448,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1737:9: replace Worker<'s>::send with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1737,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1743:9: replace Worker<'s>::send_quit with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1743,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1748:9: replace Worker<'s>::recv -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1748,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1748:9: replace Worker<'s>::recv -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1748,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 8,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 8
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::f1757"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::from(Default::default())",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::from_iter([Default::default()])",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::new()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:406:9: replace Ignore::matched_ignore -> Match<IgnoreMatch<'a>> with Match::new(Default::default())",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 406,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1234:9: replace WalkParallel::visit with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1234,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1413:9: replace Stack::new_for_each_thread -> Vec<Stack> with vec![Default::default()]",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1413,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1413:9: replace Stack::new_for_each_thread -> Vec<Stack> with vec![]",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1413,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1436:9: replace Stack::push with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1436,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1441:9: replace Stack::pop -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1441,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1441:9: replace Stack::pop -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1441,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1448:9: replace Stack::steal -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1448,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1448:9: replace Stack::steal -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1448,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1737:9: replace Worker<'s>::send with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1737,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1743:9: replace Worker<'s>::send_quit with ()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1743,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1748:9: replace Worker<'s>::recv -> Option<Message> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1748,
+            "genre": "FnValue",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1748:9: replace Worker<'s>::recv -> Option<Message> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1748,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.875,
+        "viable": 8,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.875,
+        "function_viable": 8
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-2692",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:06:28.461414+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 15,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 12,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::ignore_leak::ignore_parent_matchers_do_not_leak"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/dir.rs:170:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 170,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:170:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 170,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-2885",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:06:54.480661+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 20,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2884_inner_literal_false_negative"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/literal.rs:404:9: replace Extractor::union -> TSeq with Default::default()",
+            "file": "crates/regex/src/literal.rs",
+            "line": 404,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/regex/src/literal.rs:433:35: replace && with || in Extractor::union",
+            "file": "crates/regex/src/literal.rs",
+            "line": 433,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/regex/src/literal.rs:593:9: replace TSeq::choose -> TSeq with Default::default()",
+            "file": "crates/regex/src/literal.rs",
+            "line": 593,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (grep_regex)::literal::tests::anything",
+          "unittests src/lib.rs (grep_regex)::literal::tests::case_insensitive_alternation",
+          "unittests src/lib.rs (grep_regex)::literal::tests::various"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/literal.rs:404:9: replace Extractor::union -> TSeq with Default::default()",
+            "file": "crates/regex/src/literal.rs",
+            "line": 404,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/regex/src/literal.rs:433:35: replace && with || in Extractor::union",
+            "file": "crates/regex/src/literal.rs",
+            "line": 433,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/regex/src/literal.rs:593:9: replace TSeq::choose -> TSeq with Default::default()",
+            "file": "crates/regex/src/literal.rs",
+            "line": 593,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3003",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:07:22.856915+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 1,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 1,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/escape.rs (escape)::escape_braces_matches_literally"
+        ],
+        "mutants": [
+          {
+            "name": "crates/globset/src/lib.rs:945:5: replace escape -> String with \"xyzzy\".into()",
+            "file": "crates/globset/src/lib.rs",
+            "line": 945,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/lib.rs:945:5: replace escape -> String with String::new()",
+            "file": "crates/globset/src/lib.rs",
+            "line": 945,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3182",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:08:49.282577+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 6,
+      "changed_lines": 9,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 9,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3180_look_around_no_panic"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/util.rs:507:5: replace find_iter_at_in_context -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 507,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/printer/src/util.rs:570:5: replace replace_with_captures_in_context -> Result<(), M::Error> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 570,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with < in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with == in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with >= in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/printer/src/util.rs:61:9: replace Replacer<M>::replace_all -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 61,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.3333333333333333,
+        "viable": 6,
+        "operator_score": 0.6666666666666666,
+        "operator_viable": 3,
+        "function_score": 0.0,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3180_look_around_panic"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/util.rs:507:5: replace find_iter_at_in_context -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 507,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/printer/src/util.rs:570:5: replace replace_with_captures_in_context -> Result<(), M::Error> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 570,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with < in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with == in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/util.rs:580:29: replace > with >= in replace_with_captures_in_context",
+            "file": "crates/printer/src/util.rs",
+            "line": 580,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/printer/src/util.rs:61:9: replace Replacer<M>::replace_all -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/util.rs",
+            "line": 61,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.6666666666666666,
+        "viable": 6,
+        "operator_score": 0.6666666666666666,
+        "operator_viable": 3,
+        "function_score": 0.6666666666666666,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3189",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:09:49.558647+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 18,
+      "changed_lines": 109,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 79,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3179_ignore_file_anchored_absolute_path"
+        ],
+        "mutants": [
+          {
+            "name": "crates/core/flags/hiargs.rs:116:9: replace HiArgs::from_low_args -> anyhow::Result<HiArgs> with Ok(Default::default())",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 116,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/core/flags/hiargs.rs:875:9: replace HiArgs::walk_builder -> anyhow::Result<ignore::WalkBuilder> with Ok(Default::default())",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/core/flags/hiargs.rs:901:26: delete ! in HiArgs::walk_builder",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 901,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:259:9: replace Ignore::add_child_path -> (IgnoreInner, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:259:9: replace Ignore::add_child_path -> (IgnoreInner, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:647:9: replace IgnoreBuilder::build -> Ignore with Default::default()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 647,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:655:9: replace IgnoreBuilder::build_with_cwd -> Ignore with Default::default()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 655,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:704:9: replace IgnoreBuilder::current_dir -> &mut IgnoreBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 704,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:131:9: replace Gitignore::global -> (Gitignore, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 131,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:131:9: replace Gitignore::global -> (Gitignore, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 131,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1008:9: replace WalkBuilder::get_or_set_current_dir -> Option<&Path> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1008,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1008:9: replace WalkBuilder::get_or_set_current_dir -> Option<&Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1008,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:520:9: replace <impl std::fmt::Debug for WalkBuilder>::fmt -> std::fmt::Result with Ok(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 520,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:566:9: replace WalkBuilder::build -> Walk with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 566,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:626:9: replace WalkBuilder::build_parallel -> WalkParallel with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 626,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:719:9: replace WalkBuilder::add_ignore -> Option<Error> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 719,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:719:9: replace WalkBuilder::add_ignore -> Option<Error> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 719,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:993:9: replace WalkBuilder::current_dir -> &mut WalkBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 993,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.5,
+        "viable": 4,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 0.6666666666666666,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3179_global_gitignore_cwd"
+        ],
+        "mutants": [
+          {
+            "name": "crates/core/flags/hiargs.rs:116:9: replace HiArgs::from_low_args -> anyhow::Result<HiArgs> with Ok(Default::default())",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 116,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/core/flags/hiargs.rs:875:9: replace HiArgs::walk_builder -> anyhow::Result<ignore::WalkBuilder> with Ok(Default::default())",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/core/flags/hiargs.rs:901:26: delete ! in HiArgs::walk_builder",
+            "file": "crates/core/flags/hiargs.rs",
+            "line": 901,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:259:9: replace Ignore::add_child_path -> (IgnoreInner, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:259:9: replace Ignore::add_child_path -> (IgnoreInner, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:647:9: replace IgnoreBuilder::build -> Ignore with Default::default()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 647,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:655:9: replace IgnoreBuilder::build_with_cwd -> Ignore with Default::default()",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 655,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:704:9: replace IgnoreBuilder::current_dir -> &mut IgnoreBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 704,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:131:9: replace Gitignore::global -> (Gitignore, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 131,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:131:9: replace Gitignore::global -> (Gitignore, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 131,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1008:9: replace WalkBuilder::get_or_set_current_dir -> Option<&Path> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1008,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1008:9: replace WalkBuilder::get_or_set_current_dir -> Option<&Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1008,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:520:9: replace <impl std::fmt::Debug for WalkBuilder>::fmt -> std::fmt::Result with Ok(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 520,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:566:9: replace WalkBuilder::build -> Walk with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 566,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:626:9: replace WalkBuilder::build_parallel -> WalkParallel with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 626,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:719:9: replace WalkBuilder::add_ignore -> Option<Error> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 719,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:719:9: replace WalkBuilder::add_ignore -> Option<Error> with Some(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 719,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:993:9: replace WalkBuilder::current_dir -> &mut WalkBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 993,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.5,
+        "viable": 4,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 0.6666666666666666,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3190",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:10:08.409356+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 5,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::json::stats_non_matching_file"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/json.rs:820:9: replace <impl Sink for JSONSink<'p, 's, M, W>>::finish -> Result<(), io::Error> with Ok(())",
+            "file": "crates/printer/src/json.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/json.rs:829:12: delete ! in <impl Sink for JSONSink<'p, 's, M, W>>::finish",
+            "file": "crates/printer/src/json.rs",
+            "line": 829,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3195",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:11:31.133451+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 6,
+      "changed_lines": 8,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 3,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3194_line_buffered_stdin_does_not_wait"
+        ],
+        "mutants": [
+          {
+            "name": "crates/searcher/src/line_buffer.rs:410:9: replace LineBuffer::fill -> Result<bool, io::Error> with Ok(false)",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 410,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:410:9: replace LineBuffer::fill -> Result<bool, io::Error> with Ok(true)",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 410,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:419:24: replace == with != in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 419,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:423:27: delete ! in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 423,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:431:22: replace += with *= in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 431,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:431:22: replace += with -= in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 431,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.8333333333333334,
+        "viable": 6,
+        "operator_score": 0.75,
+        "operator_viable": 4,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (grep_searcher)::searcher::glue::tests::binary4",
+          "unittests src/lib.rs (grep_searcher)::searcher::glue::tests::binary3"
+        ],
+        "mutants": [
+          {
+            "name": "crates/searcher/src/line_buffer.rs:410:9: replace LineBuffer::fill -> Result<bool, io::Error> with Ok(false)",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 410,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:410:9: replace LineBuffer::fill -> Result<bool, io::Error> with Ok(true)",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 410,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:419:24: replace == with != in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 419,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:423:27: delete ! in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 423,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:431:22: replace += with *= in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 431,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/line_buffer.rs:431:22: replace += with -= in LineBuffer::fill",
+            "file": "crates/searcher/src/line_buffer.rs",
+            "line": 431,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.8333333333333334,
+        "viable": 6,
+        "operator_score": 0.75,
+        "operator_viable": 4,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3224",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:12:06.346052+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 9,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::misc::compressed_gzip_dash_filename"
+        ],
+        "mutants": [
+          {
+            "name": "crates/cli/src/decompress.rs:597:5: replace default_decompression_commands -> Vec<DecompressionCommand> with vec![Default::default()]",
+            "file": "crates/cli/src/decompress.rs",
+            "line": 597,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/cli/src/decompress.rs:597:5: replace default_decompression_commands -> Vec<DecompressionCommand> with vec![]",
+            "file": "crates/cli/src/decompress.rs",
+            "line": 597,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3496",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:12:58.922766+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 4,
+      "changed_lines": 28,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 9,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/max_depth_unreachable_ignore.rs (max_depth_unreachable_ignore)::max_depth_does_not_load_unreachable_ignore_files_integration"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/walk.rs:1191:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1191,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1191:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with Some(Ok(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1191,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1239:58: replace == with != in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1239,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:594:9: replace WalkBuilder::build -> Walk with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 594,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::walk::tests::max_depth_does_not_load_unreachable_ignore_files"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/walk.rs:1191:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1191,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1191:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with Some(Ok(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1191,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1239:58: replace == with != in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1239,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:594:9: replace WalkBuilder::build -> Walk with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 594,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3515",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:23:20.791536+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 17,
+      "changed_lines": 50,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 28,
+      "operator_mutated_lines": 15,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3477_escaped_space_extra_trailing_spaces"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:337:5: replace trim_trailing_unescaped_spaces -> &str with \"\"",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 337,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:337:5: replace trim_trailing_unescaped_spaces -> &str with \"xyzzy\"",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 337,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with <= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with == in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with > in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:342:13: delete match arm b'\\\\' in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 342,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:22: replace + with * in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:22: replace + with - in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:26: replace >= with < in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:346:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 346,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:346:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 346,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:349:13: delete match arm b' ' in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 349,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:353:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 353,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:353:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 353,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:357:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 357,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:357:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 357,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:518:9: replace GitignoreBuilder::add_line -> Result<&mut GitignoreBuilder, Error> with Ok(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 518,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.875,
+        "viable": 16,
+        "operator_score": 0.8571428571428571,
+        "operator_viable": 14,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::trailing_spaces_after_escaped_space"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:337:5: replace trim_trailing_unescaped_spaces -> &str with \"\"",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 337,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:337:5: replace trim_trailing_unescaped_spaces -> &str with \"xyzzy\"",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 337,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with <= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with == in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:340:13: replace < with > in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 340,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:342:13: delete match arm b'\\\\' in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 342,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:22: replace + with * in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:22: replace + with - in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:343:26: replace >= with < in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 343,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:346:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 346,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:346:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 346,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:349:13: delete match arm b' ' in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 349,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:353:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 353,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:353:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 353,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:357:19: replace += with *= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 357,
+            "genre": "BinaryOperator",
+            "outcome": "timeout"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:357:19: replace += with -= in trim_trailing_unescaped_spaces",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 357,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:518:9: replace GitignoreBuilder::add_line -> Result<&mut GitignoreBuilder, Error> with Ok(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 518,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.875,
+        "viable": 16,
+        "operator_score": 0.8571428571428571,
+        "operator_viable": 14,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3528",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:23:36.091816+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 7,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 3,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3527_bare_negation_same_file"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:492:9: replace GitignoreBuilder::add_line -> Result<&mut GitignoreBuilder, Error> with Ok(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 492,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::ig_bare_negation_after_ignore",
+          "unittests src/lib.rs (ignore)::gitignore::tests::ig_bare_negation_cancels_ignore",
+          "tests/tests.rs (integration)::regression::r3527"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:492:9: replace GitignoreBuilder::add_line -> Result<&mut GitignoreBuilder, Error> with Ok(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 492,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3534",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:24:40.727073+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 10,
+      "changed_lines": 65,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 7,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::misc::symlink_follow_loop_above_root"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/dir.rs:1004:9: replace IgnoreBuilder::follow_links -> &mut IgnoreBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 1004,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:208:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 208,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:208:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 208,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:212:13: replace && with || in Ignore::add_parents",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 212,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:212:16: delete ! in Ignore::add_parents",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 212,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:773:9: replace IgnoreRef<'_>::is_root -> bool with false",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 773,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:773:9: replace IgnoreRef<'_>::is_root -> bool with true",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 773,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:2092:5: replace check_symlink_loop -> Result<(), Error> with Ok(())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 2092,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:2103:51: delete ! in check_symlink_loop",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 2103,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:779:9: replace WalkBuilder::follow_links -> &mut WalkBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 779,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.5,
+        "viable": 6,
+        "operator_score": 0.3333333333333333,
+        "operator_viable": 3,
+        "function_score": 0.6666666666666666,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::walk::tests::symlink_loop_above_root_no_ignores",
+          "unittests src/lib.rs (ignore)::walk::tests::symlink_loop_above_root"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/dir.rs:1004:9: replace IgnoreBuilder::follow_links -> &mut IgnoreBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 1004,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:208:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), None)",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 208,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:208:9: replace Ignore::add_parents -> (Ignore, Option<Error>) with (Default::default(), Some(Default::default()))",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 208,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:212:13: replace && with || in Ignore::add_parents",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 212,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:212:16: delete ! in Ignore::add_parents",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 212,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:773:9: replace IgnoreRef<'_>::is_root -> bool with false",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 773,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/dir.rs:773:9: replace IgnoreRef<'_>::is_root -> bool with true",
+            "file": "crates/ignore/src/dir.rs",
+            "line": 773,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:2092:5: replace check_symlink_loop -> Result<(), Error> with Ok(())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 2092,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:2103:51: delete ! in check_symlink_loop",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 2103,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:779:9: replace WalkBuilder::follow_links -> &mut WalkBuilder with Box::leak(Box::new(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 779,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.8333333333333334,
+        "viable": 6,
+        "operator_score": 1.0,
+        "operator_viable": 3,
+        "function_score": 0.6666666666666666,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3542",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:25:33.862548+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 9,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2832_null_data_anchors"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/config.rs:243:9: replace ConfiguredHIR::to_regex -> Result<Regex, Error> with Ok(Default::default())",
+            "file": "crates/regex/src/config.rs",
+            "line": 243,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/regex/src/config.rs:262:16: delete ! in ConfiguredHIR::to_regex",
+            "file": "crates/regex/src/config.rs",
+            "line": 262,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:661:9: replace Core<'s, M, S>::is_line_by_line_fast -> bool with false",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 661,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:661:9: replace Core<'s, M, S>::is_line_by_line_fast -> bool with true",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 661,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:670:26: replace == with != in Core<'s, M, S>::is_line_by_line_fast",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 670,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 4,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (grep_regex)::matcher::tests::line_terminator_nul"
+        ],
+        "mutants": [
+          {
+            "name": "crates/regex/src/config.rs:243:9: replace ConfiguredHIR::to_regex -> Result<Regex, Error> with Ok(Default::default())",
+            "file": "crates/regex/src/config.rs",
+            "line": 243,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/regex/src/config.rs:262:16: delete ! in ConfiguredHIR::to_regex",
+            "file": "crates/regex/src/config.rs",
+            "line": 262,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:661:9: replace Core<'s, M, S>::is_line_by_line_fast -> bool with false",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 661,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:661:9: replace Core<'s, M, S>::is_line_by_line_fast -> bool with true",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 661,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/searcher/src/searcher/core.rs:670:26: replace == with != in Core<'s, M, S>::is_line_by_line_fast",
+            "file": "crates/searcher/src/searcher/core.rs",
+            "line": 670,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.25,
+        "viable": 4,
+        "operator_score": 0.5,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3546",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:29:43.445917+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 30,
+      "changed_lines": 58,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 29,
+      "operator_mutated_lines": 6,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2745_class_excludes_separator"
+        ],
+        "mutants": [
+          {
+            "name": "crates/globset/src/glob.rs:718:9: replace Tokens::tokens_to_regex with ()",
+            "file": "crates/globset/src/glob.rs",
+            "line": 718,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:749:54: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 749,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:749:57: delete ! in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 749,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:48: replace || with && in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:49: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:56: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:63: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:49: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:56: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:55: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:62: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:55: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.16666666666666666,
+        "viable": 30,
+        "operator_score": 0.1724137931034483,
+        "operator_viable": 29,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (globset)::glob::tests::class_excludes_separator",
+          "unittests src/lib.rs (globset)::glob::tests::class_excludes_separator_range",
+          "unittests src/lib.rs (globset)::glob::tests::class_literal_separator",
+          "unittests src/lib.rs (globset)::glob::tests::matchslash4",
+          "unittests src/lib.rs (ignore)::gitignore::tests::test_issue_2745"
+        ],
+        "mutants": [
+          {
+            "name": "crates/globset/src/glob.rs:718:9: replace Tokens::tokens_to_regex with ()",
+            "file": "crates/globset/src/glob.rs",
+            "line": 718,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:749:54: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 749,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:749:57: delete ! in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 749,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:42: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:48: replace || with && in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:751:55: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 751,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:49: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:56: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:753:63: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 753,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:49: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:56: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:755:63: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 755,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:49: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:55: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:757:62: replace == with != in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 757,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with <= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:49: replace < with > in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:55: replace && with || in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with < in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with == in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/globset/src/glob.rs:759:62: replace > with >= in Tokens::tokens_to_regex",
+            "file": "crates/globset/src/glob.rs",
+            "line": 759,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.4666666666666667,
+        "viable": 30,
+        "operator_score": 0.4482758620689655,
+        "operator_viable": 29,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3550",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:30:33.657746+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 6,
+      "changed_lines": 23,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 14,
+      "operator_mutated_lines": 3,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::hyperlink_invalid_utf8_path"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:902:9: replace HyperlinkPath::encode -> HyperlinkPath with Default::default()",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 902,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:903:13: replace HyperlinkPath::encode::percent_encode with ()",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 903,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:905:35: replace >> with << in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 905,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:906:35: replace & with ^ in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 906,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:906:35: replace & with | in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 906,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:925:21: delete match arm b'\\\\' in HyperlinkPath::encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 925,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.8,
+        "viable": 5,
+        "operator_score": 0.75,
+        "operator_viable": 4,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (grep_printer)::hyperlink::tests::encode_invalid_utf8"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:902:9: replace HyperlinkPath::encode -> HyperlinkPath with Default::default()",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 902,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:903:13: replace HyperlinkPath::encode::percent_encode with ()",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 903,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:905:35: replace >> with << in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 905,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:906:35: replace & with ^ in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 906,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:906:35: replace & with | in HyperlinkPath::encode::percent_encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 906,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/hyperlink/mod.rs:925:21: delete match arm b'\\\\' in HyperlinkPath::encode",
+            "file": "crates/printer/src/hyperlink/mod.rs",
+            "line": 925,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.8,
+        "viable": 5,
+        "operator_score": 0.75,
+        "operator_viable": 4,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3564",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:31:46.064409+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 9,
+      "changed_lines": 47,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::misc::hidden_trailing_dot_files"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/pathutil.rs:145:5: replace file_name -> Option<&'a OsStr> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 145,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:145:5: replace file_name -> Option<&'a OsStr> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 145,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:147:9: replace file_name::imp -> Option<&OsStr> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 147,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:147:9: replace file_name::imp -> Option<&OsStr> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 147,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:155:56: replace + with * in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 155,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:155:56: replace + with - in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 155,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:17: replace == with != in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:25: replace || with && in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:33: replace == with != in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.8571428571428571,
+        "viable": 7,
+        "operator_score": 0.8,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::pathutil::tests::file_name_trailing_dot",
+          "unittests src/lib.rs (ignore)::pathutil::tests::hidden_trailing_dot",
+          "unittests src/lib.rs (ignore)::walk::tests::hidden_with_trailing_dot"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/pathutil.rs:145:5: replace file_name -> Option<&'a OsStr> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 145,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:145:5: replace file_name -> Option<&'a OsStr> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 145,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:147:9: replace file_name::imp -> Option<&OsStr> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 147,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:147:9: replace file_name::imp -> Option<&OsStr> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 147,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:155:56: replace + with * in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 155,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:155:56: replace + with - in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 155,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:17: replace == with != in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:25: replace || with && in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:159:33: replace == with != in file_name::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 159,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 7,
+        "operator_score": 1.0,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3576",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:32:17.283908+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 8,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3382_truncated_zstd_parallel_keeps_buffered"
+        ],
+        "mutants": [
+          {
+            "name": "crates/core/main.rs:161:5: replace search_parallel -> anyhow::Result<bool> with Ok(false)",
+            "file": "crates/core/main.rs",
+            "line": 161,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/core/main.rs:161:5: replace search_parallel -> anyhow::Result<bool> with Ok(true)",
+            "file": "crates/core/main.rs",
+            "line": 161,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3382_truncated_zstd"
+        ],
+        "mutants": [
+          {
+            "name": "crates/core/main.rs:161:5: replace search_parallel -> anyhow::Result<bool> with Ok(false)",
+            "file": "crates/core/main.rs",
+            "line": 161,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/core/main.rs:161:5: replace search_parallel -> anyhow::Result<bool> with Ok(true)",
+            "file": "crates/core/main.rs",
+            "line": 161,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3585",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:32:32.522583+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 17,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 5,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/gitignore_empty_builder_root.rs (gitignore_empty_builder_root)::empty_builder_keeps_root_integration"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:152:9: replace Gitignore::empty -> Gitignore with Default::default()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 152,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:158:9: replace Gitignore::empty_with_root -> Gitignore with Default::default()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 158,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:356:9: replace GitignoreBuilder::build -> Result<Gitignore, Error> with Ok(Default::default())",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 356,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::empty_builder_preserves_root"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:152:9: replace Gitignore::empty -> Gitignore with Default::default()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 152,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:158:9: replace Gitignore::empty_with_root -> Gitignore with Default::default()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 158,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:356:9: replace GitignoreBuilder::build -> Result<Gitignore, Error> with Ok(Default::default())",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 356,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3592",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:33:14.582755+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 40,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r3591_excludes_file_trailing_tilde"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:707:5: replace expand_tilde -> String with \"xyzzy\".into()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 707,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:707:5: replace expand_tilde -> String with String::new()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 707,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:25: replace && with || in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:28: delete ! in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:8: delete ! in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.4,
+        "viable": 5,
+        "operator_score": 0.0,
+        "operator_viable": 3,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::expand_tilde_not_leading",
+          "unittests src/lib.rs (ignore)::gitignore::tests::expand_tilde_leading",
+          "unittests src/lib.rs (ignore)::gitignore::tests::parse_excludes_file6",
+          "tests/tests.rs (integration)::regression::r3591_excludes_file_inner_tilde"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:707:5: replace expand_tilde -> String with \"xyzzy\".into()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 707,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:707:5: replace expand_tilde -> String with String::new()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 707,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:25: replace && with || in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:28: delete ! in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:710:8: delete ! in expand_tilde",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 710,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 5,
+        "operator_score": 1.0,
+        "operator_viable": 3,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3605",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:33:38.437777+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 28,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/gitignore_invalid_utf8.rs (gitignore_invalid_utf8)::gitignore_invalid_utf8_keeps_later_patterns"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:409:9: replace GitignoreBuilder::add -> Option<Error> with None",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 409,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:409:9: replace GitignoreBuilder::add -> Option<Error> with Some(Default::default())",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 409,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:424:29: replace == with != in GitignoreBuilder::add",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 424,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::invalid_utf8_preserves_later_patterns"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:409:9: replace GitignoreBuilder::add -> Option<Error> with None",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 409,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:409:9: replace GitignoreBuilder::add -> Option<Error> with Some(Default::default())",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 409,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:424:29: replace == with != in GitignoreBuilder::add",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 424,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3609",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:34:15.190996+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 7,
+      "changed_lines": 26,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 7,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/gitignore_partial_component_root.rs (gitignore_partial_component_root)::gitignore_root_partial_component_not_stripped"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/pathutil.rs:100:5: replace strip_prefix -> Option<&'a Path> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 100,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:100:5: replace strip_prefix -> Option<&'a Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 100,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:102:9: replace strip_prefix::imp -> Option<&'a Path> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 102,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:102:9: replace strip_prefix::imp -> Option<&'a Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 102,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:108:45: replace != with == in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 108,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:109:13: replace && with || in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 109,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:109:48: replace != with == in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 109,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 5,
+        "operator_score": 1.0,
+        "operator_viable": 3,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::pathutil::tests::strip_prefix_component_boundary"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/pathutil.rs:100:5: replace strip_prefix -> Option<&'a Path> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 100,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:100:5: replace strip_prefix -> Option<&'a Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 100,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:102:9: replace strip_prefix::imp -> Option<&'a Path> with None",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 102,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:102:9: replace strip_prefix::imp -> Option<&'a Path> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 102,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:108:45: replace != with == in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 108,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:109:13: replace && with || in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 109,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/pathutil.rs:109:48: replace != with == in strip_prefix::imp",
+            "file": "crates/ignore/src/pathutil.rs",
+            "line": 109,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 5,
+        "operator_score": 1.0,
+        "operator_viable": 3,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3616",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:34:28.995263+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 4,
+      "changed_lines": 19,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 6,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r1764_glob_negate_cwd_dir"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::from(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::from_iter([Box::leak(Box::new(Default::default()))])",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::new()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::new(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::gitignore::tests::root_directory",
+          "unittests src/lib.rs (ignore)::overrides::tests::root_directory",
+          "tests/tests.rs (integration)::regression::r1764_glob_matches_cwd"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::from(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::from_iter([Box::leak(Box::new(Default::default()))])",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::new()",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/gitignore.rs:213:9: replace Gitignore::matched -> Match<&Glob> with Match::new(Box::leak(Box::new(Default::default())))",
+            "file": "crates/ignore/src/gitignore.rs",
+            "line": 213,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3618",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:35:13.210666+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 9,
+      "changed_lines": 102,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 30,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::r2552_hidden_broken_symlink_follow_no_error"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/walk.rs:1215:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1215,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1215:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with Some(Ok(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1215,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with < in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with == in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with >= in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:40: replace && with || in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1252:33: replace && with || in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1252,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1921:9: replace Worker<'s>::generate_work -> WalkState with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1921,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:429:9: replace DirEntryRaw::from_symlink -> Result<DirEntryRaw, Error> with Ok(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 429,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.5,
+        "viable": 6,
+        "operator_score": 0.4,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (ignore)::walk::tests::hidden_broken_symlink_follow_links_no_error",
+          "unittests src/lib.rs (ignore)::walk::tests::ignored_broken_symlink_follow_links_no_error",
+          "tests/tests.rs (integration)::regression::r2552_ignored_broken_symlink_follow"
+        ],
+        "mutants": [
+          {
+            "name": "crates/ignore/src/walk.rs:1215:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with None",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1215,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1215:9: replace <impl Iterator for Walk>::next -> Option<Result<DirEntry, Error>> with Some(Ok(Default::default()))",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1215,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with < in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with == in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:36: replace > with >= in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1245:40: replace && with || in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1245,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1252:33: replace && with || in <impl Iterator for Walk>::next",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1252,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:1921:9: replace Worker<'s>::generate_work -> WalkState with Default::default()",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 1921,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "crates/ignore/src/walk.rs:429:9: replace DirEntryRaw::from_symlink -> Result<DirEntryRaw, Error> with Ok(Default::default())",
+            "file": "crates/ignore/src/walk.rs",
+            "line": 429,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.5,
+        "viable": 6,
+        "operator_score": 0.4,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-BurntSushi-ripgrep-pr-3630",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:35:41.288763+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 6,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 6,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/tests.rs (integration)::regression::color_bg_match_erase_to_eol"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/standard.rs:1497:9: replace StandardImpl<'a, M, W>::end_color_match -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/standard.rs",
+            "line": 1497,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/standard.rs:1520:15: replace && with || in StandardImpl<'a, M, W>::end_color_match",
+            "file": "crates/printer/src/standard.rs",
+            "line": 1520,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/tests.rs (integration)::feature::color_background_cleanup"
+        ],
+        "mutants": [
+          {
+            "name": "crates/printer/src/standard.rs:1497:9: replace StandardImpl<'a, M, W>::end_color_match -> io::Result<()> with Ok(())",
+            "file": "crates/printer/src/standard.rs",
+            "line": 1497,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "crates/printer/src/standard.rs:1520:15: replace && with || in StandardImpl<'a, M, W>::end_color_match",
+            "file": "crates/printer/src/standard.rs",
+            "line": 1520,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    }
+  ]
+}

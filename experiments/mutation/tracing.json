@@ -1,0 +1,2327 @@
+{
+  "project_id": "tokio-rs-tracing",
+  "population": 16,
+  "sample": "14",
+  "seed": 20261219,
+  "summary": {
+    "status": {
+      "measured": 14
+    },
+    "stale": 0,
+    "outdated": 0,
+    "reach": {
+      "lines": {
+        "changed": 658,
+        "mutated": 210,
+        "operator_mutated": 11,
+        "mutated_ratio": 0.3191,
+        "operator_mutated_ratio": 0.0167
+      },
+      "mutants": {
+        "listed": 115,
+        "fallback": 32,
+        "uncompiled": 0
+      },
+      "records_without_mutants": {
+        "no_changed_line": 0,
+        "only_unmutated_files": 0,
+        "nothing_to_mutate": 1,
+        "not_compiled": 0
+      }
+    },
+    "generated": {
+      "records": 14,
+      "mutants": {
+        "all": {
+          "caught": 30,
+          "missed": 44,
+          "timeout": 0,
+          "unviable": 40,
+          "error": 0
+        },
+        "operator": {
+          "caught": 12,
+          "missed": 9,
+          "timeout": 0,
+          "unviable": 1,
+          "error": 0
+        },
+        "function": {
+          "caught": 18,
+          "missed": 35,
+          "timeout": 0,
+          "unviable": 39,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.6661,
+          "median": 1.0,
+          "pooled": 0.4054,
+          "distribution": {
+            "0%": 1,
+            "1-49%": 3,
+            "50-99%": 1,
+            "100%": 6,
+            "n/a": 3
+          }
+        },
+        "operator": {
+          "mean": 0.5694,
+          "median": 0.4722,
+          "pooled": 0.5714,
+          "distribution": {
+            "1-49%": 2,
+            "50-99%": 1,
+            "100%": 1,
+            "n/a": 10
+          }
+        },
+        "function": {
+          "mean": 0.6364,
+          "median": 1.0,
+          "pooled": 0.3396,
+          "distribution": {
+            "0%": 2,
+            "1-49%": 2,
+            "50-99%": 1,
+            "100%": 6,
+            "n/a": 3
+          }
+        }
+      }
+    },
+    "existing": {
+      "records": 10,
+      "mutants": {
+        "all": {
+          "caught": 27,
+          "missed": 40,
+          "timeout": 0,
+          "unviable": 39,
+          "error": 0
+        },
+        "operator": {
+          "caught": 11,
+          "missed": 6,
+          "timeout": 0,
+          "unviable": 1,
+          "error": 0
+        },
+        "function": {
+          "caught": 16,
+          "missed": 34,
+          "timeout": 0,
+          "unviable": 38,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.7355,
+          "median": 1.0,
+          "pooled": 0.403,
+          "distribution": {
+            "1-49%": 3,
+            "100%": 5,
+            "n/a": 2
+          }
+        },
+        "operator": {
+          "mean": 0.7037,
+          "median": 0.6667,
+          "pooled": 0.6471,
+          "distribution": {
+            "1-49%": 1,
+            "50-99%": 1,
+            "100%": 1,
+            "n/a": 7
+          }
+        },
+        "function": {
+          "mean": 0.724,
+          "median": 1.0,
+          "pooled": 0.32,
+          "distribution": {
+            "1-49%": 3,
+            "100%": 5,
+            "n/a": 2
+          }
+        }
+      }
+    },
+    "paired_mutation_score": {
+      "all": {
+        "generated_higher": 1,
+        "equal": 6,
+        "existing_higher": 1,
+        "n/a": 2
+      },
+      "operator": {
+        "generated_higher": 0,
+        "equal": 2,
+        "existing_higher": 1,
+        "n/a": 7
+      },
+      "function": {
+        "generated_higher": 1,
+        "equal": 6,
+        "existing_higher": 1,
+        "n/a": 2
+      }
+    },
+    "paired_mutants": {
+      "all": {
+        "generated_only": 4,
+        "existing_only": 4,
+        "both": 23,
+        "neither": 36
+      },
+      "operator": {
+        "generated_only": 2,
+        "existing_only": 3,
+        "both": 8,
+        "neither": 4
+      },
+      "function": {
+        "generated_only": 2,
+        "existing_only": 1,
+        "both": 15,
+        "neither": 32
+      }
+    }
+  },
+  "records": [
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-2018",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "1 mutant(s) listed with --Zmutate-file from file(s) cargo-mutants did not discover: tracing-subscriber/src/filter/layer_filters/mod.rs\nno existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T09:56:57.017980+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 2,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 1,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/layer_filter_on_exit_calls_filter_on_exit.rs (layer_filter_on_exit_calls_filter_on_exit)::filtered_on_exit_calls_filter_on_exit"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/filter/layer_filters/mod.rs:621:9: replace <impl Layer<S> for Filtered<L, F, S>>::on_exit with ()",
+            "file": "tracing-subscriber/src/filter/layer_filters/mod.rs",
+            "line": 621,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-2065",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T09:57:41.852479+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 8,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 6,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/scoped_does_not_clobber_global.rs (scoped_does_not_clobber_global)::scoped_default_does_not_clobber_later_global_default"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/dispatcher.rs:684:9: replace State::set_default -> DefaultGuard with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 684,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:737:9: replace <impl Drop for DefaultGuard>::drop with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 737,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/scoped_clobbers_default.rs (scoped_clobbers_default)::scoped_clobbers_global"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/dispatcher.rs:684:9: replace State::set_default -> DefaultGuard with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 684,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:737:9: replace <impl Drop for DefaultGuard>::drop with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 737,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-2593",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "60 of 61 mutant(s) sampled (mutation.max_mutants)",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:03:38.915140+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 61,
+      "changed_lines": 147,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 86,
+      "operator_mutated_lines": 3,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/global_dispatch_after_thread_access.rs (global_dispatch_after_thread_access)::global_default_visible_to_thread_that_accessed_default_earlier"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/dispatcher.rs:307:5: replace set_global_default -> Result<(), SetGlobalDefaultError> with Ok(())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 307,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:388:45: replace == with != in get_default",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 388,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:388:5: replace get_default -> T with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 388,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:45: replace == with != in get_current",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:5: replace get_current -> Option<T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:5: replace get_current -> Option<T> with Some(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:436:5: replace get_current -> Option<T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 436,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:447:5: replace get_default -> T with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 447,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:452:43: replace != with == in get_global",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 452,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:452:5: replace get_global -> &'static Dispatch with Box::leak(Box::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 452,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:469:9: replace Dispatch::none -> Self with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 469,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:490:9: replace Dispatch::registrar -> Registrar with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 490,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:508:9: replace Dispatch::downgrade -> WeakDispatch with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 508,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:515:9: replace Dispatch::subscriber -> &(dyn Subscriber +Send +Sync) with Box::leak(Box::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 515,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:531:9: replace Dispatch::register_callsite -> subscriber::Interest with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 531,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:547:9: replace Dispatch::max_level_hint -> Option<LevelFilter> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 547,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:547:9: replace Dispatch::max_level_hint -> Option<LevelFilter> with Some(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 547,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:561:9: replace Dispatch::new_span -> span::Id with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 561,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:573:9: replace Dispatch::record with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 573,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:586:9: replace Dispatch::record_follows_from with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 586,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:600:9: replace Dispatch::enabled -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 600,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:600:9: replace Dispatch::enabled -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 600,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:613:9: replace Dispatch::event with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 613,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:627:9: replace Dispatch::enter with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 627,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:638:9: replace Dispatch::exit with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 638,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:657:9: replace Dispatch::clone_span -> span::Id with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 657,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:685:9: replace Dispatch::drop_span with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 685,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:705:9: replace Dispatch::try_close -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 705,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:705:9: replace Dispatch::try_close -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 705,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:716:9: replace Dispatch::current_span -> span::Current with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 716,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:723:9: replace Dispatch::is -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 723,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:723:9: replace Dispatch::is -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 723,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:730:9: replace Dispatch::downcast_ref -> Option<&T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 730,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:730:9: replace Dispatch::downcast_ref -> Option<&T> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 730,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:743:9: replace <impl fmt::Debug for Dispatch>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 743,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:796:9: replace <impl fmt::Debug for WeakDispatch>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 796,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::from(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::from_iter([Default::default()]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::from(Default::default())])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::from_iter([Default::default()])])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::new()])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::new(Default::default())])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::from(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::from_iter([Default::default()]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::from(Arc::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::from_iter([Arc::new(Default::default())]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::new(Arc::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:847:9: replace State::set_default -> DefaultGuard with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 847,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::from(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::from_iter([Default::default()])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::new()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::new(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:902:9: replace <impl Drop for DefaultGuard>::drop with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 902,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.14814814814814814,
+        "viable": 27,
+        "operator_score": 0.3333333333333333,
+        "operator_viable": 3,
+        "function_score": 0.125,
+        "function_viable": 24
+      },
+      "existing": {
+        "cases": [
+          "tests/local_dispatch_before_init.rs (local_dispatch_before_init)::local_dispatch_before_init"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/dispatcher.rs:307:5: replace set_global_default -> Result<(), SetGlobalDefaultError> with Ok(())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 307,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:388:45: replace == with != in get_default",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 388,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:388:5: replace get_default -> T with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 388,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:45: replace == with != in get_current",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:5: replace get_current -> Option<T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:416:5: replace get_current -> Option<T> with Some(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 416,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:436:5: replace get_current -> Option<T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 436,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:447:5: replace get_default -> T with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 447,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:452:43: replace != with == in get_global",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 452,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:452:5: replace get_global -> &'static Dispatch with Box::leak(Box::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 452,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:469:9: replace Dispatch::none -> Self with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 469,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:490:9: replace Dispatch::registrar -> Registrar with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 490,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:508:9: replace Dispatch::downgrade -> WeakDispatch with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 508,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:515:9: replace Dispatch::subscriber -> &(dyn Subscriber +Send +Sync) with Box::leak(Box::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 515,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:531:9: replace Dispatch::register_callsite -> subscriber::Interest with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 531,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:547:9: replace Dispatch::max_level_hint -> Option<LevelFilter> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 547,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:547:9: replace Dispatch::max_level_hint -> Option<LevelFilter> with Some(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 547,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:561:9: replace Dispatch::new_span -> span::Id with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 561,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:573:9: replace Dispatch::record with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 573,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:586:9: replace Dispatch::record_follows_from with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 586,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:600:9: replace Dispatch::enabled -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 600,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:600:9: replace Dispatch::enabled -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 600,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:613:9: replace Dispatch::event with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 613,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:627:9: replace Dispatch::enter with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 627,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:638:9: replace Dispatch::exit with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 638,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:657:9: replace Dispatch::clone_span -> span::Id with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 657,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:685:9: replace Dispatch::drop_span with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 685,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:705:9: replace Dispatch::try_close -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 705,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:705:9: replace Dispatch::try_close -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 705,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:716:9: replace Dispatch::current_span -> span::Current with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 716,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:723:9: replace Dispatch::is -> bool with false",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 723,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:723:9: replace Dispatch::is -> bool with true",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 723,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:730:9: replace Dispatch::downcast_ref -> Option<&T> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 730,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:730:9: replace Dispatch::downcast_ref -> Option<&T> with Some(Box::leak(Box::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 730,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:743:9: replace <impl fmt::Debug for Dispatch>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 743,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:796:9: replace <impl fmt::Debug for WeakDispatch>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 796,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::from(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::from_iter([Default::default()]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from(Weak::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::from(Default::default())])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::from_iter([Default::default()])])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::new()])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::from_iter([Weak::new(Default::default())])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::from(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::from_iter([Default::default()]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:820:9: replace Kind<Arc<dyn Subscriber +Send +Sync>>::downgrade -> Kind<Weak<dyn Subscriber +Send +Sync>> with Kind::new(Weak::new(Default::default()))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 820,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with None",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::from(Arc::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::from_iter([Arc::new(Default::default())]))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::new())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:829:9: replace Kind<Weak<dyn Subscriber +Send +Sync>>::upgrade -> Option<Kind<Arc<dyn Subscriber +Send +Sync>>> with Some(Kind::new(Arc::new(Default::default())))",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 829,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:847:9: replace State::set_default -> DefaultGuard with Default::default()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 847,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::from(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::from_iter([Default::default()])",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::new()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:875:9: replace Entered<'a>::current -> Ref<'a, Dispatch> with Ref::new(Default::default())",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 875,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/dispatcher.rs:902:9: replace <impl Drop for DefaultGuard>::drop with ()",
+            "file": "tracing-core/src/dispatcher.rs",
+            "line": 902,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.2222222222222222,
+        "viable": 27,
+        "operator_score": 0.6666666666666666,
+        "operator_viable": 3,
+        "function_score": 0.16666666666666666,
+        "function_viable": 24
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-2938",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:04:42.149601+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 7,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 6,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/missed_register_callsite_deterministic.rs (missed_register_callsite_deterministic)::second_subscriber_registered_while_callsite_registering"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/callsite.rs:239:5: replace register with ()",
+            "file": "tracing-core/src/callsite.rs",
+            "line": 239,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-core/src/callsite.rs:311:9: replace DefaultCallsite::register -> Interest with Default::default()",
+            "file": "tracing-core/src/callsite.rs",
+            "line": 311,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-2966",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no mutant on the 3 changed line(s) (cargo-mutants does not mutate macro bodies, literals or attributes)\nno existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:04:42.827805+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 0,
+      "changed_lines": 3,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 0,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/prune_at_startup.rs (prune_at_startup)::prunes_old_log_files_on_construction"
+        ],
+        "mutants": [],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3144",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "1 mutant(s) listed with --Zmutate-file from file(s) cargo-mutants did not discover: tracing-subscriber/src/reload.rs",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:05:13.858766+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 4,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 1,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/reload_updates_log_max_level.rs (reload_updates_log_max_level)::reload_updates_log_max_level"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/reload.rs:309:9: replace Handle<L, S>::modify -> Result<(), Error> with Ok(())",
+            "file": "tracing-subscriber/src/reload.rs",
+            "line": 309,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/reload_max_log_level.rs (reload_max_log_level)::reload_max_log_level"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/reload.rs:309:9: replace Handle<L, S>::modify -> Result<(), Error> with Ok(())",
+            "file": "tracing-subscriber/src/reload.rs",
+            "line": 309,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3331",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "1 mutant(s) listed with --Zmutate-file from file(s) cargo-mutants did not discover: tracing-subscriber/src/registry/sharded.rs",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:06:09.436863+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 2,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 1,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/registry_exit_other_thread.rs (registry_exit_other_thread)::span_exited_on_thread_without_default_dispatcher_is_closed"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/registry/sharded.rs:302:9: replace <impl Subscriber for Registry>::exit with ()",
+            "file": "tracing-subscriber/src/registry/sharded.rs",
+            "line": 302,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/registry_span_instrument_drop.rs (registry_span_instrument_drop)::span_entered_on_different_thread_from_subscriber"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/registry/sharded.rs:302:9: replace <impl Subscriber for Registry>::exit with ()",
+            "file": "tracing-subscriber/src/registry/sharded.rs",
+            "line": 302,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3348",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:07:01.218143+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 2,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/max_log_files_zero.rs (max_log_files_zero)::max_log_files_zero_does_not_panic_and_keeps_files"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-appender/src/rolling/builder.rs:234:9: replace Builder::max_log_files -> Self with Default::default()",
+            "file": "tracing-appender/src/rolling/builder.rs",
+            "line": 234,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-appender/src/rolling/builder.rs:236:13: delete field max_files from struct Self expression in Builder::max_log_files",
+            "file": "tracing-appender/src/rolling/builder.rs",
+            "line": 236,
+            "genre": "StructField",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-appender/src/rolling/builder.rs:236:46: replace > with < in Builder::max_log_files",
+            "file": "tracing-appender/src/rolling/builder.rs",
+            "line": 236,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-appender/src/rolling/builder.rs:236:46: replace > with == in Builder::max_log_files",
+            "file": "tracing-appender/src/rolling/builder.rs",
+            "line": 236,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-appender/src/rolling/builder.rs:236:46: replace > with >= in Builder::max_log_files",
+            "file": "tracing-appender/src/rolling/builder.rs",
+            "line": 236,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.4,
+        "viable": 5,
+        "operator_score": 0.5,
+        "operator_viable": 4,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3368",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "18 mutant(s) listed with --Zmutate-file from file(s) cargo-mutants did not discover: tracing-subscriber/src/fmt/format/escape.rs, tracing-subscriber/src/fmt/format/mod.rs, tracing-subscriber/src/fmt/format/pretty.rs",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:11:42.227542+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 18,
+      "changed_lines": 55,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 36,
+      "operator_mutated_lines": 6,
+      "fallback_mutants": 18,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/ansi_escaping.rs (ansi_escaping)::test_record_error_dyn_error_ansi_escaping"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:17:9: replace <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 17,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:20:17: delete match arm '\\x1b' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 20,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:21:17: delete match arm '\\x07' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 21,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:22:17: delete match arm '\\x08' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 22,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:23:17: delete match arm '\\x0c' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 23,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:24:17: delete match arm '\\x7f' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 24,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:23: replace match guard ch as u32 >= 0x80 && ch as u32 <= 0x9f with false in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:23: replace match guard ch as u32 >= 0x80 && ch as u32 <= 0x9f with true in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "MatchArmGuard",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:33: replace >= with < in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:41: replace && with || in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:54: replace <= with > in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:41:9: replace <impl fmt::Debug for Escape<T>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 41,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:48:9: replace <impl fmt::Display for Escape<T>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 48,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1258:9: replace <impl field::Visit for DefaultVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1258,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1277:9: replace <impl field::Visit for DefaultVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1277,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1333:9: replace <impl Display for ErrorSourceList<'_>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1333,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/pretty.rs:454:9: replace <impl field::Visit for PrettyVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/pretty.rs",
+            "line": 454,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/pretty.rs:473:9: replace <impl field::Visit for PrettyVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/pretty.rs",
+            "line": 473,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5294117647058824,
+        "viable": 17,
+        "operator_score": 0.4444444444444444,
+        "operator_viable": 9,
+        "function_score": 0.625,
+        "function_viable": 8
+      },
+      "existing": {
+        "cases": [
+          "tests/ansi_escaping.rs (ansi_escaping)::test_c1_control_characters_escaping",
+          "tests/ansi_escaping.rs (ansi_escaping)::test_pretty_ansi_escaping",
+          "tests/ansi_escaping.rs (ansi_escaping)::ansi_sanitization_prevents_injection",
+          "tests/ansi_escaping.rs (ansi_escaping)::test_message_ansi_escaping"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:17:9: replace <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 17,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:20:17: delete match arm '\\x1b' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 20,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:21:17: delete match arm '\\x07' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 21,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:22:17: delete match arm '\\x08' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 22,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:23:17: delete match arm '\\x0c' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 23,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:24:17: delete match arm '\\x7f' in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 24,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:23: replace match guard ch as u32 >= 0x80 && ch as u32 <= 0x9f with false in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "MatchArmGuard",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:23: replace match guard ch as u32 >= 0x80 && ch as u32 <= 0x9f with true in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:33: replace >= with < in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:41: replace && with || in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:28:54: replace <= with > in <impl fmt::Write for EscapingWriter<'a, 'b>>::write_str",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 28,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:41:9: replace <impl fmt::Debug for Escape<T>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 41,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/escape.rs:48:9: replace <impl fmt::Display for Escape<T>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/escape.rs",
+            "line": 48,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1258:9: replace <impl field::Visit for DefaultVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1258,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1277:9: replace <impl field::Visit for DefaultVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1277,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/mod.rs:1333:9: replace <impl Display for ErrorSourceList<'_>>::fmt -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/mod.rs",
+            "line": 1333,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/pretty.rs:454:9: replace <impl field::Visit for PrettyVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/pretty.rs",
+            "line": 454,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/pretty.rs:473:9: replace <impl field::Visit for PrettyVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/pretty.rs",
+            "line": 473,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.4117647058823529,
+        "viable": 17,
+        "operator_score": 0.4444444444444444,
+        "operator_viable": 9,
+        "function_score": 0.375,
+        "function_viable": 8
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3432",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:12:35.604584+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 271,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/span.rs (span)::record_all_macro_more_values_than_fields"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/field.rs:953:9: replace FieldSet::fake_field -> Field with Default::default()",
+            "file": "tracing-core/src/field.rs",
+            "line": 953,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/metadata.rs:339:9: replace Metadata<'a>::private_fake_field -> field::Field with Default::default()",
+            "file": "tracing-core/src/metadata.rs",
+            "line": 339,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "tests/span.rs (span)::record_all_macro_records_all_fields_different_order",
+          "tests/span.rs (span)::record_all_macro_records_new_values_for_fields",
+          "tests/span.rs (span)::record_all_macro_unknown_field"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/field.rs:953:9: replace FieldSet::fake_field -> Field with Default::default()",
+            "file": "tracing-core/src/field.rs",
+            "line": 953,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-core/src/metadata.rs:339:9: replace Metadata<'a>::private_fake_field -> field::Field with Default::default()",
+            "file": "tracing-core/src/metadata.rs",
+            "line": 339,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3478",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:13:30.460364+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 11,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 3,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/option_vec_on_register_dispatch.rs (option_vec_on_register_dispatch)::some_layer_receives_on_register_dispatch",
+          "tests/option_vec_on_register_dispatch.rs (option_vec_on_register_dispatch)::vec_layers_receive_on_register_dispatch"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/layer/mod.rs:1573:9: replace <impl Layer<S> for Option<L>>::on_register_dispatch with ()",
+            "file": "tracing-subscriber/src/layer/mod.rs",
+            "line": 1573,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/option.rs (option)::on_register_dispatch_is_called",
+          "tests/vec.rs (vec)::on_register_dispatch_is_called"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-subscriber/src/layer/mod.rs:1573:9: replace <impl Layer<S> for Option<L>>::on_register_dispatch with ()",
+            "file": "tracing-subscriber/src/layer/mod.rs",
+            "line": 1573,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3630",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:15:04.505190+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 4,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/ui_target_then_parent.rs (ui_target_then_parent)::target_then_parent_or_follows_from_compiles"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-attributes/src/attr.rs:78:9: replace <impl Parse for InstrumentArgs>::parse -> syn::Result<Self> with Ok(Default::default())",
+            "file": "tracing-attributes/src/attr.rs",
+            "line": 78,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "tests/ui.rs (ui)::compile_fail",
+          "tests/ui.rs (ui)::pass"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-attributes/src/attr.rs:78:9: replace <impl Parse for InstrumentArgs>::parse -> syn::Result<Self> with Ok(Default::default())",
+            "file": "tracing-attributes/src/attr.rs",
+            "line": 78,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3654",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "11 mutant(s) listed with --Zmutate-file from file(s) cargo-mutants did not discover: tracing-subscriber/src/fmt/format/json.rs",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:19:04.486439+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 13,
+      "changed_lines": 129,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 50,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 11,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/json_error_sources.rs (json_error_sources)::json_records_error_sources_in_event_and_span_fields"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-serde/src/lib.rs:446:9: replace <impl Visit for SerdeMapVisitor<S>>::record_error with ()",
+            "file": "tracing-serde/src/lib.rs",
+            "line": 446,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-serde/src/lib.rs:469:9: replace <impl Serialize for SerializeErrorSources<'_>>::serialize -> Result<S::Ok, S::Error> with Ok(Default::default())",
+            "file": "tracing-serde/src/lib.rs",
+            "line": 469,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:386:9: replace <impl FormatFields<'a> for JsonFields>::add_fields -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 386,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:461:9: replace <impl crate::field::VisitOutput<fmt::Result> for JsonVisitor<'_>>::finish -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 461,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:483:9: replace <impl field::Visit for JsonVisitor<'_>>::record_value with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 483,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:503:9: replace <impl field::Visit for JsonVisitor<'_>>::record_f64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 503,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:509:9: replace <impl field::Visit for JsonVisitor<'_>>::record_i64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 509,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:515:9: replace <impl field::Visit for JsonVisitor<'_>>::record_u64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 515,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:521:9: replace <impl field::Visit for JsonVisitor<'_>>::record_bool with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 521,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:527:9: replace <impl field::Visit for JsonVisitor<'_>>::record_str with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 527,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:532:9: replace <impl field::Visit for JsonVisitor<'_>>::record_bytes with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 532,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:537:9: replace <impl field::Visit for JsonVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 537,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:554:9: replace <impl field::Visit for JsonVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 554,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.25,
+        "viable": 12,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.25,
+        "function_viable": 12
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (tracing_subscriber)::fmt::format::json::test::json_event_error_sources",
+          "unittests src/lib.rs (tracing_subscriber)::fmt::format::json::test::json_span_error_sources"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-serde/src/lib.rs:446:9: replace <impl Visit for SerdeMapVisitor<S>>::record_error with ()",
+            "file": "tracing-serde/src/lib.rs",
+            "line": 446,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-serde/src/lib.rs:469:9: replace <impl Serialize for SerializeErrorSources<'_>>::serialize -> Result<S::Ok, S::Error> with Ok(Default::default())",
+            "file": "tracing-serde/src/lib.rs",
+            "line": 469,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:386:9: replace <impl FormatFields<'a> for JsonFields>::add_fields -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 386,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:461:9: replace <impl crate::field::VisitOutput<fmt::Result> for JsonVisitor<'_>>::finish -> fmt::Result with Ok(Default::default())",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 461,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:483:9: replace <impl field::Visit for JsonVisitor<'_>>::record_value with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 483,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:503:9: replace <impl field::Visit for JsonVisitor<'_>>::record_f64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 503,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:509:9: replace <impl field::Visit for JsonVisitor<'_>>::record_i64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 509,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:515:9: replace <impl field::Visit for JsonVisitor<'_>>::record_u64 with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 515,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:521:9: replace <impl field::Visit for JsonVisitor<'_>>::record_bool with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 521,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:527:9: replace <impl field::Visit for JsonVisitor<'_>>::record_str with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 527,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:532:9: replace <impl field::Visit for JsonVisitor<'_>>::record_bytes with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 532,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:537:9: replace <impl field::Visit for JsonVisitor<'_>>::record_debug with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 537,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "tracing-subscriber/src/fmt/format/json.rs:554:9: replace <impl field::Visit for JsonVisitor<'_>>::record_error with ()",
+            "file": "tracing-subscriber/src/fmt/format/json.rs",
+            "line": 554,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.25,
+        "viable": 12,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.25,
+        "function_viable": 12
+      }
+    },
+    {
+      "bug_id": "github-tokio-rs-tracing-pr-3665",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-21T10:21:25.683037+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 7,
+      "changed_lines": 13,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 1,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/macros.rs (macros)::field_set_does_not_contain_field_at_index_len"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/field.rs:909:26: replace == with != in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:45: replace && with || in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with <= in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with == in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with > in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:9: replace FieldSet::contains -> bool with false",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:9: replace FieldSet::contains -> bool with true",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 7,
+        "operator_score": 1.0,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (tracing_core)::field::test::field_set_does_not_contain_fields_of_a_larger_field_set"
+        ],
+        "mutants": [
+          {
+            "name": "tracing-core/src/field.rs:909:26: replace == with != in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:45: replace && with || in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with <= in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with == in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:56: replace < with > in FieldSet::contains",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:9: replace FieldSet::contains -> bool with false",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "tracing-core/src/field.rs:909:9: replace FieldSet::contains -> bool with true",
+            "file": "tracing-core/src/field.rs",
+            "line": 909,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 7,
+        "operator_score": 1.0,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    }
+  ]
+}

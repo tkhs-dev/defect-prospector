@@ -1,0 +1,4481 @@
+{
+  "project_id": "sharkdp-bat",
+  "population": 57,
+  "sample": "37",
+  "seed": 20261219,
+  "summary": {
+    "status": {
+      "measured": 37
+    },
+    "stale": 0,
+    "outdated": 0,
+    "reach": {
+      "lines": {
+        "changed": 881,
+        "mutated": 526,
+        "operator_mutated": 149,
+        "mutated_ratio": 0.597,
+        "operator_mutated_ratio": 0.1691
+      },
+      "mutants": {
+        "listed": 203,
+        "fallback": 0,
+        "uncompiled": 1
+      },
+      "records_without_mutants": {
+        "no_changed_line": 1,
+        "only_unmutated_files": 0,
+        "nothing_to_mutate": 1,
+        "not_compiled": 0
+      }
+    },
+    "generated": {
+      "records": 37,
+      "mutants": {
+        "all": {
+          "caught": 106,
+          "missed": 89,
+          "timeout": 0,
+          "unviable": 7,
+          "error": 0
+        },
+        "operator": {
+          "caught": 51,
+          "missed": 61,
+          "timeout": 0,
+          "unviable": 0,
+          "error": 0
+        },
+        "function": {
+          "caught": 55,
+          "missed": 28,
+          "timeout": 0,
+          "unviable": 7,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.642,
+          "median": 0.75,
+          "pooled": 0.5436,
+          "distribution": {
+            "0%": 6,
+            "1-49%": 3,
+            "50-99%": 12,
+            "100%": 14,
+            "n/a": 2
+          }
+        },
+        "operator": {
+          "mean": 0.4042,
+          "median": 0.5,
+          "pooled": 0.4554,
+          "distribution": {
+            "0%": 7,
+            "1-49%": 3,
+            "50-99%": 9,
+            "100%": 3,
+            "n/a": 15
+          }
+        },
+        "function": {
+          "mean": 0.737,
+          "median": 1.0,
+          "pooled": 0.6627,
+          "distribution": {
+            "0%": 5,
+            "1-49%": 2,
+            "50-99%": 4,
+            "100%": 20,
+            "n/a": 6
+          }
+        }
+      }
+    },
+    "existing": {
+      "records": 30,
+      "mutants": {
+        "all": {
+          "caught": 118,
+          "missed": 56,
+          "timeout": 0,
+          "unviable": 5,
+          "error": 0
+        },
+        "operator": {
+          "caught": 67,
+          "missed": 36,
+          "timeout": 0,
+          "unviable": 0,
+          "error": 0
+        },
+        "function": {
+          "caught": 51,
+          "missed": 20,
+          "timeout": 0,
+          "unviable": 5,
+          "error": 0
+        }
+      },
+      "mutation_score": {
+        "all": {
+          "mean": 0.7954,
+          "median": 1.0,
+          "pooled": 0.6782,
+          "distribution": {
+            "0%": 2,
+            "1-49%": 1,
+            "50-99%": 10,
+            "100%": 15,
+            "n/a": 2
+          }
+        },
+        "operator": {
+          "mean": 0.6611,
+          "median": 0.775,
+          "pooled": 0.6505,
+          "distribution": {
+            "0%": 3,
+            "1-49%": 1,
+            "50-99%": 8,
+            "100%": 6,
+            "n/a": 12
+          }
+        },
+        "function": {
+          "mean": 0.8385,
+          "median": 1.0,
+          "pooled": 0.7183,
+          "distribution": {
+            "0%": 2,
+            "1-49%": 1,
+            "50-99%": 3,
+            "100%": 19,
+            "n/a": 5
+          }
+        }
+      }
+    },
+    "paired_mutation_score": {
+      "all": {
+        "generated_higher": 0,
+        "equal": 17,
+        "existing_higher": 11,
+        "n/a": 2
+      },
+      "operator": {
+        "generated_higher": 0,
+        "equal": 9,
+        "existing_higher": 9,
+        "n/a": 12
+      },
+      "function": {
+        "generated_higher": 0,
+        "equal": 19,
+        "existing_higher": 6,
+        "n/a": 5
+      }
+    },
+    "paired_mutants": {
+      "all": {
+        "generated_only": 0,
+        "existing_only": 27,
+        "both": 91,
+        "neither": 56
+      },
+      "operator": {
+        "generated_only": 0,
+        "existing_only": 19,
+        "both": 48,
+        "neither": 36
+      },
+      "function": {
+        "generated_only": 0,
+        "existing_only": 8,
+        "both": 43,
+        "neither": 20
+      }
+    }
+  },
+  "records": [
+    {
+      "bug_id": "github-sharkdp-bat-pr-3496",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:01:50.658147+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 21,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::style_from_cli_without_number_flag_ignored_in_loop_through_mode"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:259:9: replace App::config -> Result<Config<'_>> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:423:17: replace || with && in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 423,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:424:17: replace || with && in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 424,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 3,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::piped_output_with_line_numbers_style_flag",
+          "tests/integration_tests.rs (integration_tests)::piped_output_with_line_numbers_with_header_grid_style_flag"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:259:9: replace App::config -> Result<Config<'_>> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 259,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:423:17: replace || with && in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 423,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:424:17: replace || with && in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 424,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 3,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3524",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:03:06.046995+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 5,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::help_honors_custom_theme_from_cache"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:145:9: replace App::display_help -> Result<()> with Ok(())",
+            "file": "src/bin/bat/app.rs",
+            "line": 145,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3580",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:03:43.524997+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 14,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 12,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_subcommand_help_flag_works"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_help_shows_help_message"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3592",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:03:58.711292+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 13,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 13,
+      "operator_mutated_lines": 5,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::wrap_never_passes_chop_flag_to_less_pager_when_output_is_piped"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:276:9: replace App::config -> Result<Config<'_>> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 276,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:409:25: delete match arm Some(\"auto\") | None in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 409,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:410:56: replace || with && in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 410,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.3333333333333333,
+        "viable": 3,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3621",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:04:33.682796+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 44,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 23,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::symlink_without_extension_uses_target_extension_for_syntax"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets.rs:217:9: replace HighlightingAssets::get_syntax -> Result<SyntaxReferenceInSet<'_>> with Ok(Default::default())",
+            "file": "src/assets.rs",
+            "line": 217,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/assets.rs:242:37: replace != with == in HighlightingAssets::get_syntax",
+            "file": "src/assets.rs",
+            "line": 242,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::assets::tests::syntax_detection_for_symlinked_file_by_target_extension"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets.rs:217:9: replace HighlightingAssets::get_syntax -> Result<SyntaxReferenceInSet<'_>> with Ok(Default::default())",
+            "file": "src/assets.rs",
+            "line": 217,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/assets.rs:242:37: replace != with == in HighlightingAssets::get_syntax",
+            "file": "src/assets.rs",
+            "line": 242,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3643",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:04:54.646318+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 6,
+      "changed_lines": 10,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 10,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::diff_plain_shows_change_marker_symbols"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:575:9: replace App::forced_style_components -> Option<StyleComponents> with None",
+            "file": "src/bin/bat/app.rs",
+            "line": 575,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:575:9: replace App::forced_style_components -> Option<StyleComponents> with Some(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 575,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:592:44: replace > with < in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 592,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:592:44: replace > with == in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 592,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:592:44: replace > with >= in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 592,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:597:17: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 597,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.6666666666666666,
+        "viable": 6,
+        "operator_score": 0.5,
+        "operator_viable": 4,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3700",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:05:29.917256+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 10,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 3,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::list_themes_respects_explicit_theme_for_default_marker"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/main.rs:201:5: replace list_themes -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 201,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:372:5: replace run -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 372,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:372:5: replace run -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 372,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 3,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 3
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3706",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "1 mutant(s) dropped: file(s) not compiled by the test build (src/lessopen.rs)\nno existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:05:52.465697+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 41,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 14,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 1,
+      "generated": {
+        "cases": [
+          "tests/test_pretty_printer.rs (test_pretty_printer)::initial_reader_error_is_propagated"
+        ],
+        "mutants": [
+          {
+            "name": "src/input.rs:195:9: replace Input<'a>::open -> Result<OpenedInput<'a>> with Ok(Default::default())",
+            "file": "src/input.rs",
+            "line": 195,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/input.rs:266:9: replace InputReader<'a>::try_new -> io::Result<InputReader<'a>> with Ok(Default::default())",
+            "file": "src/input.rs",
+            "line": 266,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/input.rs:271:25: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 271,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/input.rs:273:32: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 273,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3812",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:06:51.798373+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 4,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::list_languages_tiny_terminal_width_wraps_without_underflow"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/main.rs:101:5: replace get_languages -> Result<String> with Ok(\"xyzzy\".into())",
+            "file": "src/bin/bat/main.rs",
+            "line": 101,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:101:5: replace get_languages -> Result<String> with Ok(String::new())",
+            "file": "src/bin/bat/main.rs",
+            "line": 101,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3816",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:07:16.908824+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 36,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::ignored_suffix_first_line_detection_with_stdin_file_name"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets.rs:350:9: replace HighlightingAssets::get_syntax_for_file_extension -> Result<Option<SyntaxReferenceInSet<'_>>> with Ok(None)",
+            "file": "src/assets.rs",
+            "line": 350,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets.rs:350:9: replace HighlightingAssets::get_syntax_for_file_extension -> Result<Option<SyntaxReferenceInSet<'_>>> with Ok(Some(Default::default()))",
+            "file": "src/assets.rs",
+            "line": 350,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 0.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::assets::tests::syntax_detection_ignored_suffix_falls_back_to_first_line",
+          "tests/integration_tests.rs (integration_tests)::ignored_suffix_enables_first_line_detection"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets.rs:350:9: replace HighlightingAssets::get_syntax_for_file_extension -> Result<Option<SyntaxReferenceInSet<'_>>> with Ok(None)",
+            "file": "src/assets.rs",
+            "line": 350,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/assets.rs:350:9: replace HighlightingAssets::get_syntax_for_file_extension -> Result<Option<SyntaxReferenceInSet<'_>>> with Ok(Some(Default::default()))",
+            "file": "src/assets.rs",
+            "line": 350,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3837",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no existing test case detected the bug; existing tests not analyzed",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:08:06.863203+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 4,
+      "changed_lines": 9,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 6,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_without_arguments_shows_help_and_succeeds"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:392:5: replace run -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 392,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:392:5: replace run -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 392,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:418:9: delete match arm Some((\"cache\", cache_matches)) in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 418,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 4,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 3
+      },
+      "existing": null
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3897",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no mutant on the 7 changed line(s) (cargo-mutants does not mutate macro bodies, literals or attributes)",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:08:08.072171+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 0,
+      "changed_lines": 7,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 0,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::combined_short_flags_last_occurrence_wins_in_loop_through_mode"
+        ],
+        "mutants": [],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::repeated_combined_flags_use_last_number_or_plain_flag"
+        ],
+        "mutants": [],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3908",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:08:22.545343+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 6,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 1,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::option_terminator_keeps_filename_from_number_flag_n"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:195:9: replace App::cli_matches -> ArgMatches with Default::default()",
+            "file": "src/bin/bat/app.rs",
+            "line": 195,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::attached_short_option_values_are_not_treated_as_flags",
+          "tests/integration_tests.rs (integration_tests)::option_terminator_keeps_filename_from_number_flags"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:195:9: replace App::cli_matches -> ArgMatches with Default::default()",
+            "file": "src/bin/bat/app.rs",
+            "line": 195,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-3912",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:08:36.372118+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 8,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 8,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::boolean_flags_can_be_repeated"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::boolean_flag_in_config_and_on_command_line",
+          "tests/integration_tests.rs (integration_tests)::repeated_boolean_flag_is_accepted"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4015",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:09:18.926088+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 4,
+      "changed_lines": 24,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::ansi_sgr_strike_only_is_reemitted_after_wrap"
+        ],
+        "mutants": [
+          {
+            "name": "src/vscreen.rs:162:9: replace Attributes::update_with_sgr -> bool with false",
+            "file": "src/vscreen.rs",
+            "line": 162,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:162:9: replace Attributes::update_with_sgr -> bool with true",
+            "file": "src/vscreen.rs",
+            "line": 162,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:176:17: delete match arm 9 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 176,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:179:17: delete match arm 29 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 179,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.75,
+        "viable": 4,
+        "operator_score": 0.5,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_attributes_do_not_leak_into_wrong_field",
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_strike_is_tracked_and_cleared",
+          "tests/integration_tests.rs (integration_tests)::ansi_sgr_strike_joins_attributes_when_wrapped"
+        ],
+        "mutants": [
+          {
+            "name": "src/vscreen.rs:162:9: replace Attributes::update_with_sgr -> bool with false",
+            "file": "src/vscreen.rs",
+            "line": 162,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:162:9: replace Attributes::update_with_sgr -> bool with true",
+            "file": "src/vscreen.rs",
+            "line": 162,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:176:17: delete match arm 9 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 176,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:179:17: delete match arm 29 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 179,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 4,
+        "operator_score": 1.0,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4035",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:11:27.566766+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 26,
+      "changed_lines": 99,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 89,
+      "operator_mutated_lines": 7,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "unittests src/lib.rs (bat)::assets::build_assets::acknowledgements::tests::test_normalize_license_text_with_windows_line_endings",
+          "tests/integration_tests.rs (integration_tests)::completion_exits_quietly_when_stdout_is_closed_pipe"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets/build_assets.rs:112:5: replace write_assets -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 112,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:170:5: replace asset_to_cache -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 170,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:20:5: replace build -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 20,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:40:5: replace build_theme_set -> Result<LazyThemeSet> with Ok(Default::default())",
+            "file": "src/assets/build_assets.rs",
+            "line": 40,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:71:5: replace build_syntax_set_builder -> Result<SyntaxSetBuilder> with Ok(Default::default())",
+            "file": "src/assets/build_assets.rs",
+            "line": 71,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:95:5: replace print_unlinked_contexts -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 95,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:96:8: delete ! in print_unlinked_contexts",
+            "file": "src/assets/build_assets.rs",
+            "line": 96,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:13:5: replace clear_assets -> Result<()> with Ok(())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 13,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:48:5: replace clear_asset -> Result<()> with Ok(())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 48,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:21: replace match guard err.kind() == io::ErrorKind::NotFound with false in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:21: replace match guard err.kind() == io::ErrorKind::NotFound with true in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:32: replace == with != in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/config.rs:33:5: replace generate_config_file -> bat::error::Result<()> with Ok(())",
+            "file": "src/bin/bat/config.rs",
+            "line": 33,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:266:5: replace set_terminal_title_to -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 266,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:290:5: replace run_controller -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 290,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:290:5: replace run_controller -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 290,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:292:27: replace != with == in run_controller",
+            "file": "src/bin/bat/main.rs",
+            "line": 292,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:292:48: replace && with || in run_controller",
+            "file": "src/bin/bat/main.rs",
+            "line": 292,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:300:5: replace invoke_bugreport -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 300,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:384:5: replace run -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 384,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:384:5: replace run -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 384,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:399:13: delete match arm \"bash\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 399,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:400:13: delete match arm \"fish\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 400,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:401:13: delete match arm \"ps1\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 401,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:402:13: delete match arm \"zsh\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 402,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:68:5: replace run_cache_subcommand -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.07692307692307693,
+        "viable": 26,
+        "operator_score": 0.1,
+        "operator_viable": 10,
+        "function_score": 0.0625,
+        "function_viable": 16
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::auxiliary_output_does_not_panic_on_closed_stdout",
+          "tests/integration_tests.rs (integration_tests)::completion_does_not_panic_on_closed_stdout"
+        ],
+        "mutants": [
+          {
+            "name": "src/assets/build_assets.rs:112:5: replace write_assets -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 112,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:170:5: replace asset_to_cache -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 170,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:20:5: replace build -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 20,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:40:5: replace build_theme_set -> Result<LazyThemeSet> with Ok(Default::default())",
+            "file": "src/assets/build_assets.rs",
+            "line": 40,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:71:5: replace build_syntax_set_builder -> Result<SyntaxSetBuilder> with Ok(Default::default())",
+            "file": "src/assets/build_assets.rs",
+            "line": 71,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:95:5: replace print_unlinked_contexts -> Result<()> with Ok(())",
+            "file": "src/assets/build_assets.rs",
+            "line": 95,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/assets/build_assets.rs:96:8: delete ! in print_unlinked_contexts",
+            "file": "src/assets/build_assets.rs",
+            "line": 96,
+            "genre": "UnaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:13:5: replace clear_assets -> Result<()> with Ok(())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 13,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:48:5: replace clear_asset -> Result<()> with Ok(())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 48,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:21: replace match guard err.kind() == io::ErrorKind::NotFound with false in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:21: replace match guard err.kind() == io::ErrorKind::NotFound with true in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "MatchArmGuard",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:50:32: replace == with != in clear_asset",
+            "file": "src/bin/bat/assets.rs",
+            "line": 50,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/config.rs:33:5: replace generate_config_file -> bat::error::Result<()> with Ok(())",
+            "file": "src/bin/bat/config.rs",
+            "line": 33,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:266:5: replace set_terminal_title_to -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 266,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:290:5: replace run_controller -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 290,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:290:5: replace run_controller -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 290,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:292:27: replace != with == in run_controller",
+            "file": "src/bin/bat/main.rs",
+            "line": 292,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:292:48: replace && with || in run_controller",
+            "file": "src/bin/bat/main.rs",
+            "line": 292,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:300:5: replace invoke_bugreport -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 300,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:384:5: replace run -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 384,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:384:5: replace run -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 384,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/main.rs:399:13: delete match arm \"bash\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 399,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:400:13: delete match arm \"fish\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 400,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:401:13: delete match arm \"ps1\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 401,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:402:13: delete match arm \"zsh\" in run",
+            "file": "src/bin/bat/main.rs",
+            "line": 402,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:68:5: replace run_cache_subcommand -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.19230769230769232,
+        "viable": 26,
+        "operator_score": 0.4,
+        "operator_viable": 10,
+        "function_score": 0.0625,
+        "function_viable": 16
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4048",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:12:14.639323+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 18,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 9,
+      "operator_mutated_lines": 3,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::bat_error_prefix_has_no_escape_codes_with_no_color_missing_file"
+        ],
+        "mutants": [
+          {
+            "name": "src/error.rs:60:53: delete ! in paint_prefix",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:60:5: replace paint_prefix -> String with \"xyzzy\".into()",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:60:5: replace paint_prefix -> String with String::new()",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:68:5: replace default_error_handler with ()",
+            "file": "src/error.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:74:9: delete match arm Error::SerdeYamlError(_) in default_error_handler",
+            "file": "src/error.rs",
+            "line": 74,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.8,
+        "viable": 5,
+        "operator_score": 0.5,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::bat_error_respects_no_color",
+          "tests/integration_tests.rs (integration_tests)::bat_warning_respects_no_color"
+        ],
+        "mutants": [
+          {
+            "name": "src/error.rs:60:53: delete ! in paint_prefix",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:60:5: replace paint_prefix -> String with \"xyzzy\".into()",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:60:5: replace paint_prefix -> String with String::new()",
+            "file": "src/error.rs",
+            "line": 60,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:68:5: replace default_error_handler with ()",
+            "file": "src/error.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/error.rs:74:9: delete match arm Error::SerdeYamlError(_) in default_error_handler",
+            "file": "src/error.rs",
+            "line": 74,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.8,
+        "viable": 5,
+        "operator_score": 0.5,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4076",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:13:03.136570+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 8,
+      "changed_lines": 4,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "unittests src/lib.rs (bat)::assets::build_assets::acknowledgements::tests::test_normalize_license_text_with_windows_line_endings",
+          "tests/integration_tests.rs (integration_tests)::utf16be_three_lines_keep_line_numbers"
+        ],
+        "mutants": [
+          {
+            "name": "src/input.rs:272:9: replace InputReader<'a>::try_new -> io::Result<InputReader<'a>> with Ok(Default::default())",
+            "file": "src/input.rs",
+            "line": 272,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/input.rs:294:32: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 294,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/input.rs:298:13: replace && with || in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:16: delete ! in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:35: replace % with + in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:35: replace % with / in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:39: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:44: replace && with || in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.7142857142857143,
+        "viable": 7,
+        "operator_score": 0.7142857142857143,
+        "operator_viable": 7,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::utf16be_first_line_not_merged_with_second"
+        ],
+        "mutants": [
+          {
+            "name": "src/input.rs:272:9: replace InputReader<'a>::try_new -> io::Result<InputReader<'a>> with Ok(Default::default())",
+            "file": "src/input.rs",
+            "line": 272,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/input.rs:294:32: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 294,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/input.rs:298:13: replace && with || in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:16: delete ! in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:35: replace % with + in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:35: replace % with / in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:39: replace == with != in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/input.rs:298:44: replace && with || in InputReader<'a>::try_new",
+            "file": "src/input.rs",
+            "line": 298,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.7142857142857143,
+        "viable": 7,
+        "operator_score": 0.7142857142857143,
+        "operator_viable": 7,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4084",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:15:50.365960+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 20,
+      "changed_lines": 52,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 45,
+      "operator_mutated_lines": 22,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::number_nonblank_line_range_uses_file_line_numbers_regression"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:278:9: replace Controller<'_>::print_file_ranges -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 278,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:307:41: replace += with *= in Controller<'_>::print_file_ranges",
+            "file": "src/controller.rs",
+            "line": 307,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:307:41: replace += with -= in Controller<'_>::print_file_ranges",
+            "file": "src/controller.rs",
+            "line": 307,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/decorations.rs:24:9: replace Decoration::uses_displayed_line_number -> bool with true",
+            "file": "src/decorations.rs",
+            "line": 24,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/decorations.rs:86:9: replace <impl Decoration for LineNumberDecoration>::uses_displayed_line_number -> bool with false",
+            "file": "src/decorations.rs",
+            "line": 86,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:762:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 762,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:763:13: delete match arm Some(ContentType::UTF_16LE) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 763,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:768:13: delete match arm Some(ContentType::UTF_16BE) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 768,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:773:48: replace == with != in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:773:57: replace || with && in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:773:62: replace == with != in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:817:40: replace && with || in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 817,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:817:43: delete ! in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 817,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:818:38: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 818,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:818:38: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 818,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:820:38: delete ! in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 820,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with < in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with == in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with >= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:983:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 983,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.75,
+        "viable": 20,
+        "operator_score": 0.75,
+        "operator_viable": 16,
+        "function_score": 0.75,
+        "function_viable": 4
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::number_nonblank_line_range_uses_file_line_numbers",
+          "tests/integration_tests.rs (integration_tests)::number_nonblank_show_all_skips_blank_lines",
+          "tests/integration_tests.rs (integration_tests)::number_nonblank_highlight_line_uses_file_line_numbers",
+          "tests/number_nonblank_changes.rs (number_nonblank_changes)::number_nonblank_keeps_git_changes_on_file_lines"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:278:9: replace Controller<'_>::print_file_ranges -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 278,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:307:41: replace += with *= in Controller<'_>::print_file_ranges",
+            "file": "src/controller.rs",
+            "line": 307,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:307:41: replace += with -= in Controller<'_>::print_file_ranges",
+            "file": "src/controller.rs",
+            "line": 307,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/decorations.rs:24:9: replace Decoration::uses_displayed_line_number -> bool with true",
+            "file": "src/decorations.rs",
+            "line": 24,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/decorations.rs:86:9: replace <impl Decoration for LineNumberDecoration>::uses_displayed_line_number -> bool with false",
+            "file": "src/decorations.rs",
+            "line": 86,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:762:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 762,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:763:13: delete match arm Some(ContentType::UTF_16LE) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 763,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:768:13: delete match arm Some(ContentType::UTF_16BE) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 768,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:773:48: replace == with != in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:773:57: replace || with && in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:773:62: replace == with != in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 773,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:817:40: replace && with || in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 817,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:817:43: delete ! in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 817,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:818:38: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 818,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:818:38: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 818,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:820:38: delete ! in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 820,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with < in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with == in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:876:29: replace > with >= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 876,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:983:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 983,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.8,
+        "viable": 20,
+        "operator_score": 0.75,
+        "operator_viable": 16,
+        "function_score": 1.0,
+        "function_viable": 4
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4098",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:16:18.002383+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 3,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 3,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cjk_char_wrapped_at_terminal_width_one_with_highlight_line_does_not_panic"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:656:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 656,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:825:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 825,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::wide_char_at_terminal_width_one_with_background_does_not_panic"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:656:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 656,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:825:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 825,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 0.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4102",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:16:35.267078+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 5,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 5,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::repeated_valued_option_is_accepted_regression"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::repeated_valued_option_is_accepted",
+          "tests/integration_tests.rs (integration_tests)::valued_option_in_config_can_be_overridden_on_command_line"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4103",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:16:51.822013+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 4,
+      "changed_lines": 7,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 5,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::config_file_leading_bom_before_comment_with_lf"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/config.rs:107:5: replace get_args_from_config_file -> Result<Vec<OsString>, shell_words::ParseError> with Ok(vec![Default::default()])",
+            "file": "src/bin/bat/config.rs",
+            "line": 107,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:107:5: replace get_args_from_config_file -> Result<Vec<OsString>, shell_words::ParseError> with Ok(vec![])",
+            "file": "src/bin/bat/config.rs",
+            "line": 107,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:142:5: replace strip_bom -> &str with \"\"",
+            "file": "src/bin/bat/config.rs",
+            "line": 142,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:142:5: replace strip_bom -> &str with \"xyzzy\"",
+            "file": "src/bin/bat/config.rs",
+            "line": 142,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 4,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 4
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::config_file_with_utf8_bom"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/config.rs:107:5: replace get_args_from_config_file -> Result<Vec<OsString>, shell_words::ParseError> with Ok(vec![Default::default()])",
+            "file": "src/bin/bat/config.rs",
+            "line": 107,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:107:5: replace get_args_from_config_file -> Result<Vec<OsString>, shell_words::ParseError> with Ok(vec![])",
+            "file": "src/bin/bat/config.rs",
+            "line": 107,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:142:5: replace strip_bom -> &str with \"\"",
+            "file": "src/bin/bat/config.rs",
+            "line": 142,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/config.rs:142:5: replace strip_bom -> &str with \"xyzzy\"",
+            "file": "src/bin/bat/config.rs",
+            "line": 142,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 4,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 4
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4108",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:17:42.261042+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 5,
+      "changed_lines": 15,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 11,
+      "operator_mutated_lines": 6,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "unittests src/lib.rs (bat)::assets::build_assets::acknowledgements::tests::test_append_to_acknowledgements_adds_newline_if_missing",
+          "unittests src/lib.rs (bat)::assets::build_assets::acknowledgements::tests::test_normalize_license_text",
+          "tests/integration_tests.rs (integration_tests)::character_wrapping_keeps_emoji_sequence_together"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:54:5: replace grapheme_width -> usize with 0",
+            "file": "src/printer.rs",
+            "line": 54,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:54:5: replace grapheme_width -> usize with 1",
+            "file": "src/printer.rs",
+            "line": 54,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:664:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 664,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:833:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 833,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:856:46: replace && with || in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 856,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.4,
+        "viable": 5,
+        "operator_score": 0.5,
+        "operator_viable": 2,
+        "function_score": 0.3333333333333333,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::unicode_emoji_word_wrap_remainder",
+          "tests/integration_tests.rs (integration_tests)::unicode_emoji_wrap",
+          "tests/integration_tests.rs (integration_tests)::unicode_emoji_wrap_with_syntax_highlighting"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:54:5: replace grapheme_width -> usize with 0",
+            "file": "src/printer.rs",
+            "line": 54,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:54:5: replace grapheme_width -> usize with 1",
+            "file": "src/printer.rs",
+            "line": 54,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:664:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 664,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:833:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 833,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:856:46: replace && with || in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 856,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 5,
+        "operator_score": 1.0,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4111",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:18:14.403718+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 68,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 5,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/syntax_mapping_ignored_suffix.rs (syntax_mapping_ignored_suffix)::path_mapping_applies_to_file_with_ignored_suffix"
+        ],
+        "mutants": [
+          {
+            "name": "src/syntax_mapping.rs:164:9: replace SyntaxMapping<'a>::get_syntax_for -> Option<MappingTarget<'a>> with None",
+            "file": "src/syntax_mapping.rs",
+            "line": 164,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/syntax_mapping.rs:164:9: replace SyntaxMapping<'a>::get_syntax_for -> Option<MappingTarget<'a>> with Some(Default::default())",
+            "file": "src/syntax_mapping.rs",
+            "line": 164,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::syntax_mapping::tests::custom_mappings_with_ignored_suffix_preserve_paths",
+          "unittests src/lib.rs (bat)::syntax_mapping::tests::custom_mappings_with_ignored_suffix_preserve_precedence",
+          "tests/integration_tests.rs (integration_tests)::map_syntax_paths_and_ignored_suffix_work_together"
+        ],
+        "mutants": [
+          {
+            "name": "src/syntax_mapping.rs:164:9: replace SyntaxMapping<'a>::get_syntax_for -> Option<MappingTarget<'a>> with None",
+            "file": "src/syntax_mapping.rs",
+            "line": 164,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/syntax_mapping.rs:164:9: replace SyntaxMapping<'a>::get_syntax_for -> Option<MappingTarget<'a>> with Some(Default::default())",
+            "file": "src/syntax_mapping.rs",
+            "line": 164,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4112",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:18:34.572887+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 6,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::config_stays_active_for_no_config_filename_after_double_dash"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:200:9: replace App::matches -> Result<ArgMatches> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 200,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:201:47: replace || with && in App::matches",
+            "file": "src/bin/bat/app.rs",
+            "line": 201,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::config_terminator_filenames_preserve_config_and_bat_opts",
+          "tests/integration_tests.rs (integration_tests)::config_terminator_help_filenames_preserve_config_errors"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:200:9: replace App::matches -> Result<ArgMatches> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 200,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:201:47: replace || with && in App::matches",
+            "file": "src/bin/bat/app.rs",
+            "line": 201,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 2,
+        "operator_score": 0.0,
+        "operator_viable": 1,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4116",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:20:11.381049+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 9,
+      "changed_lines": 16,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 14,
+      "operator_mutated_lines": 6,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::quiet_empty_no_padding_after_multiple_leading_empty_files"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:121:28: delete ! in Controller<'_>::run_with_error_handler",
+            "file": "src/controller.rs",
+            "line": 121,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:128:16: delete ! in Controller<'_>::run_with_error_handler",
+            "file": "src/controller.rs",
+            "line": 128,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:159:9: replace Controller<'_>::print_input -> Result<bool> with Ok(false)",
+            "file": "src/controller.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:159:9: replace Controller<'_>::print_input -> Result<bool> with Ok(true)",
+            "file": "src/controller.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:177:17: delete match arm crate::input::OpenedInputKind::OrdinaryFile(ref path) in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 177,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/controller.rs:221:47: replace && with || in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 221,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/controller.rs:232:12: delete ! in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 232,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:56:9: replace Controller<'_>::run_with_error_handler -> Result<bool> with Ok(false)",
+            "file": "src/controller.rs",
+            "line": 56,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:56:9: replace Controller<'_>::run_with_error_handler -> Result<bool> with Ok(true)",
+            "file": "src/controller.rs",
+            "line": 56,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.7777777777777778,
+        "viable": 9,
+        "operator_score": 0.6,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 4
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::diff_no_padding_before_first_changed_file",
+          "tests/integration_tests.rs (integration_tests)::quiet_empty_no_padding_before_first_printed_file",
+          "tests/integration_tests.rs (integration_tests)::quiet_empty_no_rule_before_first_printed_file"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:121:28: delete ! in Controller<'_>::run_with_error_handler",
+            "file": "src/controller.rs",
+            "line": 121,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:128:16: delete ! in Controller<'_>::run_with_error_handler",
+            "file": "src/controller.rs",
+            "line": 128,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:159:9: replace Controller<'_>::print_input -> Result<bool> with Ok(false)",
+            "file": "src/controller.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:159:9: replace Controller<'_>::print_input -> Result<bool> with Ok(true)",
+            "file": "src/controller.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:177:17: delete match arm crate::input::OpenedInputKind::OrdinaryFile(ref path) in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 177,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:221:47: replace && with || in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 221,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/controller.rs:232:12: delete ! in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 232,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:56:9: replace Controller<'_>::run_with_error_handler -> Result<bool> with Ok(false)",
+            "file": "src/controller.rs",
+            "line": 56,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:56:9: replace Controller<'_>::run_with_error_handler -> Result<bool> with Ok(true)",
+            "file": "src/controller.rs",
+            "line": 56,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.8888888888888888,
+        "viable": 9,
+        "operator_score": 0.8,
+        "operator_viable": 5,
+        "function_score": 1.0,
+        "function_viable": 4
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4131",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:20:55.299294+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 6,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 4,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_auto_build_theme_in_nested_subfolder"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/assets.rs:109:5: replace dir_has_files -> bool with false",
+            "file": "src/bin/bat/assets.rs",
+            "line": 109,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:109:5: replace dir_has_files -> bool with true",
+            "file": "src/bin/bat/assets.rs",
+            "line": 109,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.5,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_auto_build_on_first_run"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/assets.rs:109:5: replace dir_has_files -> bool with false",
+            "file": "src/bin/bat/assets.rs",
+            "line": 109,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:109:5: replace dir_has_files -> bool with true",
+            "file": "src/bin/bat/assets.rs",
+            "line": 109,
+            "genre": "FnValue",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 2,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 0.5,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4140",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:24:26.431974+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 32,
+      "changed_lines": 85,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 79,
+      "operator_mutated_lines": 31,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::word_wrap_does_not_split_a_word_that_follows_an_escape_sequence"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![0]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![1]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:535:40: replace && with || in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 535,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:536:31: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 536,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:536:31: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 536,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:542:32: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 542,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:542:32: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 542,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:548:48: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 548,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:548:48: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 548,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:549:52: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 549,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:549:52: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 549,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with < in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with == in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with >= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:556:74: replace == with != in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 556,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with < in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with == in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with >= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:564:27: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 564,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:564:27: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 564,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:749:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 749,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:921:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 921,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:942:51: replace + with * in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:51: replace + with - in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with < in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with == in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with >= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:944:48: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 944,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:944:48: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 944,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:995:47: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 995,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:995:47: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 995,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.5,
+        "viable": 32,
+        "operator_score": 0.42857142857142855,
+        "operator_viable": 28,
+        "function_score": 1.0,
+        "function_viable": 4
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::word_wrap_breaks_at_whitespace_before_an_escape_sequence",
+          "tests/integration_tests.rs (integration_tests)::word_wrap_drops_all_whitespace_at_the_break",
+          "tests/integration_tests.rs (integration_tests)::word_wrap_drops_whitespace_that_overflows_the_line",
+          "tests/integration_tests.rs (integration_tests)::word_wrap_breaks_at_whitespace_in_an_earlier_highlighted_token"
+        ],
+        "mutants": [
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![0]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![1]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:517:9: replace InteractivePrinter<'a>::word_wrap_breaks -> Vec<usize> with vec![]",
+            "file": "src/printer.rs",
+            "line": 517,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:535:40: replace && with || in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 535,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:536:31: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 536,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:536:31: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 536,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:542:32: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 542,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:542:32: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 542,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:548:48: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 548,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:548:48: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 548,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:549:52: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 549,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:549:52: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 549,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with < in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with == in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:552:35: replace > with >= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 552,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:556:74: replace == with != in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 556,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with < in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with == in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:559:39: replace > with >= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 559,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:564:27: replace += with *= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 564,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:564:27: replace += with -= in InteractivePrinter<'a>::word_wrap_breaks",
+            "file": "src/printer.rs",
+            "line": 564,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:749:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 749,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:921:25: delete match arm EscapeSequence::Text(text) in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 921,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:942:51: replace + with * in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:51: replace + with - in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with < in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with == in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:942:56: replace > with >= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 942,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:944:48: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 944,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:944:48: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 944,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:995:47: replace += with *= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 995,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:995:47: replace += with -= in <impl Printer for InteractivePrinter<'_>>::print_line",
+            "file": "src/printer.rs",
+            "line": 995,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.59375,
+        "viable": 32,
+        "operator_score": 0.5357142857142857,
+        "operator_viable": 28,
+        "function_score": 1.0,
+        "function_viable": 4
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4141",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:26:16.031527+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 15,
+      "changed_lines": 55,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 36,
+      "operator_mutated_lines": 5,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::sanitize_always_sanitizes_piped_output_with_bell_and_osc"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:272:9: replace App::config -> Result<Config<'_>> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 272,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:468:17: delete match arm Some(\"always\") in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 468,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:470:17: delete match arm Some(\"auto\") in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 470,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/pretty_printer.rs:199:9: replace PrettyPrinter<'a>::sanitize -> &mut Self with Box::leak(Box::new(Default::default()))",
+            "file": "src/pretty_printer.rs",
+            "line": 199,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:159:9: replace <impl Printer for SimplePrinter<'_>>::print_header -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:180:9: replace <impl Printer for SimplePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 180,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:686:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 686,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Borrowed(\"\")",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Borrowed(\"xyzzy\")",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Owned(\"\".to_owned())",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Owned(\"xyzzy\".to_owned())",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:69:9: delete match arm Some(ContentType::UTF_16LE) in decode_line",
+            "file": "src/printer.rs",
+            "line": 69,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:70:9: delete match arm Some(ContentType::UTF_16BE) in decode_line",
+            "file": "src/printer.rs",
+            "line": 70,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:73:28: replace == with != in decode_line",
+            "file": "src/printer.rs",
+            "line": 73,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5333333333333333,
+        "viable": 15,
+        "operator_score": 0.2,
+        "operator_viable": 5,
+        "function_score": 0.7,
+        "function_viable": 10
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::sanitize_always_decodes_piped_output",
+          "tests/integration_tests.rs (integration_tests)::sanitize_always_sanitizes_piped_output",
+          "tests/integration_tests.rs (integration_tests)::sanitize_auto_sanitizes_plain_text_on_terminal"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:272:9: replace App::config -> Result<Config<'_>> with Ok(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 272,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:468:17: delete match arm Some(\"always\") in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 468,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:470:17: delete match arm Some(\"auto\") in App::config",
+            "file": "src/bin/bat/app.rs",
+            "line": 470,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/clap_app.rs:22:5: replace build_app -> Command with Default::default()",
+            "file": "src/bin/bat/clap_app.rs",
+            "line": 22,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/pretty_printer.rs:199:9: replace PrettyPrinter<'a>::sanitize -> &mut Self with Box::leak(Box::new(Default::default()))",
+            "file": "src/pretty_printer.rs",
+            "line": 199,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:159:9: replace <impl Printer for SimplePrinter<'_>>::print_header -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 159,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:180:9: replace <impl Printer for SimplePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 180,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:686:9: replace <impl Printer for InteractivePrinter<'_>>::print_line -> Result<()> with Ok(())",
+            "file": "src/printer.rs",
+            "line": 686,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Borrowed(\"\")",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Borrowed(\"xyzzy\")",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Owned(\"\".to_owned())",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:68:5: replace decode_line -> Cow<'_, str> with Cow::Owned(\"xyzzy\".to_owned())",
+            "file": "src/printer.rs",
+            "line": 68,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:69:9: delete match arm Some(ContentType::UTF_16LE) in decode_line",
+            "file": "src/printer.rs",
+            "line": 69,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/printer.rs:70:9: delete match arm Some(ContentType::UTF_16BE) in decode_line",
+            "file": "src/printer.rs",
+            "line": 70,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/printer.rs:73:28: replace == with != in decode_line",
+            "file": "src/printer.rs",
+            "line": 73,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.8666666666666667,
+        "viable": 15,
+        "operator_score": 0.8,
+        "operator_viable": 5,
+        "function_score": 0.9,
+        "function_viable": 10
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4143",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "no changed line of code in a Rust source file (whitespace, comment or non-Rust changes only)",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:26:16.675770+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 0,
+      "changed_lines": 0,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 0,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::diff_works_in_sha256_repository"
+        ],
+        "mutants": [],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::diff::tests::diff_is_calculated_in_sha256_repository"
+        ],
+        "mutants": [],
+        "score": null,
+        "viable": 0,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4148",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:26:52.850305+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 2,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::diff_untracked_file_prints_no_empty_frame"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:151:9: replace Controller<'_>::print_input -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 151,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/controller.rs:169:17: delete match arm crate::input::OpenedInputKind::OrdinaryFile(ref path) in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 169,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/controller.rs:175:25: replace && with || in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 175,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 3,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::diff_skips_files_without_git_information"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:151:9: replace Controller<'_>::print_input -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 151,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:169:17: delete match arm crate::input::OpenedInputKind::OrdinaryFile(ref path) in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 169,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/controller.rs:175:25: replace && with || in Controller<'_>::print_input",
+            "file": "src/controller.rs",
+            "line": 175,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 3,
+        "operator_score": 1.0,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4151",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:27:41.213330+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 8,
+      "changed_lines": 18,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 18,
+      "operator_mutated_lines": 4,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::piped_color_always_decorations_auto_hides_style_components"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:579:9: replace App::forced_style_components -> Option<StyleComponents> with None",
+            "file": "src/bin/bat/app.rs",
+            "line": 579,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:579:9: replace App::forced_style_components -> Option<StyleComponents> with Some(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 579,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:609:12: delete ! in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 609,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:610:13: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 610,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:610:28: replace != with == in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 610,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:611:13: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 611,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:611:16: delete ! in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 611,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:617:17: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 617,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 8,
+        "operator_score": 0.5,
+        "operator_viable": 6,
+        "function_score": 0.5,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::piped_output_with_color_always_and_auto_decorations_is_plain",
+          "tests/integration_tests.rs (integration_tests)::piped_output_with_color_always_ignores_style_decorations_when_auto"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:579:9: replace App::forced_style_components -> Option<StyleComponents> with None",
+            "file": "src/bin/bat/app.rs",
+            "line": 579,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:579:9: replace App::forced_style_components -> Option<StyleComponents> with Some(Default::default())",
+            "file": "src/bin/bat/app.rs",
+            "line": 579,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:609:12: delete ! in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 609,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:610:13: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 610,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:610:28: replace != with == in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 610,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:611:13: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 611,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:611:16: delete ! in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 611,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:617:17: replace && with || in App::forced_style_components",
+            "file": "src/bin/bat/app.rs",
+            "line": 617,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.5,
+        "viable": 8,
+        "operator_score": 0.5,
+        "operator_viable": 6,
+        "function_score": 0.5,
+        "function_viable": 2
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4157",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:27:59.841992+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 2,
+      "changed_lines": 6,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 5,
+      "operator_mutated_lines": 1,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_stale_metadata_list_languages_with_no_custom_assets"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/assets.rs:24:5: replace assets_from_cache_or_binary -> Result<HighlightingAssets> with Ok(Default::default())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 24,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:24:8: delete ! in assets_from_cache_or_binary",
+            "file": "src/bin/bat/assets.rs",
+            "line": 24,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::cache_incompatible_metadata_ignored_with_no_custom_assets",
+          "tests/integration_tests.rs (integration_tests)::cache_malformed_metadata_ignored_with_no_custom_assets"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/assets.rs:24:5: replace assets_from_cache_or_binary -> Result<HighlightingAssets> with Ok(Default::default())",
+            "file": "src/bin/bat/assets.rs",
+            "line": 24,
+            "genre": "FnValue",
+            "outcome": "unviable"
+          },
+          {
+            "name": "src/bin/bat/assets.rs:24:8: delete ! in assets_from_cache_or_binary",
+            "file": "src/bin/bat/assets.rs",
+            "line": 24,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": 1.0,
+        "operator_viable": 1,
+        "function_score": null,
+        "function_viable": 0
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4166",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:28:24.261965+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 16,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 13,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::map_syntax_unknown_target_fails_with_color_never"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/main.rs:301:5: replace validate_requested_syntax -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 301,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:321:5: replace run_controller -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 321,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:321:5: replace run_controller -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 321,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 3,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 3
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::unknown_map_syntax_is_rejected_without_highlighting"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/main.rs:301:5: replace validate_requested_syntax -> Result<()> with Ok(())",
+            "file": "src/bin/bat/main.rs",
+            "line": 301,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:321:5: replace run_controller -> Result<bool> with Ok(false)",
+            "file": "src/bin/bat/main.rs",
+            "line": 321,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/main.rs:321:5: replace run_controller -> Result<bool> with Ok(true)",
+            "file": "src/bin/bat/main.rs",
+            "line": 321,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 3,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 3
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4190",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:28:46.250194+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 3,
+      "changed_lines": 2,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 2,
+      "operator_mutated_lines": 2,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::help_without_colorterm_avoids_24bit_escapes"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:146:9: replace App::display_help -> Result<()> with Ok(())",
+            "file": "src/bin/bat/app.rs",
+            "line": 146,
+            "genre": "FnValue",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:175:13: delete field colored_output from struct Config expression in App::display_help",
+            "file": "src/bin/bat/app.rs",
+            "line": 175,
+            "genre": "StructField",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/bin/bat/app.rs:176:13: delete field true_color from struct Config expression in App::display_help",
+            "file": "src/bin/bat/app.rs",
+            "line": 176,
+            "genre": "StructField",
+            "outcome": "missed"
+          }
+        ],
+        "score": 0.0,
+        "viable": 3,
+        "operator_score": 0.0,
+        "operator_viable": 2,
+        "function_score": 0.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::help_uses_24bit_colors_only_on_truecolor_terminals"
+        ],
+        "mutants": [
+          {
+            "name": "src/bin/bat/app.rs:146:9: replace App::display_help -> Result<()> with Ok(())",
+            "file": "src/bin/bat/app.rs",
+            "line": 146,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:175:13: delete field colored_output from struct Config expression in App::display_help",
+            "file": "src/bin/bat/app.rs",
+            "line": 175,
+            "genre": "StructField",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/bin/bat/app.rs:176:13: delete field true_color from struct Config expression in App::display_help",
+            "file": "src/bin/bat/app.rs",
+            "line": 176,
+            "genre": "StructField",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 3,
+        "operator_score": 1.0,
+        "operator_viable": 2,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4199",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:29:05.373644+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 1,
+      "changed_lines": 7,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 7,
+      "operator_mutated_lines": 0,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::highlight_line_last_line_from_end_matches_absolute"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:267:9: replace Controller<'_>::print_file_ranges -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 267,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      },
+      "existing": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::highlight_line_offset_from_end"
+        ],
+        "mutants": [
+          {
+            "name": "src/controller.rs:267:9: replace Controller<'_>::print_file_ranges -> Result<()> with Ok(())",
+            "file": "src/controller.rs",
+            "line": 267,
+            "genre": "FnValue",
+            "outcome": "caught"
+          }
+        ],
+        "score": 1.0,
+        "viable": 1,
+        "operator_score": null,
+        "operator_viable": 0,
+        "function_score": 1.0,
+        "function_viable": 1
+      }
+    },
+    {
+      "bug_id": "github-sharkdp-bat-pr-4218",
+      "status": "measured",
+      "stale": false,
+      "outdated": false,
+      "method_version": 2,
+      "detail": "",
+      "tool": "cargo-mutants 27.1.0",
+      "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "measured_at": "2026-12-20T16:30:40.960992+00:00",
+      "ignore_whitespace": true,
+      "mutants_listed": 12,
+      "changed_lines": 139,
+      "unmutated_file_lines": 0,
+      "mutated_lines": 56,
+      "operator_mutated_lines": 36,
+      "fallback_mutants": 0,
+      "uncompiled_mutants": 0,
+      "generated": {
+        "cases": [
+          "tests/integration_tests.rs (integration_tests)::ansi_sgr_colon_form_truecolor_keeps_bold_when_wrapped"
+        ],
+        "mutants": [
+          {
+            "name": "src/vscreen.rs:198:9: replace Attributes::update_with_sgr -> bool with false",
+            "file": "src/vscreen.rs",
+            "line": 198,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:198:9: replace Attributes::update_with_sgr -> bool with true",
+            "file": "src/vscreen.rs",
+            "line": 198,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:216:17: delete match arm 4 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 216,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/vscreen.rs:220:42: replace == with != in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 220,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/vscreen.rs:222:17: delete match arm 38 | 48 | 58 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 222,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:230:25: delete match arm 5 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 230,
+            "genre": "MatchArm",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/vscreen.rs:238:25: delete match arm 2 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 238,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:241:45: delete ! in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 241,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with < in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with == in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with >= in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:248:42: replace != with == in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 248,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.6666666666666666,
+        "viable": 12,
+        "operator_score": 0.6,
+        "operator_viable": 10,
+        "function_score": 1.0,
+        "function_viable": 2
+      },
+      "existing": {
+        "cases": [
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_colon_form_does_not_reset_attributes",
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_colon_form_underline_off_and_color",
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_colon_form_unknown_code_is_ignored",
+          "unittests src/lib.rs (bat)::vscreen::tests::test_sgr_colon_form_survives_the_real_parser",
+          "tests/integration_tests.rs (integration_tests)::ansi_sgr_colon_form_survives_wrapping"
+        ],
+        "mutants": [
+          {
+            "name": "src/vscreen.rs:198:9: replace Attributes::update_with_sgr -> bool with false",
+            "file": "src/vscreen.rs",
+            "line": 198,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:198:9: replace Attributes::update_with_sgr -> bool with true",
+            "file": "src/vscreen.rs",
+            "line": 198,
+            "genre": "FnValue",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:216:17: delete match arm 4 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 216,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:220:42: replace == with != in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 220,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:222:17: delete match arm 38 | 48 | 58 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 222,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:230:25: delete match arm 5 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 230,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:238:25: delete match arm 2 in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 238,
+            "genre": "MatchArm",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:241:45: delete ! in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 241,
+            "genre": "UnaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with < in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "missed"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with == in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:244:42: replace > with >= in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 244,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          },
+          {
+            "name": "src/vscreen.rs:248:42: replace != with == in Attributes::update_with_sgr",
+            "file": "src/vscreen.rs",
+            "line": 248,
+            "genre": "BinaryOperator",
+            "outcome": "caught"
+          }
+        ],
+        "score": 0.9166666666666666,
+        "viable": 12,
+        "operator_score": 0.9,
+        "operator_viable": 10,
+        "function_score": 1.0,
+        "function_viable": 2
+      }
+    }
+  ]
+}
