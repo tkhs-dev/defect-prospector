@@ -115,6 +115,32 @@ class TestCommandConstruction:
         allowed_tools = captured["cmd"][captured["cmd"].index("--allowedTools") + 1]
         assert "Bash(cargo *)" in allowed_tools
 
+    @pytest.mark.parametrize("style", ["single", "contrast"])
+    def test_prompt_style_selects_goal(self, monkeypatch, tmp_path, style):
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return _completed(json.dumps({"is_error": False, "result": "ok", "modelUsage": {}}))
+
+        monkeypatch.setattr(claude_code, "run_command", fake_run)
+        adapter = ClaudeCodeAdapter(ClaudeCodeConfig(prompt_style=style))
+        adapter.generate_test(tmp_path, _task())
+
+        prompt = captured["cmd"][captured["cmd"].index("-p") + 1]
+        assert ("Write exactly one new test that:" in prompt) == (style == "single")
+        assert ("Add contrast cases" in prompt) == (style == "contrast")
+        assert "## Issue" in prompt and "Requirements:" in prompt
+
+    def test_unknown_prompt_style_is_rejected(self):
+        from bug_prospector.config import ProjectConfig
+
+        with pytest.raises(ValueError, match="prompt_style"):
+            ProjectConfig._from_dict({
+                "project_id": "x", "repo_url": "u", "tracker_url": "t",
+                "llm": {"claude_code": {"prompt_style": "many"}},
+            })
+
     def test_feedback_is_appended_to_prompt(self, monkeypatch, tmp_path):
         captured = {}
 

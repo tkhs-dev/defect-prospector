@@ -134,6 +134,10 @@ class ClaudeCodeConfig:
     # Rust向けのボトムアップ構築ガイダンス（RUG由来、doc/rug-integration-note.md）をプロンプトに付けるか。
     # false にすると「全コンテキストを渡して一発で書かせる」ワンショット形式になる（比較実験用）
     rust_bottom_up: bool = True
+    # テスト生成プロンプトの「何を書くか」の部分（claude_code.PROMPT_STYLES）。
+    # single: 再現テストを1つ書かせる。contrast: 再現ケースに加え、修正した条件の反対側・境界を確かめる
+    # 対照ケースも書かせ、出力を厳密に比べさせる（experiments/prompt-comparison/）
+    prompt_style: str = "single"
 
 
 @dataclass
@@ -443,8 +447,14 @@ class ProjectConfig:
                 allowed_tools=claude_code_d.get("allowed_tools", "Read,Grep,Glob,Write,Edit"),
                 timeout=claude_code_d.get("timeout", 600),
                 rust_bottom_up=claude_code_d.get("rust_bottom_up", True),
+                prompt_style=claude_code_d.get("prompt_style", "single"),
             ),
         )
+
+        if llm.claude_code.prompt_style not in ("single", "contrast"):
+            raise ValueError(
+                f"llm.claude_code.prompt_style must be 'single' or 'contrast': {llm.claude_code.prompt_style!r}"
+            )
 
         cov_d = d.get("coverage", {}) or {}
         unknown = set(cov_d) - set(CoverageConfig.__dataclass_fields__)

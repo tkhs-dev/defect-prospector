@@ -39,10 +39,7 @@ in this repository, for an automated bug-dataset collection tool. The current \
 working directory is a disposable git worktree checked out at the FIX commit \
 (the bug is already fixed here).
 
-Write exactly one new test that:
-  - would FAIL if the fix below were reverted (i.e. it reproduces the bug)
-  - PASSES against the current (already-fixed) code in this working directory
-
+{goal}
 Requirements:
   - Put the new test in a path matching one of these patterns: {test_patterns}. \
     You may either add it to an existing test file or create a new file. If a new \
@@ -78,6 +75,45 @@ Title: {issue_title}
 {source_diff}
 ```
 """
+
+# prompt_style ごとの「何を書くか」の部分（_TASK_PROMPT の {goal}）。
+# single: 再現テストを1つだけ書かせる（従来）。
+# contrast: 再現ケースに加え、修正した条件の反対側・境界を確かめる対照ケースも書かせ、出力を厳密に比べさせる
+#   （生成テストが条件の片側しか試さず、修正行の変異を見逃していたため。experiments/prompt-comparison/）。
+_GOAL_SINGLE = """\
+Write exactly one new test that:
+  - would FAIL if the fix below were reverted (i.e. it reproduces the bug)
+  - PASSES against the current (already-fixed) code in this working directory
+"""
+
+_GOAL_CONTRAST = """\
+Write a small set of new test cases (typically 2-4) for this fix:
+  - At least one case must reproduce the bug: it would FAIL if the fix below \
+    were reverted and PASSES against the current (already-fixed) code in this \
+    working directory.
+  - Add contrast cases that pin the behaviour the fix must preserve: inputs on \
+    the other side of each condition the fix changed (the case that does NOT \
+    trigger the bug, the other option/variant/match arm the fix touches), and \
+    values at the boundary of any changed comparison. These cases are expected \
+    to pass both before and after the fix; they guard against a fix that is too \
+    broad. Every case must still pass against the current code.
+
+Before writing the tests, read the diff and list for yourself every condition, \
+match arm, comparison and arithmetic expression the fix adds or changes, and \
+which inputs take each side. Choose the cases from that list.
+
+Assertions:
+  - Assert the exact observable result (the full output, return value or error \
+    kind), not just "contains"/"does not contain", `is_ok()`/`is_err()`, or \
+    "did not panic".
+  - Pick input values for which a different operator would give a different \
+    result (avoid 0, 1 and 2 when the fix does arithmetic, e.g. 2+2 == 2*2), and \
+    test comparisons at the exact boundary (e.g. len == limit).
+  - Keep every case deterministic and fast, and do not duplicate cases that \
+    existing tests already cover. Each case is a separate test function.
+"""
+
+PROMPT_STYLES = {"single": _GOAL_SINGLE, "contrast": _GOAL_CONTRAST}
 
 _FEEDBACK_SUFFIX = """
 
@@ -363,6 +399,7 @@ class ClaudeCodeAdapter(LLMAdapter):
         feedback: str | None = None,
     ) -> str:
         prompt = _TASK_PROMPT.format(
+            goal=PROMPT_STYLES[self._config.prompt_style],
             test_patterns=", ".join(task.test_patterns),
             test_command=task.test_command,
             issue_title=task.issue_title,
