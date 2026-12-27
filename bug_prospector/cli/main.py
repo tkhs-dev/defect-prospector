@@ -8,6 +8,8 @@ from pathlib import Path
 import click
 from dotenv import load_dotenv
 
+from bug_prospector.core.models.record import SCOPES
+
 load_dotenv()
 
 
@@ -631,12 +633,12 @@ def stats(ctx: click.Context, tracker: str | None, as_json: bool) -> None:
             for k, v in sorted(review_problem_counts.items(), key=lambda kv: -kv[1]):
                 click.echo(f"    {k:<30} {v}")
 
-    if coverage_summary["status"] or coverage_summary["stale"]:
+    if coverage_summary["status"] or coverage_summary["stale"] or coverage_summary["outdated"]:
         click.echo("\n[Generated test coverage (LLVM, bp coverage)]")
         _echo_coverage_summary(coverage_summary)
 
     if mutation_summary["status"] or mutation_summary["stale"] or mutation_summary["outdated"]:
-        click.echo("\n[Generated test mutation analysis on the changed lines (bp mutation)]")
+        click.echo("\n[Generated test mutation analysis on the changed lines and functions (bp mutation)]")
         _echo_mutation_summary(mutation_summary)
 
     if flaky_records:
@@ -1277,6 +1279,8 @@ def coverage_cmd(
                 "bug_id": r.id,
                 "status": c.status if c else None,
                 "stale": bool(c and c.status == "measured" and c.is_stale(r.reproduction.generated_test)),
+                "outdated": bool(c and c.is_outdated),
+                "method_version": c.method_version if c else None,
                 "detail": c.detail if c else "",
                 "toolchain": c.toolchain if c else "",
                 "measured_at": c.measured_at.isoformat() if c else None,
@@ -1302,6 +1306,12 @@ def _metrics_dict(m) -> dict:
     return {
         **asdict(m),
         "changed_line_ratio": m.changed_line_ratio,
+        "changed_function_lines": m.changed_function_lines,
+        "changed_function_lines_covered": m.changed_function_lines_covered,
+        "changed_function_line_ratio": m.changed_function_line_ratio,
+        "changed_functions_measured": m.changed_functions_measured,
+        "changed_functions_entered": m.changed_functions_entered,
+        "changed_function_entry_ratio": m.changed_function_entry_ratio,
         "line_ratio": m.line_ratio,
     }
 
@@ -1317,14 +1327,17 @@ def _coverage_line(record) -> str:
         return "not measured"
     if c.generated is None:
         return f"{c.status}: {(c.detail.strip().splitlines() or [''])[0][:150]}"
-    g = c.generated
-    text = (
-        f"changed lines {g.changed_lines_covered}/{g.changed_lines} ({_pct(g.changed_line_ratio)}), "
-        f"workspace lines {_pct(g.line_ratio)}"
-    )
+    def part(m) -> str:
+        return (
+            f"changed lines {m.changed_lines_covered}/{m.changed_lines} ({_pct(m.changed_line_ratio)}), "
+            f"changed functions {m.changed_functions_entered}/{m.changed_functions_measured} entered, "
+            f"their lines {m.changed_function_lines_covered}/{m.changed_function_lines} "
+            f"({_pct(m.changed_function_line_ratio)})"
+        )
+
+    text = f"{part(c.generated)}, workspace lines {_pct(c.generated.line_ratio)}"
     if c.existing is not None:
-        e = c.existing
-        text += f"  | existing tests: changed lines {e.changed_lines_covered}/{e.changed_lines} ({_pct(e.changed_line_ratio)})"
+        text += f"  | existing tests: {part(c.existing)}"
     return text
 
 
@@ -1332,21 +1345,36 @@ def _echo_coverage_summary(summary: dict) -> None:
     status = ", ".join(f"{k}={v}" for k, v in sorted(summary["status"].items(), key=lambda kv: -kv[1]))
     click.echo(f"  status: {status or '(none measured)'}" + (
         f"  ({summary['stale']} stale: the generated test was regenerated after measuring)" if summary["stale"] else ""
+    ) + (
+        f"  ({summary['outdated']} outdated: measured with an older method; run bp coverage again)"
+        if summary.get("outdated") else ""
     ))
+    rows = (
+        ("changed_line_coverage", "changed-line coverage"),
+        ("changed_function_line_coverage", "changed-function line coverage"),
+        ("changed_function_entry", "changed functions entered"),
+    )
     for label in ("generated", "existing"):
         s = summary.get(label)
         if not s or not s["records"]:
             continue
-        cl = s["changed_line_coverage"]
         click.echo(
-            f"  {label:<9} ({s['records']} record(s))  changed-line coverage: mean {_pct(cl['mean'])}, "
-            f"median {_pct(cl['median'])}, pooled {_pct(cl['pooled'])}; "
+            f"  {label} ({s['records']} record(s))  "
             f"workspace line coverage mean {_pct(s['workspace_line_coverage_mean'])}"
         )
-        click.echo("            distribution: " + ", ".join(f"{k}={v}" for k, v in cl["distribution"].items()))
-    cmp = summary.get("paired_changed_line_coverage")
-    if cmp:
-        click.echo("  generated vs existing (changed lines, same record): " + ", ".join(f"{k}={v}" for k, v in cmp.items()))
+        for key, title in rows:
+            x = s[key]
+            click.echo(
+                f"    {title:<31} mean {_pct(x['mean'])}, median {_pct(x['median'])}, pooled {_pct(x['pooled'])}"
+                "  | " + ", ".join(f"{k}={v}" for k, v in x["distribution"].items())
+            )
+    for key, title in (
+        ("paired_changed_line_coverage", "changed lines"),
+        ("paired_changed_function_line_coverage", "changed-function lines"),
+    ):
+        cmp = summary.get(key)
+        if cmp:
+            click.echo(f"  generated vs existing ({title}, same record): " + ", ".join(f"{k}={v}" for k, v in cmp.items()))
 
 
 @cli.command(name="mutation")
@@ -1491,12 +1519,12 @@ def mutation_cmd(
         def metrics(m):
             if m is None:
                 return None
-            return {
-                **asdict(m),
-                "score": m.score, "viable": m.viable,
-                "operator_score": m.operator_score, "operator_viable": m.subset("operator").viable,
-                "function_score": m.function_score, "function_viable": m.subset("function").viable,
-            }
+            scores = {}
+            for scope in SCOPES:
+                for kind in ("all", "operator", "function"):
+                    sub = m.subset(kind, scope)
+                    scores[f"{scope}.{kind}"] = {"score": sub.score, "killed": sub.killed, "viable": sub.viable}
+            return {**asdict(m), "scores": scores}
 
         rows = []
         for r in selected:
@@ -1519,6 +1547,10 @@ def mutation_cmd(
                 "operator_mutated_lines": m.operator_mutated_lines if m else 0,
                 "fallback_mutants": m.fallback_mutants if m else 0,
                 "uncompiled_mutants": m.uncompiled_mutants if m else 0,
+                "changed_functions": m.changed_functions if m else 0,
+                "mutated_functions": m.mutated_functions if m else 0,
+                "function_mutants_listed": m.function_mutants_listed if m else 0,
+                "uncompiled_function_mutants": m.uncompiled_function_mutants if m else 0,
                 "generated": metrics(m.generated) if m else None,
                 "existing": metrics(m.existing) if m else None,
             })
@@ -1544,13 +1576,19 @@ def _mutation_line(record) -> str:
         return f"{m.status}: {(m.detail.strip().splitlines() or [''])[0][:150]}"
 
     def part(x) -> str:
-        op, fn = x.subset("operator"), x.subset("function")
-        return (
-            f"operator {op.killed}/{op.viable} ({_pct(op.score)}), function {fn.killed}/{fn.viable} ({_pct(fn.score)})"
-            + (f", unviable {x.count('unviable')}" if x.count("unviable") else "")
-        )
+        texts = []
+        for scope, title in (("changed_lines", "lines"), ("changed_functions", "functions")):
+            op, fn = x.subset("operator", scope), x.subset("function", scope)
+            texts.append(
+                f"{title}: operator {op.killed}/{op.viable} ({_pct(op.score)}), "
+                f"fn-value {fn.killed}/{fn.viable} ({_pct(fn.score)})"
+            )
+        return "; ".join(texts) + (f"; unviable {x.count('unviable')}" if x.count("unviable") else "")
 
-    lines = f"{m.mutated_lines}/{m.changed_lines} changed line(s) mutated"
+    lines = (
+        f"{m.mutated_lines}/{m.changed_lines} changed line(s), "
+        f"{m.mutated_functions}/{m.changed_functions} changed function(s) mutated"
+    )
     if not m.generated.mutants:
         reason = next((n for n in reversed(m.detail.strip().splitlines()) if n.startswith(("no changed line", "no mutant", "all "))), "")
         return f"no mutant ({lines})" + (f": {reason[:150]}" if reason else "")
@@ -1571,37 +1609,47 @@ def _echo_mutation_summary(summary: dict) -> None:
     reach = summary.get("reach")
     if reach and reach["lines"]["changed"]:
         lines, mutants, without = reach["lines"], reach["mutants"], reach["records_without_mutants"]
+        fns = reach["functions"]
         click.echo(
             f"  changed lines with a mutant: {lines['mutated']}/{lines['changed']} ({_pct(lines['mutated_ratio'])}), "
             f"with an operator mutant: {lines['operator_mutated']} ({_pct(lines['operator_mutated_ratio'])})"
         )
         click.echo(
-            f"  mutants listed: {mutants['listed']} (via --Zmutate-file {mutants['fallback']}, "
-            f"not compiled {mutants['uncompiled']})"
+            f"  changed functions with a mutant: {fns['mutated']}/{fns['changed']} ({_pct(fns['mutated_ratio'])})"
+        )
+        click.echo(
+            f"  mutants listed: {mutants['listed']} on changed lines (via --Zmutate-file {mutants['fallback']}, "
+            f"not compiled {mutants['uncompiled']}), {mutants['function_listed']} more in changed functions "
+            f"(not compiled {mutants['function_uncompiled']})"
         )
         if any(without.values()):
-            click.echo("  records without a mutant: " + ", ".join(f"{k}={v}" for k, v in without.items() if v))
+            click.echo("  records without a changed-line mutant: " + ", ".join(f"{k}={v}" for k, v in without.items() if v))
     for label in ("generated", "existing"):
         s = summary.get(label)
         if not s or not s["records"]:
             continue
         click.echo(f"  {label} ({s['records']} record(s))")
-        for kind in ("operator", "function", "all"):
-            ms, counts = s["mutation_score"][kind], s["mutants"][kind]
-            click.echo(
-                f"    {kind:<9} score: mean {_pct(ms['mean'])}, median {_pct(ms['median'])}, "
-                f"pooled {_pct(ms['pooled'])}  | "
-                + ", ".join(f"{k}={v}" for k, v in counts.items() if v)
-            )
-            click.echo("              distribution: " + ", ".join(f"{k}={v}" for k, v in ms["distribution"].items()))
+        for scope in SCOPES:
+            click.echo(f"    [{scope}]")
+            for kind in ("operator", "function", "all"):
+                ms, counts = s[scope]["mutation_score"][kind], s[scope]["mutants"][kind]
+                click.echo(
+                    f"      {kind:<9} score: mean {_pct(ms['mean'])}, median {_pct(ms['median'])}, "
+                    f"pooled {_pct(ms['pooled'])}  | "
+                    + ", ".join(f"{k}={v}" for k, v in counts.items() if v)
+                )
+                click.echo("                distribution: " + ", ".join(f"{k}={v}" for k, v in ms["distribution"].items()))
     cmp = summary.get("paired_mutation_score")
     if cmp:
         click.echo("  generated vs existing (same record, same mutants):")
-        for kind in ("operator", "function", "all"):
-            click.echo(
-                f"    {kind:<9} score: " + ", ".join(f"{k}={v}" for k, v in cmp[kind].items())
-                + "  | per mutant: " + ", ".join(f"{k}={v}" for k, v in summary["paired_mutants"][kind].items())
-            )
+        for scope in SCOPES:
+            click.echo(f"    [{scope}]")
+            for kind in ("operator", "function", "all"):
+                click.echo(
+                    f"      {kind:<9} score: " + ", ".join(f"{k}={v}" for k, v in cmp[scope][kind].items())
+                    + "  | per mutant: "
+                    + ", ".join(f"{k}={v}" for k, v in summary["paired_mutants"][scope][kind].items())
+                )
 
 
 def _llm_cost_by_outcome(usage_dir: Path, records_by_id: dict) -> dict:

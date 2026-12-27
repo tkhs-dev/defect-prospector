@@ -6,6 +6,8 @@ buggy:FAIL / fix:PASS を確認できた生成テストでも、修正した箇�
 `-C instrument-coverage` 付きでビルド・実行して、llvm-profdata / llvm-cov で次を求める。
 
   - 修正行カバレッジ: 修正（ソース差分）で追加・変更した行のうち、計装された行の何割を実行したか
+  - 変更関数カバレッジ: 修正で変更した関数（core/changed_functions.py）の行のうち何割を実行したか、
+    変更した関数のうちいくつに入ったか
   - 修正したファイル全体の行カバレッジ
   - ワークスペースのソース全体（テストを除く）の行・関数カバレッジ
 
@@ -29,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import CoverageConfig, LanguageConfig
+from .changed_functions import ChangedFunction, find_changed_functions, source_diff
 from .models.record import (
     COV_ERROR,
     COV_MEASURED,
@@ -37,6 +40,7 @@ from .models.record import (
     BugRecord,
     CoverageInfo,
     CoverageMetrics,
+    FunctionCoverage,
 )
 from .patch import _HUNK_HEADER, _parse_sections, is_test_file
 from .process import run_command
@@ -67,9 +71,9 @@ def is_coverage_candidate(record: BugRecord) -> bool:
 
 
 def needs_measurement(record: BugRecord, remeasure: bool = False) -> bool:
-    """計測済み（今の生成テストを計測して成功している）でなければ計測する。"""
+    """計測済み（今の生成テストを今の方法で計測して成功している）でなければ計測する。"""
     c = record.coverage
-    if remeasure or c is None or c.status != COV_MEASURED:
+    if remeasure or c is None or c.status != COV_MEASURED or c.is_outdated:
         return True
     return c.is_stale(record.reproduction.generated_test)
 
@@ -268,8 +272,9 @@ def compute_metrics(
     cases: list[str],
     cases_run: list[str],
     cases_failed: list[str],
+    functions: dict[str, list[ChangedFunction]] | None = None,
 ) -> CoverageMetrics:
-    """workspace_files で絞った計測結果と修正行から CoverageMetrics を作る。"""
+    """workspace_files で絞った計測結果と、修正行・変更した関数（functions）から CoverageMetrics を作る。"""
     changed_total = sum(len(v) for v in changed.values())
     instrumented = covered = 0
     uncovered: dict[str, list[int]] = {}
@@ -308,7 +313,24 @@ def compute_metrics(
         total_lines_covered=sum(1 for fc in files.values() for c in fc.lines.values() if c > 0),
         total_functions=sum(len(f) for f in fn_lines),
         total_functions_covered=sum(1 for f in fn_lines for hit in f.values() if hit),
+        changed_functions=function_coverage(files, functions or {}),
     )
+
+
+def function_coverage(
+    files: dict[str, FileCoverage], functions: dict[str, list[ChangedFunction]],
+) -> list[FunctionCoverage]:
+    """変更した関数ごとに、関数の行のうち計装された行と実行された行を数える。"""
+    result: list[FunctionCoverage] = []
+    for path, fns in sorted(functions.items()):
+        fc = files.get(path)
+        for f in fns:
+            lines = [n for n in sorted(f.lines) if fc is not None and n in fc.lines]
+            result.append(FunctionCoverage(
+                file=path, name=f.name, start=f.start, end=f.end,
+                lines=len(lines), covered=sum(1 for n in lines if fc.lines[n] > 0),
+            ))
+    return result
 
 
 def _function_lines(fc: FileCoverage) -> dict[int, bool]:
@@ -488,9 +510,17 @@ class CoverageMeasurer:
         changed = changed_lines(patch.source_patch)
         if not changed:
             logger.info(f"  [{record.id}] the fix adds or changes no source line; only overall coverage is measured")
+        try:
+            # 変更した関数は空白の違いを無視した差分で求める（字下げだけ変えた関数を数えない）
+            functions = find_changed_functions(worktree, source_diff(
+                worktree, record.repository.buggy_commit, record.repository.fix_commit, patch.source_files,
+            ), adapter)
+        except RuntimeError as e:
+            raise CoverageError(str(e)) from None
 
         generated = self._measure_cases(
-            worktree, tools, command, env, objects, profile_root, g.case_names, "generated", changed, record.id,
+            worktree, tools, command, env, objects, profile_root, g.case_names, "generated", changed, functions,
+            record.id,
         )
         existing = None
         notes: list[str] = []
@@ -498,7 +528,8 @@ class CoverageMeasurer:
             cases = existing_cases(record)
             if cases:
                 existing = self._measure_cases(
-                    worktree, tools, command, env, objects, profile_root, cases, "existing", changed, record.id,
+                    worktree, tools, command, env, objects, profile_root, cases, "existing", changed, functions,
+                    record.id,
                 )
             else:
                 notes.append("no existing test case detected the bug; existing coverage not measured")
@@ -548,6 +579,7 @@ class CoverageMeasurer:
         cases: list[str],
         label: str,
         changed: dict[str, list[int]],
+        functions: dict[str, list[ChangedFunction]],
         bug_id: str,
     ) -> CoverageMetrics:
         """cases だけを計装付きで実行し、プロファイルを集めて CoverageMetrics にする。"""
@@ -612,11 +644,14 @@ class CoverageMeasurer:
             out = self._report_dir / bug_id / f"{label}.lcov"
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(to_lcov(files), encoding="utf-8")
-        metrics = compute_metrics(files, changed, cases, cases_run, cases_failed)
-        ratio = metrics.changed_line_ratio
+        metrics = compute_metrics(files, changed, cases, cases_run, cases_failed, functions)
+        ratio, fn_ratio = metrics.changed_line_ratio, metrics.changed_function_line_ratio
         logger.info(
             f"  [{bug_id}] {label}: changed lines {metrics.changed_lines_covered}/{metrics.changed_lines}"
             + (f" ({ratio:.0%})" if ratio is not None else "")
+            + f", changed functions {metrics.changed_functions_entered}/{metrics.changed_functions_measured} entered"
+            + f" (lines {metrics.changed_function_lines_covered}/{metrics.changed_function_lines}"
+            + (f", {fn_ratio:.0%}" if fn_ratio is not None else "") + ")"
             + f", workspace lines {metrics.total_lines_covered}/{metrics.total_lines}"
         )
         return metrics
@@ -706,35 +741,68 @@ def _dist(ratios: list[float | None]) -> dict[str, int]:
     return {k: v for k, v in d.items() if v}
 
 
-def _summary_of(metrics: list[CoverageMetrics]) -> dict:
-    ratios = [m.changed_line_ratio for m in metrics]
+def _ratio_summary(ratios: list[float | None], hit: int, total: int) -> dict:
     known = [r for r in ratios if r is not None]
-    lines = sum(m.changed_lines for m in metrics)
+    return {
+        "mean": round(statistics.mean(known), 4) if known else None,
+        "median": round(statistics.median(known), 4) if known else None,
+        "pooled": round(hit / total, 4) if total else None,   # レコードをまたいで合算した割合
+        "distribution": _dist(ratios),
+    }
+
+
+def _summary_of(metrics: list[CoverageMetrics]) -> dict:
     line_ratios = [m.line_ratio for m in metrics if m.line_ratio is not None]
     return {
         "records": len(metrics),
-        "changed_line_coverage": {
-            "mean": round(statistics.mean(known), 4) if known else None,
-            "median": round(statistics.median(known), 4) if known else None,
-            # レコードをまたいで行を合算した割合
-            "pooled": round(sum(m.changed_lines_covered for m in metrics) / lines, 4) if lines else None,
-            "distribution": _dist(ratios),
-        },
+        "changed_line_coverage": _ratio_summary(
+            [m.changed_line_ratio for m in metrics],
+            sum(m.changed_lines_covered for m in metrics), sum(m.changed_lines for m in metrics),
+        ),
+        # 変更関数の行のうち実行された割合
+        "changed_function_line_coverage": _ratio_summary(
+            [m.changed_function_line_ratio for m in metrics],
+            sum(m.changed_function_lines_covered for m in metrics), sum(m.changed_function_lines for m in metrics),
+        ),
+        # 計装された変更関数のうち、1行でも実行されたものの割合
+        "changed_function_entry": _ratio_summary(
+            [m.changed_function_entry_ratio for m in metrics],
+            sum(m.changed_functions_entered for m in metrics), sum(m.changed_functions_measured for m in metrics),
+        ),
         "workspace_line_coverage_mean": round(statistics.mean(line_ratios), 4) if line_ratios else None,
     }
 
 
+def _compare(paired: list[BugRecord], ratio) -> dict[str, int]:
+    """同じレコードの生成テストと同梱テストの割合（ratio(metrics)）を比べた件数。"""
+    cmp = {"generated_higher": 0, "equal": 0, "existing_higher": 0, "n/a": 0}
+    for r in paired:
+        a, b = ratio(r.coverage.generated), ratio(r.coverage.existing)
+        if a is None or b is None:
+            cmp["n/a"] += 1
+        elif abs(a - b) < 1e-9:
+            cmp["equal"] += 1
+        elif a > b:
+            cmp["generated_higher"] += 1
+        else:
+            cmp["existing_higher"] += 1
+    return cmp
+
+
 def summarize(records: list[BugRecord]) -> dict:
     """
-    records のカバレッジの集計。今の生成テストを計測できたものだけを数える（古い計測・エラーは件数のみ）。
+    records のカバレッジの集計。今の生成テストを今の方法で計測できたものだけを数える（古い計測・エラーは件数のみ）。
     existing（同梱テスト）を計測したレコードでは、同じレコードどうしの比較も出す。
     """
     measured: list[BugRecord] = []
     status_counts: dict[str, int] = {}
-    stale = 0
+    stale = outdated = 0
     for r in records:
         c = r.coverage
         if c is None:
+            continue
+        if c.is_outdated:
+            outdated += 1
             continue
         if c.status == COV_MEASURED and c.is_stale(r.reproduction.generated_test):
             stale += 1
@@ -745,21 +813,12 @@ def summarize(records: list[BugRecord]) -> dict:
     result = {
         "status": status_counts,
         "stale": stale,
+        "outdated": outdated,      # 古い方法（COVERAGE_METHOD_VERSION より前）の結果。数えない
         "generated": _summary_of([r.coverage.generated for r in measured]),
     }
     paired = [r for r in measured if r.coverage.existing is not None]
     if paired:
         result["existing"] = _summary_of([r.coverage.existing for r in paired])
-        cmp = {"generated_higher": 0, "equal": 0, "existing_higher": 0, "n/a": 0}
-        for r in paired:
-            a, b = r.coverage.generated.changed_line_ratio, r.coverage.existing.changed_line_ratio
-            if a is None or b is None:
-                cmp["n/a"] += 1
-            elif abs(a - b) < 1e-9:
-                cmp["equal"] += 1
-            elif a > b:
-                cmp["generated_higher"] += 1
-            else:
-                cmp["existing_higher"] += 1
-        result["paired_changed_line_coverage"] = cmp
+        result["paired_changed_line_coverage"] = _compare(paired, lambda m: m.changed_line_ratio)
+        result["paired_changed_function_line_coverage"] = _compare(paired, lambda m: m.changed_function_line_ratio)
     return result

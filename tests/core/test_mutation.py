@@ -18,6 +18,8 @@ from bug_prospector.core.models.record import (
     MutantResult,
     MutationInfo,
     MutationMetrics,
+    SCOPE_FUNCTION,
+    SCOPES,
 )
 from bug_prospector.core.mutation import (
     Mutant,
@@ -28,6 +30,8 @@ from bug_prospector.core.mutation import (
     choose_mutants,
     classify,
     fallback_target,
+    in_scope,
+    mutated_functions,
     needs_analysis,
     on_changed_lines,
     parse_mutant_list,
@@ -188,8 +192,10 @@ def test_summarize():
     s = summarize(records)
     assert s["status"] == {"measured": 4, "error": 1}
     assert s["stale"] == 1
-    g = s["generated"]
-    assert g["records"] == 4
+    assert s["generated"]["records"] == 4
+    # 修正行の変異だけなので、どちらの範囲でも同じ
+    assert s["generated"]["changed_lines"] == s["generated"]["changed_functions"]
+    g = s["generated"]["changed_functions"]
     assert g["mutants"]["all"] == {"caught": 3, "missed": 2, "timeout": 0, "unviable": 1, "error": 0}
     assert g["mutants"]["operator"] == g["mutants"]["all"]
     assert g["mutants"]["function"] == {"caught": 0, "missed": 0, "timeout": 0, "unviable": 0, "error": 0}
@@ -197,9 +203,14 @@ def test_summarize():
     assert g["mutation_score"]["all"]["distribution"] == {"0%": 1, "50-99%": 1, "100%": 1, "n/a": 1}
     assert g["mutation_score"]["function"]["distribution"] == {"n/a": 4}
     assert s["existing"]["records"] == 3
-    assert s["paired_mutation_score"]["all"] == {"generated_higher": 1, "equal": 0, "existing_higher": 1, "n/a": 1}
-    assert s["paired_mutants"]["all"] == {"generated_only": 1, "existing_only": 1, "both": 2, "neither": 0}
-    assert s["paired_mutation_score"]["function"] == {"generated_higher": 0, "equal": 0, "existing_higher": 0, "n/a": 3}
+    for scope in SCOPES:
+        assert s["paired_mutation_score"][scope]["all"] == {
+            "generated_higher": 1, "equal": 0, "existing_higher": 1, "n/a": 1,
+        }
+        assert s["paired_mutants"][scope]["all"] == {"generated_only": 1, "existing_only": 1, "both": 2, "neither": 0}
+        assert s["paired_mutation_score"][scope]["function"] == {
+            "generated_higher": 0, "equal": 0, "existing_higher": 0, "n/a": 3,
+        }
 
 
 def test_needs_analysis():
@@ -252,6 +263,14 @@ class _FakeAdapter:
     def invalidate_build_for(self, worktree, added):
         pass
 
+    def function_ranges(self, path, content):
+        from bug_prospector.adapters.language.rust import RustAdapter
+        return RustAdapter().function_ranges(path, content)
+
+    def inline_test_ranges(self, path, content):
+        from bug_prospector.adapters.language.rust import RustAdapter
+        return RustAdapter().inline_test_ranges(path, content)
+
     def build_command(self, command):
         return command + " --no-run"
 
@@ -264,7 +283,10 @@ class _FakeValidator:
         return "cargo test"
 
 
-def _analyzer(monkeypatch, baseline: dict[str, str], mutants=None, compiled=None, changed=None, skipped=()):
+def _analyzer(
+    monkeypatch, baseline: dict[str, str], mutants=None, compiled=None, changed=None, skipped=(), functions=None,
+    config=None,
+):
     """
     変異前の実行結果を baseline（ケースの集合 → 判定）で決め、変異ごとの実行は generated=caught / existing=missed。
     mutants の既定は src/a.rs の1件、compiled（コンパイルされるファイル）の既定はすべて。
@@ -272,12 +294,14 @@ def _analyzer(monkeypatch, baseline: dict[str, str], mutants=None, compiled=None
     from bug_prospector.config import LanguageConfig, MutationConfig
     from bug_prospector.core import mutation as mod
 
-    analyzer = mod.MutationAnalyzer(_FakeValidator(), LanguageConfig(type="rust"), MutationConfig(save_report=False))
+    analyzer = mod.MutationAnalyzer(
+        _FakeValidator(), LanguageConfig(type="rust"), config or MutationConfig(save_report=False),
+    )
     if mutants is None:
         mutants = [Mutant(name="src/a.rs:1:1: replace && with ||", file="src/a.rs", line=1, genre="BinaryOperator", diff="")]
     listing = _Listing(
         mutants=mutants, changed=changed if changed is not None else {"src/a.rs": [1, 2]},
-        fallback_files=[], skipped_files=list(skipped),
+        fallback_files=[], skipped_files=list(skipped), functions=functions or {},
     )
     monkeypatch.setattr(analyzer, "_version", lambda wt: "cargo-mutants 0")
     monkeypatch.setattr(analyzer, "_list_mutants", lambda wt, r: listing)
@@ -664,3 +688,134 @@ def test_list_mutants_drops_duplicates(tmp_path, monkeypatch):
     r = _record("bug-1")
     r.repository.buggy_commit, r.repository.fix_commit = buggy, fix
     assert [m.name for m in analyzer._list_mutants(repo, r).mutants] == ["src/m.rs:2:7: replace && with ||"]
+
+
+def _fn(file, name, start, end):
+    from bug_prospector.core.changed_functions import ChangedFunction
+    return ChangedFunction(file, name, start, end, frozenset(range(start, end + 1)))
+
+
+def test_in_scope_marks_changed_line_and_function_mutants():
+    ms = [
+        Mutant(name="a", file="src/a.rs", line=2, genre="BinaryOperator", diff=""),     # 修正行
+        Mutant(name="b", file="src/a.rs", line=4, genre="BinaryOperator", diff=""),     # 変更関数の残りの行
+        Mutant(name="c", file="src/a.rs", line=9, genre="BinaryOperator", diff=""),     # 変更していない関数
+        Mutant(name="d", file="src/a.rs", line=1, end_line=5, genre="FnValue", diff=""),   # span が修正行に掛かる
+    ]
+    out = in_scope(ms, {"src/a.rs": [2]}, {"src/a.rs": [_fn("src/a.rs", "f", 1, 5)]})
+    assert [(m.name, m.scope) for m in out] == [("a", "line"), ("b", "function"), ("d", "line")]
+    assert mutated_functions({"src/a.rs": [_fn("src/a.rs", "f", 1, 5), _fn("src/a.rs", "g", 8, 10)]}, out) == 1
+
+
+def test_subset_by_scope():
+    m = MutationMetrics(cases=["c"], mutants=[
+        MutantResult(name="l", file="a.rs", line=1, genre="BinaryOperator", outcome=MUT_CAUGHT),
+        MutantResult(name="f", file="a.rs", line=2, genre="BinaryOperator", outcome=MUT_MISSED, scope=SCOPE_FUNCTION),
+    ])
+    assert m.subset("all", "changed_lines").score == 1.0
+    assert m.subset("operator", "changed_functions").score == 0.5
+    assert m.subset("all") is m
+    # 版 2 までの保存データの変異は修正行のもの
+    assert MutantResult.from_dict({"name": "x", "outcome": MUT_CAUGHT}).scope == "line"
+
+
+def test_function_mutants_are_sampled_separately(monkeypatch, tmp_path):
+    from bug_prospector.config import MutationConfig
+
+    line = [Mutant(name=f"src/a.rs:2:{i}: l", file="src/a.rs", line=2, genre="BinaryOperator", diff="")
+            for i in range(3)]
+    rest = [Mutant(name=f"src/a.rs:4:{i}: f", file="src/a.rs", line=4, genre="BinaryOperator", diff="",
+                   scope=SCOPE_FUNCTION) for i in range(5)]
+    analyzer = _analyzer(
+        monkeypatch, {"generated": MUT_MISSED}, mutants=line + rest, changed={"src/a.rs": [2]},
+        functions={"src/a.rs": [_fn("src/a.rs", "f", 1, 5), _fn("src/a.rs", "g", 7, 9)]},
+        config=MutationConfig(save_report=False, max_mutants=2, max_function_mutants=3),
+    )
+    r = _record("bug-1")
+    r.reproduction.generated_test = _generated()
+    info = analyzer._analyze_in(tmp_path, r, compare_existing=False)
+    scopes = [m.scope for m in info.generated.mutants]
+    assert scopes.count("line") == 2 and scopes.count("function") == 3
+    assert info.mutants_listed == 3 and info.function_mutants_listed == 5
+    assert (info.changed_functions, info.mutated_functions) == (2, 1)
+    assert "2 of 3 changed-line mutant(s) sampled" in info.detail
+    assert "3 of 5 other mutant(s) in the changed functions sampled" in info.detail
+    assert info.method_version == 3
+
+
+def test_only_function_mutants_are_still_analyzed(monkeypatch, tmp_path):
+    rest = [Mutant(name="src/a.rs:4:1: f", file="src/a.rs", line=4, genre="BinaryOperator", diff="",
+                   scope=SCOPE_FUNCTION)]
+    analyzer = _analyzer(
+        monkeypatch, {"generated": MUT_MISSED}, mutants=rest, changed={"src/a.rs": [3]},
+        functions={"src/a.rs": [_fn("src/a.rs", "f", 1, 5)]},
+    )
+    r = _record("bug-1")
+    r.reproduction.generated_test = _generated()
+    info = analyzer._analyze_in(tmp_path, r, compare_existing=False)
+    assert info.generated.subset("all", "changed_lines").score is None
+    assert info.generated.subset("all", "changed_functions").score == 1.0
+    assert "no mutant on the 1 changed line" in info.detail
+
+
+def test_list_mutants_lists_changed_files_and_keeps_changed_functions(tmp_path, monkeypatch):
+    from bug_prospector.config import LanguageConfig, MutationConfig
+    from bug_prospector.core import mutation as mod
+    from bug_prospector.core.patch import SplitDiff
+
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    git = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout
+    git("init", "-q")
+    body = "fn f(a: bool) -> bool {{\n    {x}\n    !a\n}}\n\nfn g() -> u8 {{\n    1 + 1\n}}\n"
+    (repo / "src/m.rs").write_text(body.format(x="a"), encoding="utf-8")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "buggy")
+    (repo / "src/m.rs").write_text(body.format(x="a && a"), encoding="utf-8")
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-am", "fix")
+    buggy, fix = git("rev-parse", "HEAD~1").strip(), git("rev-parse", "HEAD").strip()
+
+    class V(_FakeValidator):
+        def source_patch(self, worktree, b, f):
+            return SplitDiff(source_patch=git("diff", b, f))
+
+    def item(name, line, genre="BinaryOperator"):
+        return {"name": f"src/m.rs:{line}:5: {name}", "file": "src/m.rs", "genre": genre, "diff": "",
+                "function": {"function_name": "f" if line < 5 else "g"},
+                "span": {"start": {"line": line}, "end": {"line": line}}}
+
+    calls = []
+
+    def fake(worktree, args):
+        calls.append(args)
+        if "--list-files" in args:
+            return json.dumps([{"package": "p", "path": "src/m.rs"}])
+        return json.dumps([item("replace && with ||", 2), item("delete !", 3, "UnaryOperator"),
+                           item("replace + with -", 7)])
+
+    analyzer = mod.MutationAnalyzer(V(), LanguageConfig(type="rust"), MutationConfig(save_report=False))
+    monkeypatch.setattr(analyzer, "_cargo_mutants", fake)
+    r = _record("bug-1")
+    r.repository.buggy_commit, r.repository.fix_commit = buggy, fix
+    listing = analyzer._list_mutants(repo, r)
+    assert [(m.line, m.scope, m.function) for m in listing.mutants] == [(2, "line", "f"), (3, "function", "f")]
+    assert [f.name for f in listing.functions["src/m.rs"]] == ["f"]
+    assert calls[-1][-2:] == ["--file", "src/m.rs"] and "--in-diff" not in calls[-1]
+
+
+def test_try_mutant_creates_its_scratch_dir_and_restores_the_file(tmp_path, monkeypatch):
+    from bug_prospector.config import LanguageConfig, MutationConfig
+    from bug_prospector.core import mutation as mod
+
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True)
+    git("init", "-q")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/lib.rs").write_text("pub fn f(a: bool, b: bool) -> bool {\n    a && b\n}\n")
+    original = (tmp_path / "src/lib.rs").read_text()
+    m = parse_mutant_list(json.dumps(_LISTING[:1]))[0]
+    analyzer = mod.MutationAnalyzer(_FakeValidator(), LanguageConfig(type="rust"), MutationConfig(save_report=False))
+    seen = []
+    monkeypatch.setattr(analyzer, "_build", lambda wt, build: seen.append((wt / "src/lib.rs").read_text()) or False)
+    assert analyzer._try_mutant(tmp_path, "build", m, [mod._CaseSet("generated", ["c"])]) == {"generated": "unviable"}
+    assert "changed by cargo-mutants" in seen[0]
+    assert (tmp_path / "src/lib.rs").read_text() == original

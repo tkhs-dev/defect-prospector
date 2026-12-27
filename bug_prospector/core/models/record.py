@@ -374,6 +374,26 @@ COV_SETUP_FAILED = "setup_failed"  # setup_commands が失敗した
 
 
 @dataclass
+class FunctionCoverage:
+    """
+    修正で変更した関数1つのカバレッジ（core/changed_functions.py）。lines: 関数の行（入れ子の関数を除く）のうち
+    計装された行の数、covered: そのうち実行された行の数。lines が 0 なら計測できていない（どのテストバイナリにも
+    リンクされない等）。
+    """
+    file: str
+    name: str
+    start: int
+    end: int
+    lines: int = 0
+    covered: int = 0
+
+    @classmethod
+    def from_dict(cls, d: dict) -> FunctionCoverage:
+        return cls(file=d.get("file", ""), name=d.get("name", ""), start=d.get("start", 0), end=d.get("end", 0),
+                   lines=d.get("lines", 0), covered=d.get("covered", 0))
+
+
+@dataclass
 class CoverageMetrics:
     """
     あるテストケースの集合だけを LLVM のソースベースカバレッジ付きで fix 状態で実行した結果
@@ -399,11 +419,44 @@ class CoverageMetrics:
     total_lines_covered: int = 0
     total_functions: int = 0
     total_functions_covered: int = 0
+    # 修正で変更した関数ごとのカバレッジ（COVERAGE_METHOD_VERSION 2 から）
+    changed_functions: list[FunctionCoverage] = field(default_factory=list)
 
     @property
     def changed_line_ratio(self) -> float | None:
         """修正行カバレッジ（計装された修正行が無ければ None）。"""
         return self.changed_lines_covered / self.changed_lines if self.changed_lines else None
+
+    @property
+    def changed_function_lines(self) -> int:
+        """変更した関数の行のうち、計装された行の数。"""
+        return sum(f.lines for f in self.changed_functions)
+
+    @property
+    def changed_function_lines_covered(self) -> int:
+        return sum(f.covered for f in self.changed_functions)
+
+    @property
+    def changed_function_line_ratio(self) -> float | None:
+        """変更関数の行カバレッジ（計装された行が無ければ None）。"""
+        n = self.changed_function_lines
+        return self.changed_function_lines_covered / n if n else None
+
+    @property
+    def changed_functions_measured(self) -> int:
+        """計装された行のある変更関数の数。"""
+        return sum(1 for f in self.changed_functions if f.lines)
+
+    @property
+    def changed_functions_entered(self) -> int:
+        """1行でも実行された変更関数の数。"""
+        return sum(1 for f in self.changed_functions if f.covered)
+
+    @property
+    def changed_function_entry_ratio(self) -> float | None:
+        """計装された変更関数のうち、実行されたものの割合。"""
+        n = self.changed_functions_measured
+        return self.changed_functions_entered / n if n else None
 
     @property
     def line_ratio(self) -> float | None:
@@ -426,7 +479,13 @@ class CoverageMetrics:
             total_lines_covered=d.get("total_lines_covered", 0),
             total_functions=d.get("total_functions", 0),
             total_functions_covered=d.get("total_functions_covered", 0),
+            changed_functions=[FunctionCoverage.from_dict(f) for f in d.get("changed_functions") or []],
         )
+
+
+# カバレッジ計測の方法の版。これより古い版の結果は計測し直し（needs_measurement）、集計に入れない。
+# 1: 最初の版（修正行・ファイル・ワークスペース）。2: 修正で変更した関数のカバレッジを加えた
+COVERAGE_METHOD_VERSION = 2
 
 
 @dataclass
@@ -442,12 +501,18 @@ class CoverageInfo:
     toolchain: str = ""                # rustc -V 等
     # 計測した生成テストの generated_at。生成テストを作り直すと食い違うので、古い計測と分かる
     test_generated_at: datetime | None = None
+    method_version: int = COVERAGE_METHOD_VERSION   # 計測の方法の版（保存されていなければ 1）
     generated: CoverageMetrics | None = None
     existing: CoverageMetrics | None = None
 
     def is_stale(self, generated_test: GeneratedTestInfo | None) -> bool:
         """今の生成テストとは別の生成テストを計測した結果か。"""
         return generated_test is None or self.test_generated_at != generated_test.generated_at
+
+    @property
+    def is_outdated(self) -> bool:
+        """今より古い方法で計測した結果か。"""
+        return self.method_version < COVERAGE_METHOD_VERSION
 
     @classmethod
     def from_dict(cls, d: dict) -> CoverageInfo:
@@ -457,6 +522,7 @@ class CoverageInfo:
             detail=d.get("detail", ""),
             toolchain=d.get("toolchain", ""),
             test_generated_at=datetime.fromisoformat(d["test_generated_at"]) if d.get("test_generated_at") else None,
+            method_version=d.get("method_version", 1),
             generated=CoverageMetrics.from_dict(d["generated"]) if d.get("generated") else None,
             existing=CoverageMetrics.from_dict(d["existing"]) if d.get("existing") else None,
         )
@@ -479,6 +545,12 @@ MUT_ERROR = "error"          # 対象のケースが1件も実行されなかっ
 # 変えるもの）とスコアを分けて報告する（doc/mutation.md 2節）
 FUNCTION_GENRES = frozenset({"FnValue"})
 
+# MutantResult.scope の値（変異の位置）
+SCOPE_LINE = "line"          # 修正行に掛かる変異
+SCOPE_FUNCTION = "function"  # 修正で変更した関数の中の、修正行以外の行の変異（MUTATION_METHOD_VERSION 3 から）
+# 集計の範囲: changed_lines（修正行の変異だけ）/ changed_functions（変更関数の変異すべて。修正行の変異を含む）
+SCOPES = ("changed_lines", "changed_functions")
+
 
 @dataclass
 class MutantResult:
@@ -488,27 +560,36 @@ class MutantResult:
     line: int
     genre: str                # cargo-mutants の種類（BinaryOperator / UnaryOperator / FnValue 等）
     outcome: str              # MUT_*
+    scope: str = SCOPE_LINE   # SCOPE_*（版 2 までは修正行の変異だけ）
+    function: str = ""        # 変異を入れた関数の名前（cargo-mutants の function_name）
 
     @classmethod
     def from_dict(cls, d: dict) -> MutantResult:
         return cls(name=d["name"], file=d.get("file", ""), line=d.get("line", 0),
-                   genre=d.get("genre", ""), outcome=d["outcome"])
+                   genre=d.get("genre", ""), outcome=d["outcome"],
+                   scope=d.get("scope", SCOPE_LINE), function=d.get("function", ""))
 
 
 @dataclass
 class MutationMetrics:
-    """あるテストケースの集合で、修正行の変異をどれだけ検出したか（doc/mutation.md）。"""
+    """あるテストケースの集合で、修正行・変更関数の変異をどれだけ検出したか（doc/mutation.md）。"""
     cases: list[str]                       # 使ったテストケース（TestCaseResult.key）
     mutants: list[MutantResult] = field(default_factory=list)
 
-    def subset(self, kind: str) -> MutationMetrics:
-        """kind: "all" / "operator"（関数全体の置き換え以外）/ "function"（関数全体の置き換え）の変異だけ。"""
-        if kind == "all":
+    def subset(self, kind: str, scope: str = "changed_functions") -> MutationMetrics:
+        """
+        kind: "all" / "operator"（関数全体の置き換え以外）/ "function"（関数全体の置き換え）の変異だけ。
+        scope: "changed_functions"（すべて）/ "changed_lines"（修正行に掛かる変異だけ）。
+        """
+        if kind == "all" and scope != "changed_lines":
             return self
-        want_function = kind == "function"
-        return MutationMetrics(
-            cases=self.cases, mutants=[m for m in self.mutants if (m.genre in FUNCTION_GENRES) == want_function],
-        )
+        mutants = self.mutants
+        if scope == "changed_lines":
+            mutants = [m for m in mutants if m.scope == SCOPE_LINE]
+        if kind != "all":
+            want_function = kind == "function"
+            mutants = [m for m in mutants if (m.genre in FUNCTION_GENRES) == want_function]
+        return MutationMetrics(cases=self.cases, mutants=mutants)
 
     def count(self, outcome: str) -> int:
         return sum(1 for m in self.mutants if m.outcome == outcome)
@@ -545,14 +626,15 @@ class MutationMetrics:
 
 
 # ミューテーション解析の方法の版。これより古い版の結果は解析し直し（needs_analysis）、集計に入れない。
-# 1: 最初の版。2: cargo-mutants が見落としたファイルの補完、コンパイルの確認、修正行の範囲の記録を加えた
-MUTATION_METHOD_VERSION = 2
+# 1: 最初の版。2: cargo-mutants が見落としたファイルの補完、コンパイルの確認、修正行の範囲の記録を加えた。
+# 3: 修正で変更した関数の、修正行以外の行の変異（scope=function）を加えた
+MUTATION_METHOD_VERSION = 3
 
 
 @dataclass
 class MutationInfo:
     """
-    確認済みの生成テストで、修正行に限ったミューテーション解析をした結果（bp mutation、doc/mutation.md）。
+    確認済みの生成テストで、修正行と修正で変更した関数に限ったミューテーション解析をした結果（bp mutation、doc/mutation.md）。
     existing は比較用に、修正に同梱されたテストのうちバグを検出したケースで同じ変異を調べた結果。
     status の値は CoverageInfo と同じ（COV_MEASURED / COV_ERROR / COV_SETUP_FAILED）。
     """
@@ -574,6 +656,11 @@ class MutationInfo:
     operator_mutated_lines: int = 0     # そのうち、演算子レベルの変異（FnValue 以外）が掛かる行の数
     fallback_mutants: int = 0           # cargo-mutants がたどれなかったファイルから単一ファイル指定で補った変異の数
     uncompiled_mutants: int = 0         # テストのビルドでコンパイルされないファイルにあり、除いた変異の数
+    # 変更関数（版 3 から。core/changed_functions.py）
+    changed_functions: int = 0          # 修正で変更した関数の数（変異させないファイルの関数を含む）
+    mutated_functions: int = 0          # そのうち、解析できる変異（修正行の変異を含む）がある関数の数
+    function_mutants_listed: int = 0    # 変更関数の中の、修正行以外の行の変異の数（コンパイル確認・抽出の前）
+    uncompiled_function_mutants: int = 0   # そのうち、コンパイルされないファイルにあり、除いた変異の数
     generated: MutationMetrics | None = None
     existing: MutationMetrics | None = None
 
@@ -603,6 +690,10 @@ class MutationInfo:
             operator_mutated_lines=d.get("operator_mutated_lines", 0),
             fallback_mutants=d.get("fallback_mutants", 0),
             uncompiled_mutants=d.get("uncompiled_mutants", 0),
+            changed_functions=d.get("changed_functions", 0),
+            mutated_functions=d.get("mutated_functions", 0),
+            function_mutants_listed=d.get("function_mutants_listed", 0),
+            uncompiled_function_mutants=d.get("uncompiled_function_mutants", 0),
             generated=MutationMetrics.from_dict(d["generated"]) if d.get("generated") else None,
             existing=MutationMetrics.from_dict(d["existing"]) if d.get("existing") else None,
         )

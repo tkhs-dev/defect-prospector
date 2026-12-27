@@ -1,9 +1,12 @@
 """
-確認済みの生成テストの質を、修正行に限ったミューテーション解析で評価する（bp mutation、doc/mutation.md）。
+確認済みの生成テストの質を、修正行と修正で変更した関数に限ったミューテーション解析で評価する
+（bp mutation、doc/mutation.md）。
 
 カバレッジは「修正箇所を実行したか」しか分からない（RIPR モデルの Reachability だけ）。ここでは修正で
 追加・変更した行に小さな変異（演算子の置き換え・否定の削除・関数の戻り値の置き換え等）を入れ、生成テストが
-それを検出できるかを調べる。変異の生成には cargo-mutants（`--list --json --diff --in-diff`）を使い、
+それを検出できるかを調べる。修正行の変異（scope=line）に加え、修正で変更した関数（core/changed_functions.py）
+の残りの行の変異（scope=function）も調べ、範囲ごとにスコアを出す。変異の生成には cargo-mutants
+（修正したファイルに絞った `--list --json --diff --file`）を使い、
 変異の適用・ビルド・テストの実行は検証と同じテストコマンドで行う（cargo-mutants の実行部分は
 `--package` で対象を絞るため、ワークスペースの feature の指定と両立しないことがある）。
 
@@ -12,7 +15,8 @@
 
 cargo-mutants はクレートのルートから `mod` 宣言をたどってファイルを集めるため、マクロの中の宣言
 （tokio の `cfg_rt! { pub mod runtime; }` など）の先のファイルを見落とす。修正したファイルが見落とされて
-いれば、単一ファイル指定（`--Zmutate-file`）で変異を作り、--in-diff と同じ基準で修正行に掛かるものを選ぶ。
+いれば、単一ファイル指定（`--Zmutate-file`）で変異を作る。どちらも、--in-diff と同じ基準で修正行に掛かる
+ものと、変更した関数の中にあるものを選ぶ。
 変異を入れるファイルは、テストのビルドで実際にコンパイルされるかを事前に確かめる（されなければ変異を
 入れてもテストは必ず通り、見逃しと誤判定されるため）。
 """
@@ -26,11 +30,12 @@ import shlex
 import statistics
 import subprocess
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import LanguageConfig, MutationConfig
+from .changed_functions import ChangedFunction, find_changed_functions, function_owner, source_diff
 from .coverage import existing_cases, filtered_test_command, split_case_key
 from .models.record import (
     COV_ERROR,
@@ -42,6 +47,9 @@ from .models.record import (
     MUT_MISSED,
     MUT_TIMEOUT,
     MUT_UNVIABLE,
+    SCOPE_FUNCTION,
+    SCOPE_LINE,
+    SCOPES,
     BugRecord,
     MutantResult,
     MutationInfo,
@@ -78,9 +86,12 @@ class Mutant:
     genre: str
     diff: str          # "--- <file>\n+++ <説明>\n@@ ..." の形の unified diff
     end_line: int = 0  # 変異で置き換える範囲（span）の最後の行。0 なら line と同じ
+    function: str = ""          # 変異を入れる関数の名前（cargo-mutants の function_name）
+    scope: str = SCOPE_LINE     # 修正行に掛かるか（line）、変更関数の残りの行か（function）
 
     def result(self, outcome: str) -> MutantResult:
-        return MutantResult(name=self.name, file=self.file, line=self.line, genre=self.genre, outcome=outcome)
+        return MutantResult(name=self.name, file=self.file, line=self.line, genre=self.genre, outcome=outcome,
+                            scope=self.scope, function=self.function)
 
     def lines(self) -> range:
         return range(self.line, max(self.line, self.end_line) + 1)
@@ -112,6 +123,7 @@ def parse_mutant_list(text: str) -> list[Mutant]:
             genre=d.get("genre", ""),
             diff=d.get("diff", ""),
             end_line=int((span.get("end") or {}).get("line", line)),
+            function=str((d.get("function") or {}).get("function_name", "")),
         ))
     return sorted(mutants, key=lambda m: m.name)
 
@@ -198,6 +210,23 @@ def on_changed_lines(mutants: list[Mutant], changed: dict[str, list[int]]) -> li
     return [m for m in mutants if any(n in sets.get(m.file, ()) for n in m.lines())]
 
 
+def in_scope(
+    mutants: list[Mutant], changed: dict[str, list[int]], functions: dict[str, list[ChangedFunction]],
+) -> list[Mutant]:
+    """
+    修正行に掛かる変異（scope=line）と、変更した関数の行に始まるその他の変異（scope=function）を残し、
+    scope を付ける。どちらでもない変異は除く。
+    """
+    on_lines = {m.name for m in on_changed_lines(mutants, changed)}
+    result = []
+    for m in mutants:
+        if m.name in on_lines:
+            result.append(replace(m, scope=SCOPE_LINE))
+        elif function_owner(functions, m.file, m.line) is not None:
+            result.append(replace(m, scope=SCOPE_FUNCTION))
+    return result
+
+
 def fallback_target(path: str) -> bool:
     """
     cargo-mutants が見落としたときに単一ファイル指定で補うファイルか。クレートの src/ の下の .rs だけ
@@ -218,8 +247,18 @@ def relocate(mutants: list[Mutant], path: str) -> list[Mutant]:
     out = []
     for m in mutants:
         name = path + m.name[len(m.file):] if m.name.startswith(m.file + ":") else m.name
-        out.append(Mutant(name=name, file=path, line=m.line, genre=m.genre, diff=m.diff, end_line=m.end_line))
+        out.append(replace(m, name=name, file=path))
     return out
+
+
+def mutated_functions(functions: dict[str, list[ChangedFunction]], mutants: list[Mutant]) -> int:
+    """変更した関数のうち、変異（範囲のどこか）が関数の行に掛かるものの数。"""
+    hit: set[tuple[str, int]] = set()
+    for m in mutants:
+        for f in functions.get(m.file, ()):
+            if any(n in f.lines for n in m.lines()):
+                hit.add((f.file, f.start))
+    return len(hit)
 
 
 def reach(changed: dict[str, list[int]], mutants: list[Mutant]) -> tuple[int, int, int]:
@@ -284,16 +323,18 @@ def classify(
 
 @dataclass
 class _Listing:
-    """修正行に掛かる変異の列挙結果。"""
-    mutants: list[Mutant]
+    """修正行と変更関数に掛かる変異の列挙結果。"""
+    mutants: list[Mutant]                       # scope=line と scope=function の両方
     changed: dict[str, list[int]]               # ファイル → 修正行（affected_lines）
     fallback_files: list[str]                   # 単一ファイル指定で補ったファイル
     skipped_files: list[str]                    # cargo-mutants が見落とし、補う対象でもないファイル
+    functions: dict[str, list[ChangedFunction]] = field(default_factory=dict)   # 変更した関数
 
     @property
     def fallback_mutants(self) -> int:
+        """補ったファイルの、修正行に掛かる変異の数。"""
         files = set(self.fallback_files)
-        return sum(1 for m in self.mutants if m.file in files)
+        return sum(1 for m in self.mutants if m.file in files and m.scope == SCOPE_LINE)
 
 
 # 変異を入れるファイルがコンパイルされるかを確かめるために、末尾に一時的に足す行
@@ -370,9 +411,10 @@ class MutationAnalyzer:
         if adapter is not None and added:
             adapter.invalidate_build_for(worktree, added)
 
-        # 修正行に掛かる変異を列挙する
+        # 修正行と変更関数に掛かる変異を列挙する
         listing = self._list_mutants(worktree, record)
-        mutants_all = listing.mutants
+        everything = listing.mutants
+        mutants_all = [m for m in everything if m.scope == SCOPE_LINE]
         notes: list[str] = []
         if listing.fallback_files:
             notes.append(
@@ -387,7 +429,7 @@ class MutationAnalyzer:
 
         command = build = None
         uncompiled: list[str] = []
-        if mutants_all:
+        if everything:
             command = self._validator.test_command(worktree)
             build = adapter.build_command(command) if adapter is not None else None
             if build is None:
@@ -395,15 +437,17 @@ class MutationAnalyzer:
             if not self._build(worktree, build):
                 raise MutationError(f"the unmutated tree does not build: {build}")
             # テストのビルドでコンパイルされないファイルの変異は、入れてもテストが必ず通る（見逃しと誤判定される）
-            files = sorted({m.file for m in mutants_all})
+            files = sorted({m.file for m in everything})
             compiled = self._compiled_files(worktree, build, files)
             uncompiled = [f for f in files if f not in compiled]
             if uncompiled:
                 notes.append(
-                    f"{sum(1 for m in mutants_all if m.file in uncompiled)} mutant(s) dropped: file(s) not "
+                    f"{sum(1 for m in everything if m.file in uncompiled)} mutant(s) dropped: file(s) not "
                     f"compiled by the test build ({', '.join(uncompiled)})"
                 )
         candidates = [m for m in mutants_all if m.file not in uncompiled]
+        function_all = [m for m in everything if m.scope == SCOPE_FUNCTION]
+        function_candidates = [m for m in function_all if m.file not in uncompiled]
         counted = significant_lines(listing.changed, worktree)
         changed_lines, mutated_lines, operator_lines = reach(counted, candidates)
         unmutated_file_lines = sum(len(counted.get(f, ())) for f in listing.skipped_files)
@@ -425,14 +469,30 @@ class MutationAnalyzer:
             else:
                 notes.append(f"all {len(mutants_all)} mutant(s) are in file(s) not compiled by the test build")
 
-        mutants = choose_mutants(candidates, self._cfg.max_mutants, record.id)
-        if len(mutants) < len(candidates):
-            notes.append(f"{len(mutants)} of {len(candidates)} mutant(s) sampled (mutation.max_mutants)")
+        changed_functions = sum(len(fs) for fs in listing.functions.values())
+        functions_mutated = mutated_functions(listing.functions, candidates + function_candidates)
+
+        # 修正行の変異と、変更関数の残りの行の変異は、それぞれの上限で別々に抽出する
+        line_mutants = choose_mutants(candidates, self._cfg.max_mutants, record.id)
+        if len(line_mutants) < len(candidates):
+            notes.append(
+                f"{len(line_mutants)} of {len(candidates)} changed-line mutant(s) sampled (mutation.max_mutants)"
+            )
+        function_mutants = choose_mutants(
+            function_candidates, self._cfg.max_function_mutants, f"{record.id}:function",
+        )
+        if len(function_mutants) < len(function_candidates):
+            notes.append(
+                f"{len(function_mutants)} of {len(function_candidates)} other mutant(s) in the changed functions "
+                "sampled (mutation.max_function_mutants)"
+            )
+        mutants = sorted(line_mutants + function_mutants, key=lambda m: m.name)
         logger.info(
             f"  [{record.id}] {len(mutants_all)} mutant(s) on {mutated_lines}/{changed_lines} changed line(s)"
             + (f" ({listing.fallback_mutants} via --Zmutate-file)" if listing.fallback_mutants else "")
-            + (f"; {len(mutants_all) - len(candidates)} not compiled" if uncompiled else "")
-            + (f"; testing {len(mutants)}" if len(mutants) < len(mutants_all) else "")
+            + f", {len(function_all)} more in {changed_functions} changed function(s)"
+            + (f"; {len(everything) - len(candidates) - len(function_candidates)} not compiled" if uncompiled else "")
+            + (f"; testing {len(mutants)}" if len(mutants) < len(everything) else "")
         )
 
         sets = [_CaseSet("generated", list(g.case_names))]
@@ -488,6 +548,10 @@ class MutationAnalyzer:
             operator_mutated_lines=operator_lines,
             fallback_mutants=listing.fallback_mutants,
             uncompiled_mutants=len(mutants_all) - len(candidates),
+            changed_functions=changed_functions,
+            mutated_functions=functions_mutated,
+            function_mutants_listed=len(function_all),
+            uncompiled_function_mutants=len(function_all) - len(function_candidates),
             generated=MutationMetrics(cases=sets[0].cases, mutants=results["generated"]),
             existing=(
                 MutationMetrics(cases=sets[1].cases, mutants=results["existing"]) if len(sets) > 1 else None
@@ -498,37 +562,39 @@ class MutationAnalyzer:
 
     def _list_mutants(self, worktree: Path, record: BugRecord) -> _Listing:
         """
-        修正（ソース差分）で追加・変更した行に掛かる変異を cargo-mutants で列挙する。修正したファイルを
-        cargo-mutants が見落としていれば（マクロの中の mod 宣言の先など）、単一ファイル指定で補う。
+        修正（ソース差分）で追加・変更した行に掛かる変異と、変更した関数の中の変異を cargo-mutants で列挙する。
+        修正したファイルを cargo-mutants が見落としていれば（マクロの中の mod 宣言の先など）、単一ファイル指定で補う。
         """
         empty = _Listing(mutants=[], changed={}, fallback_files=[], skipped_files=[])
         patch = self._validator.source_patch(worktree, record.repository.buggy_commit, record.repository.fix_commit)
         files = patch.source_files
         if not files:
             return empty
-        diff_cmd = ["git", "diff", "--no-color", "--no-ext-diff"]
-        if self._cfg.ignore_whitespace:
-            diff_cmd.append("-w")
-        diff_cmd += [record.repository.buggy_commit, record.repository.fix_commit, "--", *files]
-        r = run_command(diff_cmd, cwd=worktree, timeout=300)
-        if r.returncode != 0:
-            raise MutationError(f"git diff failed: {_tail(r.stderr, 500)}")
-        changed = affected_lines(r.stdout)
+        try:
+            diff = source_diff(
+                worktree, record.repository.buggy_commit, record.repository.fix_commit, files,
+                self._cfg.ignore_whitespace,
+            )
+        except RuntimeError as e:
+            raise MutationError(str(e)) from None
+        changed = affected_lines(diff)
         if not changed:
             return empty   # 空白の違いだけ、または Rust 以外のファイルだけの修正
-        work = worktree / self._scratch_dir()
-        work.mkdir(parents=True, exist_ok=True)
-        diff_path = work / "changed.diff"
-        diff_path.write_text(r.stdout, encoding="utf-8")
+        functions = find_changed_functions(worktree, diff, self._validator.language_adapter)
 
-        mutants = parse_mutant_list(self._cargo_mutants(
-            worktree, ["--list", "--json", "--diff", "--workspace", "--no-config", "--in-diff", str(diff_path)],
-        ))
-
-        # cargo-mutants がたどれなかった修正ファイルを補う
+        # cargo-mutants がたどれるファイルは、修正したファイルに絞ってまとめて列挙する
         discovered = {d["path"] for d in json.loads(
             self._cargo_mutants(worktree, ["--list-files", "--json", "--workspace", "--no-config"]) or "[]"
         )}
+        targets = sorted(p for p in changed if p in discovered)
+        mutants: list[Mutant] = []
+        if targets:
+            args = ["--list", "--json", "--diff", "--workspace", "--no-config"]
+            for path in targets:
+                args += ["--file", path]
+            mutants = in_scope(parse_mutant_list(self._cargo_mutants(worktree, args)), changed, functions)
+
+        # cargo-mutants がたどれなかった修正ファイルを補う
         fallback_files: list[str] = []
         skipped_files: list[str] = []
         for path in sorted(changed):
@@ -541,12 +607,12 @@ class MutationAnalyzer:
                 worktree, ["--list", "--json", "--diff", "--no-config", "--Zmutate-file", path],
             ))
             fallback_files.append(path)
-            mutants += on_changed_lines(relocate(listed, path), {path: changed[path]})
+            mutants += in_scope(relocate(listed, path), {path: changed[path]}, functions)
         # 名前で重複を除く（--list-files とのパスの基準がずれて、見つかっていたファイルを補った場合）
         unique = {m.name: m for m in mutants}
         return _Listing(
             mutants=sorted(unique.values(), key=lambda m: m.name), changed=changed,
-            fallback_files=fallback_files, skipped_files=skipped_files,
+            fallback_files=fallback_files, skipped_files=skipped_files, functions=functions,
         )
 
     def _cargo_mutants(self, worktree: Path, args: list[str]) -> str:
@@ -597,6 +663,7 @@ class MutationAnalyzer:
         path = worktree / mutant.file
         original = path.read_bytes()
         patch_file = worktree / self._scratch_dir() / "mutant.diff"
+        patch_file.parent.mkdir(parents=True, exist_ok=True)
         patch_file.write_text(applicable_patch(mutant), encoding="utf-8")
         try:
             r = run_command(["git", "apply", str(patch_file)], cwd=worktree, timeout=60)
@@ -705,18 +772,24 @@ def _score_summary(metrics: list[MutationMetrics]) -> dict:
 
 def _summary_of(metrics: list[MutationMetrics]) -> dict:
     """
-    mutation_score は範囲ごと: all（全変異）、operator（演算子レベルの変異。主指標）、function（関数全体の置き換え）。
+    範囲（scope）ごと: changed_lines（修正行の変異）、changed_functions（変更関数の変異すべて）。
+    その中で種類（kind）ごと: all（全変異）、operator（演算子レベルの変異。主指標）、function（関数全体の置き換え）。
     """
     return {
         "records": len(metrics),
-        "mutants": {
-            kind: {
-                o: sum(m.subset(kind).count(o) for m in metrics)
-                for o in (MUT_CAUGHT, MUT_MISSED, MUT_TIMEOUT, MUT_UNVIABLE, MUT_ERROR)
+        **{
+            scope: {
+                "mutants": {
+                    kind: {
+                        o: sum(m.subset(kind, scope).count(o) for m in metrics)
+                        for o in (MUT_CAUGHT, MUT_MISSED, MUT_TIMEOUT, MUT_UNVIABLE, MUT_ERROR)
+                    }
+                    for kind in KINDS
+                },
+                "mutation_score": {kind: _score_summary([m.subset(kind, scope) for m in metrics]) for kind in KINDS},
             }
-            for kind in KINDS
+            for scope in SCOPES
         },
-        "mutation_score": {kind: _score_summary([m.subset(kind) for m in metrics]) for kind in KINDS},
     }
 
 
@@ -730,7 +803,14 @@ def _reach_summary(infos: list[MutationInfo]) -> dict:
     operator = sum(m.operator_mutated_lines for m in infos)
     no_mutants = [m for m in infos if m.mutants_listed - m.uncompiled_mutants == 0]
     nothing = [m for m in no_mutants if m.changed_lines and m.mutants_listed == 0]
+    functions = sum(m.changed_functions for m in infos)
+    mutated_fns = sum(m.mutated_functions for m in infos)
     return {
+        "functions": {
+            "changed": functions,
+            "mutated": mutated_fns,
+            "mutated_ratio": round(mutated_fns / functions, 4) if functions else None,
+        },
         "lines": {
             "changed": changed,
             "mutated": mutated,
@@ -742,6 +822,9 @@ def _reach_summary(infos: list[MutationInfo]) -> dict:
             "listed": sum(m.mutants_listed for m in infos),
             "fallback": sum(m.fallback_mutants for m in infos),
             "uncompiled": sum(m.uncompiled_mutants for m in infos),
+            # 変更関数の、修正行以外の行の変異
+            "function_listed": sum(m.function_mutants_listed for m in infos),
+            "function_uncompiled": sum(m.uncompiled_function_mutants for m in infos),
         },
         "records_without_mutants": {
             "no_changed_line": sum(1 for m in no_mutants if m.changed_lines == 0),
@@ -783,14 +866,14 @@ def summarize(records: list[BugRecord]) -> dict:
     paired = [r for r in measured if r.mutation.existing is not None]
     if paired:
         result["existing"] = _summary_of([r.mutation.existing for r in paired])
-        result["paired_mutation_score"] = {}
-        result["paired_mutants"] = {}
-        for kind in KINDS:
+        result["paired_mutation_score"] = {scope: {} for scope in SCOPES}
+        result["paired_mutants"] = {scope: {} for scope in SCOPES}
+        for scope, kind in [(sc, k) for sc in SCOPES for k in KINDS]:
             cmp = {"generated_higher": 0, "equal": 0, "existing_higher": 0, "n/a": 0}
             # 変異ごと: どちらが検出したか
             only = {"generated_only": 0, "existing_only": 0, "both": 0, "neither": 0}
             for r in paired:
-                gen, ex = r.mutation.generated.subset(kind), r.mutation.existing.subset(kind)
+                gen, ex = r.mutation.generated.subset(kind, scope), r.mutation.existing.subset(kind, scope)
                 a, b = gen.score, ex.score
                 if a is None or b is None:
                     cmp["n/a"] += 1
@@ -808,6 +891,6 @@ def summarize(records: list[BugRecord]) -> dict:
                     gk, ek = m.outcome != MUT_MISSED, e != MUT_MISSED
                     key = "both" if gk and ek else "generated_only" if gk else "existing_only" if ek else "neither"
                     only[key] += 1
-            result["paired_mutation_score"][kind] = cmp
-            result["paired_mutants"][kind] = only
+            result["paired_mutation_score"][scope][kind] = cmp
+            result["paired_mutants"][scope][kind] = only
     return result

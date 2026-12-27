@@ -178,14 +178,16 @@ class CoverageConfig:
 
 @dataclass
 class MutationConfig:
-    """生成テストの、修正行に限ったミューテーション解析（bp mutation、doc/mutation.md）。現状は Rust のみ。"""
+    """生成テストの、修正行と変更関数に限ったミューテーション解析（bp mutation、doc/mutation.md）。現状は Rust のみ。"""
     # 変異の生成に使う cargo-mutants の起動方法（`cargo install --locked cargo-mutants`）
     cargo_mutants: str = "cargo mutants"
     # true: 修正行を空白の違いを無視した差分（git diff -w）で求める。字下げだけ変わった行の変異を数えない
     ignore_whitespace: bool = True
-    # 1レコードで調べる変異の上限（0 で無制限）。超えたら、バグ ID を種にした乱数で max_mutants 件を選ぶ
+    # 1レコードで調べる、修正行に掛かる変異の上限（0 で無制限）。超えたら、バグ ID を種にした乱数で max_mutants 件を選ぶ
     # （同じレコードなら毎回同じ変異になる）
     max_mutants: int = 60
+    # 修正で変更した関数の、修正行以外の行の変異の上限（0 で無制限）。修正行の変異とは別に抽出する
+    max_function_mutants: int = 60
     # 変異ごとのテスト実行の時間制限: 変異前の実行時間 × timeout_multiplier（最低 min_test_timeout 秒、
     # 最大 language.test_timeout）。超えたら timeout（検出とみなす）
     timeout_multiplier: float = 5.0

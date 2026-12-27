@@ -31,6 +31,7 @@ from bug_prospector.core.models.record import (
     COV_MEASURED,
     CoverageInfo,
     CoverageMetrics,
+    FunctionCoverage,
     GeneratedTestInfo,
     TestCaseResult,
     TestRunResult,
@@ -167,6 +168,29 @@ class TestComputeMetrics:
         })
         m = compute_metrics({"src/lib.rs": fc}, {}, [], [], [])
         assert (m.total_functions, m.total_functions_covered) == (2, 1)
+
+    def test_changed_function_coverage(self):
+        from bug_prospector.core.changed_functions import ChangedFunction
+
+        files = {"src/a.rs": FileCoverage(lines={1: 1, 2: 1, 3: 0, 5: 0, 6: 0, 7: 0})}
+        functions = {
+            "src/a.rs": [
+                ChangedFunction("src/a.rs", "f", 1, 3, frozenset({1, 2, 3, 4})),   # 4 は計装されない行
+                ChangedFunction("src/a.rs", "g", 5, 7, frozenset({5, 6, 7})),
+            ],
+            "src/gone.rs": [ChangedFunction("src/gone.rs", "h", 1, 2, frozenset({1, 2}))],   # 計測結果に無い
+        }
+        m = compute_metrics(files, {"src/a.rs": [2]}, [], [], [], functions)
+        assert m.changed_functions == [
+            FunctionCoverage("src/a.rs", "f", 1, 3, lines=3, covered=2),
+            FunctionCoverage("src/a.rs", "g", 5, 7, lines=3, covered=0),
+            FunctionCoverage("src/gone.rs", "h", 1, 2, lines=0, covered=0),
+        ]
+        assert (m.changed_function_lines, m.changed_function_lines_covered) == (6, 2)
+        assert m.changed_function_line_ratio == pytest.approx(1 / 3)
+        assert (m.changed_functions_measured, m.changed_functions_entered) == (2, 1)
+        assert m.changed_function_entry_ratio == 0.5
+        assert compute_metrics(files, {}, [], [], []).changed_function_line_ratio is None
 
     def test_no_instrumented_changed_line(self):
         m = compute_metrics({}, {}, [], [], [])
@@ -312,6 +336,45 @@ def test_summarize():
     assert g["median"] == 0.5
     assert s["existing"]["records"] == 2
     assert s["paired_changed_line_coverage"] == {"generated_higher": 1, "equal": 0, "existing_higher": 1, "n/a": 0}
+    # 変更関数の情報が無いレコードは n/a
+    assert s["generated"]["changed_function_line_coverage"]["distribution"] == {"n/a": 4}
+    assert s["paired_changed_function_line_coverage"]["n/a"] == 2
+
+
+def test_summarize_changed_functions_and_outdated():
+    def metrics(*fns):
+        m = _metrics(1, 1)
+        m.changed_functions = [FunctionCoverage("src/a.rs", f"f{i}", i, i, lines=n, covered=c) for i, (c, n) in enumerate(fns)]
+        return m
+
+    records = []
+    for i, gen in enumerate([metrics((2, 4), (0, 2)), metrics((3, 3)), metrics((0, 0))]):
+        r = _record(f"bug-{i}")
+        r.reproduction.generated_test = _generated()
+        r.coverage = CoverageInfo(status=COV_MEASURED, measured_at=NOW, test_generated_at=NOW, generated=gen)
+        records.append(r)
+    old = _record("bug-old")
+    old.reproduction.generated_test = _generated()
+    old.coverage = CoverageInfo(
+        status=COV_MEASURED, measured_at=NOW, test_generated_at=NOW, generated=_metrics(1, 1), method_version=1,
+    )
+    records.append(old)
+    s = summarize(records)
+    assert s["outdated"] == 1 and s["status"] == {"measured": 3}
+    fl, fe = s["generated"]["changed_function_line_coverage"], s["generated"]["changed_function_entry"]
+    assert fl["pooled"] == round(5 / 9, 4) and fl["distribution"] == {"1-49%": 1, "100%": 1, "n/a": 1}
+    assert fe["pooled"] == round(2 / 3, 4) and fe["distribution"] == {"50-99%": 1, "100%": 1, "n/a": 1}
+
+
+def test_outdated_coverage_is_remeasured():
+    r = _record("bug-1")
+    r.reproduction.generated_test = _generated()
+    r.coverage = CoverageInfo(status=COV_MEASURED, measured_at=NOW, test_generated_at=NOW, generated=_metrics(1, 1))
+    assert not needs_measurement(r)
+    r.coverage.method_version = 1
+    assert r.coverage.is_outdated and needs_measurement(r)
+    # 版の無い保存データは版 1
+    assert CoverageInfo.from_dict({"status": COV_MEASURED, "measured_at": NOW.isoformat()}).method_version == 1
 
 
 def test_coverage_survives_storage_round_trip(tmp_path):
@@ -322,6 +385,7 @@ def test_coverage_survives_storage_round_trip(tmp_path):
     r.reproduction.generated_test = _generated()
     m = _metrics(1, 2)
     m.changed_lines_uncovered = {"src/a.rs": [3]}
+    m.changed_functions = [FunctionCoverage("src/a.rs", "f", 1, 9, lines=5, covered=2)]
     r.coverage = CoverageInfo(
         status=COV_MEASURED, measured_at=NOW, toolchain="rustc 1.90.0", test_generated_at=NOW, generated=m,
     )

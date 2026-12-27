@@ -1,10 +1,19 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
 
 from ...core.models.record import TestCaseResult
 from ...core.test_lint import ForbiddenConstruct
+
+
+@dataclass(frozen=True)
+class FunctionSpan:
+    """ソースファイル内の関数の範囲（1始まりの行番号の閉区間。名前のある行から本体の閉じ括弧の行まで）。"""
+    name: str
+    start: int
+    end: int
 
 
 class LanguageAdapter(ABC):
@@ -112,6 +121,13 @@ class LanguageAdapter(ABC):
         """
         ソースファイル内に書かれたテストの範囲（1始まりの行番号の閉区間）。Rust の `#[cfg(test)] mod tests` 等。
         ここに入る変更はテストとして扱い、逆パッチしない（doc/collection-quality-fix.md 4.5節）。既定は空。
+        """
+        return []
+
+    def function_ranges(self, path: str, content: str) -> list[FunctionSpan]:
+        """
+        ソースファイル内の、本体のある関数の範囲（入れ子の関数も含む。開始行の順）。修正した関数の特定に使う
+        （bp coverage / bp mutation、core/changed_functions.py）。既定は空（関数単位の評価をしない）。
         """
         return []
 

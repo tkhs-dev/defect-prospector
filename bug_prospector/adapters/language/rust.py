@@ -7,7 +7,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from .base import LanguageAdapter
+from .base import FunctionSpan, LanguageAdapter
 from ...core.process import run_command
 from ...core.test_lint import ForbiddenConstruct
 from ...core.models.record import TestCaseResult
@@ -118,6 +118,26 @@ class RustAdapter(LanguageAdapter):
                 if start_line <= end_line:
                     ranges.append((start_line, end_line))
         return _merge_ranges(ranges)
+
+    def function_ranges(self, path: str, content: str) -> list[FunctionSpan]:
+        """
+        `fn` 項目（自由関数・メソッド・入れ子の関数）のうち本体のあるものの範囲。`fn` のある行から本体の
+        閉じ括弧の行まで（その上の属性・doc コメントは含めない）。トレイトの本体の無い宣言、関数ポインタ型、
+        クロージャ、マクロで生成される関数（`fn $name` 等）は含めない。文字列・コメントは空白にしてから数える。
+        """
+        if not path.endswith(".rs"):
+            return []
+        code = _mask_rust(content)
+        spans: list[FunctionSpan] = []
+        for m in _FN_ITEM.finditer(code):
+            body = _fn_body_start(code, m.end())
+            if body is None:
+                continue
+            close = _matching(code, body, "{", "}")
+            if close is None:
+                continue
+            spans.append(FunctionSpan(name=m.group(1), start=_line_of(content, m.start()), end=_line_of(content, close)))
+        return spans
 
     def toolchain_version(self, worktree: Path) -> str | None:
         """`rustc -V` と `cargo -V`（worktree で実行。rust-toolchain.toml があればその版になる）。"""
@@ -448,6 +468,27 @@ _CFG_TEST_ATTR = re.compile(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]")
 # #[test] / #[tokio::test] / #[tokio::test(flavor = "multi_thread")] / #[rstest] 等は含めない（test で終わるパス）
 _TEST_ATTR = re.compile(r"#\s*\[\s*(?:[A-Za-z_][\w]*\s*::\s*)*test\s*(?:\([^\]]*\))?\s*\]")
 _ATTR = re.compile(r"\s*#\s*!?\s*\[")
+# 名前のある関数の `fn`（関数ポインタ型 `fn(u8)` やマクロの `fn $name` は名前が続かないので一致しない）
+_FN_ITEM = re.compile(r"\bfn\s+(?:r#)?([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def _fn_body_start(code: str, pos: int) -> int | None:
+    """
+    関数名の直後から、本体の開き括弧の位置を探す。丸括弧・角括弧の中（引数、`[u8; N]` 等）は読み飛ばし、
+    その外で `;` が先に来れば本体の無い宣言（None）。
+    """
+    depth = 0
+    for k in range(pos, len(code)):
+        c = code[k]
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif depth == 0 and c == "{":
+            return k
+        elif depth == 0 and c == ";":
+            return None
+    return None
 
 
 def _mask_rust(text: str) -> str:

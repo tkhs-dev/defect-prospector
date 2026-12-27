@@ -213,10 +213,11 @@ coverage:                         # 生成テストの LLVM カバレッジ計�
   target_dir: target/bp-coverage  # 計装ビルドの出力先（worktree からの相対。通常のビルドと分ける）
   save_lcov: true                 # <dataset-dir>/coverage/<project_id>/<bug_id>/*.lcov にも保存する
 
-mutation:                         # 生成テストの修正行ミューテーション解析（bp mutation、doc/mutation.md。Rust のみ）
+mutation:                         # 生成テストの修正行・変更関数のミューテーション解析（bp mutation、doc/mutation.md。Rust のみ）
   cargo_mutants: "cargo mutants"  # 変異の生成に使う cargo-mutants（cargo install --locked cargo-mutants）
   ignore_whitespace: true         # 修正行を git diff -w で求める（字下げだけの変更を除く）
-  max_mutants: 60                 # 1レコードの変異の上限（0 で無制限。超えたらバグ ID を種に選ぶ）
+  max_mutants: 60                 # 1レコードの修正行の変異の上限（0 で無制限。超えたらバグ ID を種に選ぶ）
+  max_function_mutants: 60        # 変更関数の、修正行以外の行の変異の上限（0 で無制限）
   timeout_multiplier: 5.0         # 変異ごとの実行の時間制限 = 変異前の実行時間 × これ（最低 min_test_timeout 秒）
   min_test_timeout: 60
   save_report: true               # <dataset-dir>/mutation/<project_id>/<bug_id>/mutants.json にも保存する
@@ -394,13 +395,14 @@ bp coverage --project <project>.yaml [--tracker <URLの前方一致>] [--bug-id 
 確認済みの生成テストの質を評価するため、LLVM のソースベースカバレッジ（`-C instrument-coverage`）を計測する
 （Rust のみ。詳細は [doc/coverage.md](doc/coverage.md)）。fix コミットに生成テストを戻し、生成テストのケースだけを
 計装付きでビルド・実行して、**修正（ソース差分）で追加・変更した行のうち何割を実行したか（修正行カバレッジ）**、
-修正したファイル・ワークスペース全体の行・関数カバレッジを求め、`BugRecord.coverage` に保存する。
+**修正で変更した関数の行カバレッジと、変更関数に入ったか**、修正したファイル・ワークスペース全体の行・関数カバレッジを
+求め、`BugRecord.coverage` に保存する。
 
 - 対象は確認済みの生成テストを持つレコード。既定は**全件**、`--sample 20`（件数）/ `--sample 10%`（割合）で
   **ランダムサンプリング**。同じ `--seed` なら同じ標本になる（省くと乱数で決めて表示する）。
 - 今の生成テストを計測済みのレコードは計測し直さない（`--remeasure` で計測し直す）。途中で止めても同じ
-  `--sample` / `--seed` で再実行すれば続きから計測できる。終了時に標本全体の集計（修正行カバレッジの平均・
-  中央値・合算・分布）を表示し、`--out` でレコードごとの結果と集計を JSON に書き出す。
+  `--sample` / `--seed` で再実行すれば続きから計測できる。終了時に標本全体の集計（修正行・変更関数の
+  カバレッジの平均・中央値・合算・分布）を表示し、`--out` でレコードごとの結果と集計を JSON に書き出す。
 - `--compare-existing` で、修正に同梱されたテストのうちバグを検出したケース（`valid`）も同じ方法で計測し、
   生成テストと比べる。
 - llvm-profdata / llvm-cov は、リポジトリが使うツールチェインの `llvm-tools` コンポーネントを使う（無ければ
@@ -419,10 +421,10 @@ bp mutation --project <project>.yaml [--tracker <URLの前方一致>] [--bug-id 
             [--sample N|P%] [--seed S] [--compare-existing] [--reanalyze] [--out <file>.json] [--dry-run]
 ```
 
-確認済みの生成テストを、**修正行に限ったミューテーション解析**で評価する（Rust のみ。詳細は
-[doc/mutation.md](doc/mutation.md)）。修正で追加・変更した行（既定で字下げだけの変更を除く）に cargo-mutants が
-生成する変異を1つずつ当ててビルドし、生成テストのケースだけを実行して、**変異を検出した割合（ミューテーション
-スコア）**を求め、`BugRecord.mutation` に保存する。カバレッジ（`bp coverage`）が「修正箇所を実行したか」しか
+確認済みの生成テストを、**修正行と変更関数に限ったミューテーション解析**で評価する（Rust のみ。詳細は
+[doc/mutation.md](doc/mutation.md)）。修正で追加・変更した行（既定で字下げだけの変更を除く）と、修正で変更した関数の
+残りの行に cargo-mutants が生成する変異を1つずつ当ててビルドし、生成テストのケースだけを実行して、**変異を検出した割合（ミューテーション
+スコア）**を修正行（`changed_lines`）と変更関数（`changed_functions`）の範囲ごとに求め、`BugRecord.mutation` に保存する。カバレッジ（`bp coverage`）が「修正箇所を実行したか」しか
 示さないのに対し、アサーションで誤りを捕まえられるかまで評価できる。
 
 - 対象・サンプリング・再開の仕方は `bp coverage` と同じ。同じ `--sample` / `--seed` なら同じ標本になる。
