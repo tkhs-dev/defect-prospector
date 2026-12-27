@@ -551,10 +551,26 @@ bp generate-tests [options]
 | `--screen-only` | 生成可否の事前判定（3.1節）だけを行い、テスト生成はしない（`llm.screening: true` が必要） |
 | `--rescreen` | 選択したレコードの既存の判定結果を無視して、LLMに再判定させる（`llm.screening: true` が必要） |
 | `--retry-failed` | 前回の生成が試行上限に達して `generation.status=failed` になったレコードも対象にする |
+| `--prompt-style STYLE` | `llm.claude_code.prompt_style`（`single` / `contrast`）を上書き |
+| `--regenerate` | 今の `prompt_style` とは別の形式で生成したレコードを、今の形式で生成し直す（下記） |
 | `--dry-run` | 候補の一覧のみ表示し、LLM呼び出し（`claude` CLI 起動）は行わない |
 
 生成を試みた結果は `reproduction.generation` に永続化される。`failed` は既定では再挑戦せず
 （`--retry-failed` で再挑戦）、`error`（判定失敗・セットアップ失敗等）は毎回再挑戦する。
+
+生成に使ったプロンプトの形式は `generated_test.prompt_style` と `generation.prompt_style` に記録する
+（記録の無い旧データは `single`）。`--regenerate` を付けると、対象は次のレコードに変わる。
+
+- 確認済みの生成テストを別の形式で作ったもの、と別の形式で試して `failed` になったもの。まだ生成していない
+  レコードと、別の形式での `error` は含めない
+- 今の形式で試して `failed` になったものは `--retry-failed` を付けたときだけ、`error` になったものは毎回対象にする
+- 確認済みのレコードは、生成し直しに成功したら新しいテストで置き換え、元のテストで測った `coverage` /
+  `mutation` を捨てる（`bp coverage` / `bp mutation` で測り直す）。失敗したら元のテストと測定結果を残し、
+  `generation` にだけ失敗を記録する。途中で止めても同じコマンドで続きから再開できる
+
+```bash
+bp generate-tests --project clap.yaml --prompt-style contrast --regenerate --dry-run
+```
 
 ### 出力例
 

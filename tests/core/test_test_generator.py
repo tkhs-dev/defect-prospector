@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from bug_prospector.core.models.record import (
     BugRecord,
     FixInfo,
     GeneratedTestInfo,
+    GenerationInfo,
     INVALID,
     MetaInfo,
     RepoInfo,
@@ -518,3 +520,87 @@ class TestExportAllFiles:
         assert (tmp_path / "bug-1" / "generated.patch").read_text() == "A\nB\n"
         meta = json.loads((tmp_path / "bug-1" / "meta.json").read_text())
         assert [f["path"] for f in meta["files"]] == ["tests/test_repro.py", "tests/tests.rs"]
+
+
+def _generation(status: str, prompt_style: str = "single") -> GenerationInfo:
+    return GenerationInfo(
+        status=status, attempts=1, detail="", provider="claude_code",
+        attempted_at=datetime.now(timezone.utc), prompt_style=prompt_style,
+    )
+
+
+class TestRegenerate:
+    """bp generate-tests --regenerate: 別の prompt_style で生成したレコードを生成し直す。"""
+
+    def _confirmed(self, style: str = "single", generation: GenerationInfo | None = None) -> BugRecord:
+        r = _record(status=LLM_VALID, generated_test=replace(_generated(), prompt_style=style))
+        r.reproduction.generation = generation or _generation(GEN_CONFIRMED, style)
+        return r
+
+    def test_confirmed_with_other_style_is_candidate(self):
+        r = self._confirmed("single")
+        assert is_candidate(r) is False
+        assert is_candidate(r, regenerate_style="contrast") is True
+        assert is_candidate(self._confirmed("contrast"), regenerate_style="contrast") is False
+
+    def test_failed_with_other_style_is_candidate_without_retry_failed(self):
+        r = _record(status=INVALID)
+        r.reproduction.generation = _generation(GEN_FAILED, "single")
+        assert is_candidate(r, regenerate_style="contrast") is True
+
+    def test_failed_with_same_style_needs_retry_failed(self):
+        r = _record(status=INVALID)
+        r.reproduction.generation = _generation(GEN_FAILED, "contrast")
+        assert is_candidate(r, regenerate_style="contrast") is False
+        assert is_candidate(r, regenerate_style="contrast", retry_failed=True) is True
+        # 元の生成テストを残したまま、この形式で失敗したもの
+        kept = self._confirmed("single", generation=_generation(GEN_FAILED, "contrast"))
+        assert is_candidate(kept, regenerate_style="contrast") is False
+        assert is_candidate(kept, regenerate_style="contrast", retry_failed=True) is True
+
+    def test_error_with_same_style_is_retried(self):
+        r = _record(status=INVALID)
+        r.reproduction.generation = _generation(GEN_ERROR, "contrast")
+        assert is_candidate(r, regenerate_style="contrast") is True
+        kept = self._confirmed("single", generation=_generation(GEN_ERROR, "contrast"))
+        assert is_candidate(kept, regenerate_style="contrast") is True
+
+    def test_never_generated_or_other_errors_are_not_candidates(self):
+        assert is_candidate(_record(status=INVALID), regenerate_style="contrast") is False
+        r = _record(status=INVALID)
+        r.reproduction.generation = _generation(GEN_ERROR, "single")
+        assert is_candidate(r, regenerate_style="contrast") is False
+
+    def _process(self, tmp_path, record, confirm):
+        generator, _, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+        generator._llm_config.claude_code.prompt_style = "contrast"
+        validator.confirm = confirm
+        return generator.process(tmp_path, record, with_existing=False, route=ROUTE_GENERATE_TESTS)
+
+    def test_success_replaces_test_and_discards_measurements(self, tmp_path):
+        r = self._confirmed("single")
+        r.coverage, r.mutation = "old coverage", "old mutation"  # type: ignore[assignment]
+        assert self._process(tmp_path, r, confirm=True) == GEN_CONFIRMED
+        assert r.reproduction.generated_test.prompt_style == "contrast"
+        assert r.reproduction.generation.prompt_style == "contrast"
+        assert r.coverage is None and r.mutation is None
+
+    def test_failure_keeps_old_test_and_measurements(self, tmp_path):
+        r = self._confirmed("single")
+        old = r.reproduction.generated_test
+        r.coverage = "old coverage"  # type: ignore[assignment]
+        assert self._process(tmp_path, r, confirm=False) == GEN_FAILED
+        assert r.reproduction.generated_test is old
+        assert r.reproduction.generation.prompt_style == "contrast"
+        assert r.validation.status == LLM_VALID
+        assert r.coverage == "old coverage"
+
+    def test_prompt_style_round_trips_and_defaults_to_single(self, tmp_path):
+        storage = Storage(tmp_path / "dataset")
+        r = self._confirmed("contrast")
+        storage.save(r)
+        saved = storage.get("bug-1")
+        assert saved.reproduction.generated_test.prompt_style == "contrast"
+        assert saved.reproduction.generation.prompt_style == "contrast"
+        d = json.loads(json.dumps({"status": "failed", "attempted_at": datetime.now(timezone.utc).isoformat()}))
+        assert GenerationInfo.from_dict(d).prompt_style == "single"

@@ -90,6 +90,7 @@ def attach_existing_test(record: BugRecord, test_patterns: list[str]) -> bool:
 
 def is_candidate(
     record: BugRecord, retry_failed: bool = False, include_buggy_build_failed: bool = False,
+    regenerate_style: str | None = None,
 ) -> bool:
     """
     record が bp generate-tests の対象かどうかを判定する（doc/test-generation.md 3節）。
@@ -101,16 +102,41 @@ def is_candidate(
     validation.status=buggy_build_failed のレコードは include_buggy_build_failed=True のときだけ対象にする
     （_DEFERRED_STATUSES）。
     修正で変更したパッケージがすべてテストコマンドの対象外のレコードは対象にしない（tests_not_run_for_change）。
+
+    regenerate_style を与えると、別のプロンプト形式（prompt_style）で生成したレコードを、その形式で
+    生成し直す対象にする（bp generate-tests --regenerate）。対象は、確認済みの生成テストを別の形式で
+    作ったものと、別の形式で試して failed になったもの。まだ生成していないレコードは含めない。
+    この形式で試して failed になったものは retry_failed=True のときだけ、error になったものは毎回対象にする
+    （確認済みのレコードが生成し直しに失敗したら、元の生成テストを残すので、途中で止めても同じ指定で再開できる）。
     """
     if not record.repository.buggy_commit or not record.repository.fix_commit:
-        return False
-    if record.reproduction.generated_test and record.reproduction.generated_test.confirmed:
         return False
     if record.reproduction.testability and not record.reproduction.testability.testable:
         return False
     gen = record.reproduction.generation
-    if gen is not None and gen.status == GEN_FAILED and not retry_failed:
-        return False
+    generated = record.reproduction.generated_test
+    confirmed = bool(generated and generated.confirmed)
+    if regenerate_style is None:
+        if confirmed:
+            return False
+        if gen is not None and gen.status == GEN_FAILED and not retry_failed:
+            return False
+    elif confirmed:
+        if generated.prompt_style == regenerate_style:
+            return False
+        if gen is not None and gen.prompt_style == regenerate_style and gen.status == GEN_FAILED and not retry_failed:
+            return False
+    else:
+        if gen is None:
+            return False
+        if gen.prompt_style != regenerate_style:
+            if gen.status != GEN_FAILED:
+                return False
+        elif gen.status == GEN_FAILED:
+            if not retry_failed:
+                return False
+        elif gen.status != GEN_ERROR:
+            return False
     status = record.validation.status if record.validation else "skipped"
     if status in _DEFERRED_STATUSES and not include_buggy_build_failed:
         return False
@@ -205,9 +231,15 @@ class TestGenerator:
             record.validation = result.existing_validation or ValidationResult(status=ERROR)
             logger.info(f"  [{record.id}] existing tests: validation={record.validation.status}")
 
+        prompt_style = self._llm_config.claude_code.prompt_style
         if result.confirmed:
             status = GEN_CONFIRMED
-            record.reproduction.generated_test = result.generated_test
+            if record.reproduction.generated_test is not None:
+                # 生成テストを作り直したので、元のテストで測ったカバレッジ・ミューテーション解析の結果は使えない
+                # （同梱テストの結果ごと捨て、次の bp coverage / bp mutation で測り直す）
+                record.coverage = None
+                record.mutation = None
+            record.reproduction.generated_test = replace(result.generated_test, prompt_style=prompt_style)
             # 同梱テストでFAIL→PASSを確認済み（valid）のレコードは、そのステータスを保つ
             if record.validation is None:
                 record.validation = ValidationResult(status=LLM_VALID)
@@ -229,6 +261,7 @@ class TestGenerator:
             attempted_at=datetime.now(timezone.utc),
             route=route,
             rejected_reviews=result.rejected_reviews,
+            prompt_style=prompt_style,
         )
         return status
 
@@ -239,10 +272,13 @@ class TestGenerator:
         screen_only: bool = False,
         retry_failed: bool = False,
         include_buggy_build_failed: bool = False,
+        regenerate: bool = False,
     ) -> tuple[int, int, int, int]:
         """
         bp generate-tests: 候補レコードごとに生成テストを作って確認し、保存する。既存テストの検証は
         行わない（collect 時の結果をそのまま残す）。screen_only=True のときは生成可否の判定だけ行う。
+        regenerate=True のときは、別の prompt_style で生成したレコードを今の prompt_style で生成し直す
+        （is_candidate の regenerate_style）。
 
         Returns: (confirmed, failed, skipped, excluded)
           failed:   生成に失敗した（failed / error）件数
@@ -256,6 +292,7 @@ class TestGenerator:
             backfilled = attach_existing_test(record, self._lang.test_patterns)
             if not is_candidate(
                 record, retry_failed=retry_failed, include_buggy_build_failed=include_buggy_build_failed,
+                regenerate_style=self._llm_config.claude_code.prompt_style if regenerate else None,
             ):
                 if backfilled:
                     self._storage.save(record)
@@ -299,6 +336,7 @@ class TestGenerator:
             provider=self._llm.provider,
             attempted_at=datetime.now(timezone.utc),
             route=route,
+            prompt_style=self._llm_config.claude_code.prompt_style,
         )
         return status
 
@@ -380,6 +418,7 @@ def export_generated_tests(records: list[BugRecord], out_dir: Path) -> list[tupl
             "case_names": g.case_names,
             "reproducing_cases": g.reproducing_cases,
             "buggy_outcome": g.buggy_outcome,
+            "prompt_style": g.prompt_style,
             "framework": g.framework,
             "provider": g.provider,
             "model": g.model,

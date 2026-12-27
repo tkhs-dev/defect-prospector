@@ -206,6 +206,7 @@ llm:
     allowed_tools: "Read,Grep,Glob,Write,Edit"
     timeout: 600
     rust_bottom_up: true          # Rust向けのボトムアップ構築ガイダンスをプロンプトに付けるか
+    prompt_style: single          # single: 再現テストを1つ書かせる / contrast: 修正した条件の反対側・境界を確かめる対照ケースも書かせる
 
 coverage:                         # 生成テストの LLVM カバレッジ計測（bp coverage、doc/coverage.md。Rust のみ）
   llvm_tools_dir: ""              # llvm-profdata / llvm-cov の場所。空ならツールチェインの sysroot から探す
@@ -310,7 +311,8 @@ fixコミットでPASS・buggyコミット（ソース差分のみ逆パッチ�
 ```
 bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--status <validationステータス>]
                    [--bug-id <ID>]... [--kind <出自>]... [--limit N] [--max-attempts N] [--screen-only] [--rescreen]
-                   [--retry-failed] [--include-buggy-build-failed] [--dry-run]
+                   [--retry-failed] [--include-buggy-build-failed] [--prompt-style single|contrast]
+                   [--regenerate] [--dry-run]
 ```
 
 - プロジェクトYAMLに `llm.enabled: true` が必要（既定は無効）。
@@ -319,6 +321,9 @@ bp generate-tests --project <project>.yaml [--tracker <URLの前方一致>] [--s
   除外されていない」「前回の生成が `failed`（試行上限到達）でない」をすべて満たすレコード。
   同梱テストの有無は問わない。`failed` のものは `--retry-failed` を付けたときだけ再挑戦する
   （判定失敗・セットアップ失敗等の `error` は毎回再挑戦する）。
+- `--regenerate` を付けると、今の `prompt_style`（`--prompt-style` で上書きできる）とは別の形式で生成した
+  レコード（確認済みのものと `failed` のもの）を、今の形式で生成し直す。確認済みのレコードは成功したら
+  テストを置き換えてカバレッジ・ミューテーション解析の結果を捨て、失敗したら元のテストを残す。
 - `validation.status=buggy_build_failed` のレコードは既定で対象にしない（`--include-buggy-build-failed` で対象にする）。
   修正に同梱されたテストがバグ状態でコンパイルできず、同じビルドに入る生成テストも実行されないため。
 - 修正で変更したパッケージがすべてテストコマンドの対象外（`--exclude` で外した、`-p` で選んでいない等）の

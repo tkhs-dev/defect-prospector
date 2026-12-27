@@ -944,6 +944,16 @@ def export_dataset_cmd(
     help="Also target records at validation=buggy_build_failed (skipped by default: the fix's own tests "
          "do not compile at the buggy state, so a generated test in the same build is never run).",
 )
+@click.option(
+    "--prompt-style", type=click.Choice(["single", "contrast"]), default=None,
+    help="Override llm.claude_code.prompt_style from the config.",
+)
+@click.option(
+    "--regenerate", is_flag=True,
+    help="Regenerate records whose test was generated with another prompt style (confirmed ones and ones "
+         "that failed), using the current prompt style. A confirmed record keeps its old test if "
+         "regeneration fails; when it succeeds, its coverage/mutation results are discarded.",
+)
 @click.option("--dry-run", is_flag=True, help="List candidates only. No LLM calls are made.")
 @click.pass_context
 def generate_tests(
@@ -959,6 +969,8 @@ def generate_tests(
     rescreen: bool,
     retry_failed: bool,
     include_buggy_build_failed: bool,
+    prompt_style: str | None,
+    regenerate: bool,
     dry_run: bool,
 ) -> None:
     """Generate reproduction tests for already-collected bug-fix records.
@@ -991,12 +1003,23 @@ def generate_tests(
     reproduction.testability so they stay excluded on later runs
     (use --rescreen to ask again).
 
+    With --regenerate, the targets are instead the records generated with a
+    prompt style other than the current one (llm.claude_code.prompt_style, or
+    --prompt-style): confirmed records and records whose generation failed.
+    Records never generated are not included. A confirmed record keeps its old
+    test if regeneration fails; when it succeeds, the new test replaces the old
+    one and the record's coverage/mutation results are discarded (measure them
+    again). Records that already failed with the current style are retried
+    only with --retry-failed, so an interrupted run resumes with the same
+    command.
+
     \b
     Examples:
       bp generate-tests --project clap.yaml --dry-run
       bp generate-tests --project clap.yaml --limit 5
       bp generate-tests --project clap.yaml --bug-id github-clap-rs-clap-1234
       bp generate-tests --project clap.yaml --screen-only
+      bp generate-tests --project clap.yaml --prompt-style contrast --regenerate
     """
     from bug_prospector.adapters.llm import get_llm_adapter
     from bug_prospector.adapters.tracker.github import GitHubAdapter
@@ -1017,14 +1040,16 @@ def generate_tests(
         )
     if max_attempts is not None:
         project.llm.max_attempts = max_attempts
+    if prompt_style is not None:
+        project.llm.claude_code.prompt_style = prompt_style
+    regenerate_style = project.llm.claude_code.prompt_style if regenerate else None
     if (screen_only or rescreen) and not project.llm.screening:
         raise click.UsageError("--screen-only/--rescreen require `llm.screening: true` in the project config.")
 
     storage = Storage(dataset_dir)
-    all_records = storage.list_all()
-
     tracker_prefix = tracker or project.tracker_url
-    records = [r for r in all_records if r.source.tracker_url.startswith(tracker_prefix)]
+    # 対象のトラッカーのレコードだけを読む（プロジェクトごとの実行を並べてもメモリが足りるように）
+    records = storage.list_by_tracker(tracker_prefix)
     if status_filter:
         records = [r for r in records if (r.validation.status if r.validation else "skipped") == status_filter]
     if bug_ids:
@@ -1042,23 +1067,38 @@ def generate_tests(
     ]
     candidates = [
         r for r in records
-        if is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=include_buggy_build_failed)
+        if is_candidate(
+            r, retry_failed=retry_failed, include_buggy_build_failed=include_buggy_build_failed,
+            regenerate_style=regenerate_style,
+        )
     ]
     deferred = [
         r for r in records
         if not include_buggy_build_failed and r.validation and r.validation.status == BUGGY_BUILD_FAILED
-        and is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=True)
+        and is_candidate(r, retry_failed=retry_failed, include_buggy_build_failed=True,
+                         regenerate_style=regenerate_style)
     ]
     untested = [r for r in records if tests_not_run_for_change(r)]
     gave_up = [
         r for r in records
         if r.reproduction.generation and r.reproduction.generation.status == "failed"
-        and not (r.reproduction.generated_test and r.reproduction.generated_test.confirmed)
+        and (regenerate_style is None or r.reproduction.generation.prompt_style == regenerate_style)
+        and (regenerate_style is not None
+             or not (r.reproduction.generated_test and r.reproduction.generated_test.confirmed))
     ]
     if limit is not None:
         candidates = candidates[:limit]
 
-    click.echo(f"{len(candidates)} candidate record(s) found (bug fixes without a confirmed generated test).")
+    if regenerate_style is None:
+        click.echo(f"{len(candidates)} candidate record(s) found (bug fixes without a confirmed generated test).")
+    else:
+        n_confirmed = sum(
+            1 for r in candidates if r.reproduction.generated_test and r.reproduction.generated_test.confirmed
+        )
+        click.echo(
+            f"{len(candidates)} candidate record(s) to regenerate with prompt_style={regenerate_style} "
+            f"({n_confirmed} confirmed, {len(candidates) - n_confirmed} without a confirmed test)."
+        )
     if screened_out:
         click.echo(f"  ({len(screened_out)} record(s) excluded earlier by screening as not testable)")
     if gave_up and not retry_failed:
@@ -1083,7 +1123,7 @@ def generate_tests(
             "  screening=pending" if t is None else "  screening=testable"
         )
         g = r.reproduction.generation
-        previous = f"  last_generation={g.status}" if g else ""
+        previous = f"  last_generation={g.status} ({g.prompt_style})" if g else ""
         click.echo(f"  {r.id}  (validation={s}){screening}{previous}")
     if len(candidates) > len(preview):
         click.echo(f"  ... and {len(candidates) - len(preview)} more")
@@ -1114,7 +1154,7 @@ def generate_tests(
     try:
         confirmed, failed, _skipped, excluded = generator.run(
             local_repo, candidates, screen_only=screen_only, retry_failed=retry_failed,
-            include_buggy_build_failed=include_buggy_build_failed,
+            include_buggy_build_failed=include_buggy_build_failed, regenerate=regenerate,
         )
     except DiskFullError as e:
         # 処理中のレコードは保存していない（次回の実行で対象に残る）

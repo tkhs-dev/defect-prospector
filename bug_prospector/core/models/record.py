@@ -185,6 +185,12 @@ class TestReviewInfo:
         )
 
 
+# GeneratedTestInfo.prompt_style / GenerationInfo.prompt_style の値（llm.claude_code.prompt_style）
+PROMPT_SINGLE = "single"      # 再現テストを1つ書かせる
+PROMPT_CONTRAST = "contrast"  # 再現ケースに加え、修正した条件の反対側・境界を確かめる対照ケースも書かせる
+PROMPT_STYLES = (PROMPT_SINGLE, PROMPT_CONTRAST)
+
+
 @dataclass
 class GeneratedTestInfo:
     """LLMが合成した再現テストの情報（doc/test-generation.md, doc/generated-test-verification-fix.md）。"""
@@ -208,6 +214,8 @@ class GeneratedTestInfo:
     flaky_cases: list[str] = field(default_factory=list)
     # LLMによるレビューで採用したときの結果（llm.review_tests。レビューしていない・レビューに失敗したら None）
     review: TestReviewInfo | None = None
+    # 生成に使ったプロンプトの形式（llm.claude_code.prompt_style。記録の無い旧データは single）
+    prompt_style: str = PROMPT_SINGLE
 
     @classmethod
     def from_dict(cls, d: dict) -> GeneratedTestInfo:
@@ -227,6 +235,7 @@ class GeneratedTestInfo:
             buggy_outcome=d.get("buggy_outcome", BUGGY_FAILED),
             flaky_cases=d.get("flaky_cases", []),
             review=TestReviewInfo.from_dict(d["review"]) if d.get("review") else None,
+            prompt_style=d.get("prompt_style", PROMPT_SINGLE),
         )
 
 
@@ -251,6 +260,8 @@ class GenerationInfo:
     route: str = ""           # "collect"（bp collect 内）/ "generate-tests"（後から別途）
     # 機械的には確認できたが、LLMのレビューで不自然と判定して採用しなかった試行のレビュー結果（llm.review_tests）
     rejected_reviews: list[TestReviewInfo] = field(default_factory=list)
+    # 生成に使ったプロンプトの形式（llm.claude_code.prompt_style。記録の無い旧データは single）
+    prompt_style: str = PROMPT_SINGLE
 
     @classmethod
     def from_dict(cls, d: dict) -> GenerationInfo:
@@ -262,6 +273,7 @@ class GenerationInfo:
             attempted_at=datetime.fromisoformat(d["attempted_at"]),
             route=d.get("route", ""),
             rejected_reviews=[TestReviewInfo.from_dict(x) for x in d.get("rejected_reviews") or []],
+            prompt_style=d.get("prompt_style", PROMPT_SINGLE),
         )
 
 
