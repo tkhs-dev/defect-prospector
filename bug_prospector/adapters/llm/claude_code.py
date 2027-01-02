@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from ...core.models.record import BUG_CATEGORIES, REVIEW_PROBLEMS, TESTABILITY_C
 from .base import (
     BugVerdict,
     LLMAdapter,
+    LLMUnavailableError,
     TestabilityVerdict,
     TestGenerationTask,
     TestReviewRequest,
@@ -32,6 +34,13 @@ from .base import (
 )
 
 logger = logging.getLogger(__name__)
+
+# claude -p の出力のうち、ログインの期限切れ・認証失敗で LLM をまったく使えないことを示す文言
+# （例: "Failed to authenticate: this login reached its time limit and cannot be renewed. Run /login"）
+_AUTH_FAILURE = re.compile(
+    r"Failed to authenticate|Invalid API key|Please run /login|Not logged in|OAuth token (?:has )?expired",
+    re.IGNORECASE,
+)
 
 _TASK_PROMPT = """\
 You are generating a regression test that reproduces a real, already-fixed bug \
@@ -550,6 +559,9 @@ class ClaudeCodeAdapter(LLMAdapter):
 
         data = _parse_json(result.stdout)
         self._record_usage(task, data, result.returncode, kind)
+        message = str(data.get("result", "")) if data else f"{result.stdout}\n{result.stderr}"
+        if (data is None or data.get("is_error")) and _AUTH_FAILURE.search(message):
+            raise LLMUnavailableError(f"claude -p could not authenticate: {message.strip()[:500]}")
         if data is None:
             raise RuntimeError(
                 f"claude -p produced no parseable JSON output "

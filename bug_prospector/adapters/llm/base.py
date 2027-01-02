@@ -63,6 +63,18 @@ class TestReviewVerdict:
     model: str = ""
 
 
+class LLMUnavailableError(BaseException):
+    """
+    LLM をまったく使えない（ログインの期限切れ・認証失敗等）ため、処理を続けられない。
+
+    レコード単位の失敗として記録して先へ進むと、以降のレコードもすべて同じ理由で失敗し、
+    バグ判定に失敗した PR を空回りしたり、生成テストを作り直せなかったと誤って記録したりする
+    （2026-12-31 にログインの期限が切れ、収集と生成の約2,400件が失敗した）。DiskFullError と同じく、
+    レコードごとの `except Exception` に捕まらないよう BaseException から派生させ、実行全体を止める。
+    処理中のレコードは保存しないので、ログインし直して同じコマンドを実行すれば続きから再開できる。
+    """
+
+
 class LLMAdapter(ABC):
     """LLMを使って再現テストを生成するアダプタの抽象基底クラス（doc/test-generation.md 6.1節）。"""
 

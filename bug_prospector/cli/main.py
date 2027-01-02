@@ -216,6 +216,7 @@ def collect(
 
     from bug_prospector.core.collector import CollectionInterrupted
     from bug_prospector.core.process import DiskFullError
+    from bug_prospector.adapters.llm.base import LLMUnavailableError
 
     storage = Storage(dataset_dir)
     collector = Collector(storage=storage, dataset_dir=dataset_dir)
@@ -270,6 +271,13 @@ def collect(
     except DiskFullError as e:
         # 処理中のレコードは保存していない（次回の実行で収集し直す）
         click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
+        _echo_generation_counts()
+        _echo_llm_cost()
+        _echo_log_path()
+        raise SystemExit(1)
+    except LLMUnavailableError as e:
+        # 処理中のレコードは保存していない（ログインし直して同じコマンドを実行すれば続きから収集する）
+        click.echo(f"\n[aborted] {e}\n  Log in again (`claude` → /login) and run the same command to resume.", err=True)
         _echo_generation_counts()
         _echo_llm_cost()
         _echo_log_path()
@@ -1028,6 +1036,7 @@ def generate_tests(
     from bug_prospector.core.storage import Storage
     from bug_prospector.core.models.record import BUGGY_BUILD_FAILED
     from bug_prospector.core.process import DiskFullError
+    from bug_prospector.adapters.llm.base import LLMUnavailableError
     from bug_prospector.core.test_generator import TestGenerator, is_candidate, tests_not_run_for_change
     from bug_prospector.core.validator import Validator
 
@@ -1159,6 +1168,10 @@ def generate_tests(
     except DiskFullError as e:
         # 処理中のレコードは保存していない（次回の実行で対象に残る）
         click.echo(f"\n[aborted] {e}\n  Free up disk space and run the command again.", err=True)
+        raise SystemExit(1)
+    except LLMUnavailableError as e:
+        # 処理中のレコードは保存していない（次回の実行で対象に残る）
+        click.echo(f"\n[aborted] {e}\n  Log in again (`claude` → /login) and run the same command to resume.", err=True)
         raise SystemExit(1)
     finally:
         validator.close()

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bug_prospector.adapters.llm.base import BugVerdict, LLMAdapter, TestGenerationTask
+from bug_prospector.adapters.llm.base import BugVerdict, LLMAdapter, LLMUnavailableError, TestGenerationTask
 from bug_prospector.config import LanguageConfig, LLMConfig, ProjectConfig, ValidationConfig
 from bug_prospector.core.collector import Collector, generates_on_collect
 from bug_prospector.core.models.issue import IssueInfo, UserInfo
@@ -31,7 +31,7 @@ diff --git a/tests/t.rs b/tests/t.rs
 class _FakeLLM(LLMAdapter):
     provider = "fake"
 
-    def __init__(self, verdict: BugVerdict | Exception) -> None:
+    def __init__(self, verdict: BugVerdict | BaseException) -> None:
         self._verdict = verdict
         self.tasks: list[TestGenerationTask] = []
 
@@ -40,7 +40,7 @@ class _FakeLLM(LLMAdapter):
 
     def classify_bug(self, task: TestGenerationTask) -> BugVerdict:
         self.tasks.append(task)
-        if isinstance(self._verdict, Exception):
+        if isinstance(self._verdict, BaseException):
             raise self._verdict
         return self._verdict
 
@@ -221,6 +221,12 @@ class TestCollectorBugClassification:
         llm = _FakeLLM(RuntimeError("claude -p timed out"))
         with pytest.raises(RuntimeError, match="bug classification failed"):
             _build(tmp_path, llm)
+
+    def test_llm_unavailable_is_not_wrapped_so_the_run_stops(self, tmp_path):
+        llm = _FakeLLM(LLMUnavailableError("claude -p could not authenticate"))
+        with pytest.raises(LLMUnavailableError):
+            _build(tmp_path, llm)
+        assert Storage(tmp_path).count() == 0
 
     def test_without_classifier_record_has_no_classification(self, tmp_path):
         record, validator = _build(tmp_path, None)

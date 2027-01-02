@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bug_prospector.adapters.llm.base import LLMAdapter, TestabilityVerdict, TestGenerationTask
+from bug_prospector.adapters.llm.base import LLMAdapter, LLMUnavailableError, TestabilityVerdict, TestGenerationTask
 from bug_prospector.config import LanguageConfig, LLMConfig
 from bug_prospector.core.models.environment import EnvironmentInfo
 from bug_prospector.core.models.issue import IssueInfo, UserInfo
@@ -214,7 +214,7 @@ def _testability(testable: bool) -> TestabilityInfo:
 class _FakeLLM(LLMAdapter):
     provider = "fake"
 
-    def __init__(self, verdict: TestabilityVerdict | Exception) -> None:
+    def __init__(self, verdict: TestabilityVerdict | BaseException) -> None:
         self._verdict = verdict
         self.screened: list[str] = []
 
@@ -223,7 +223,7 @@ class _FakeLLM(LLMAdapter):
 
     def assess_testability(self, task: TestGenerationTask) -> TestabilityVerdict:
         self.screened.append(task.bug_id)
-        if isinstance(self._verdict, Exception):
+        if isinstance(self._verdict, BaseException):
             raise self._verdict
         return self._verdict
 
@@ -604,3 +604,25 @@ class TestRegenerate:
         assert saved.reproduction.generation.prompt_style == "contrast"
         d = json.loads(json.dumps({"status": "failed", "attempted_at": datetime.now(timezone.utc).isoformat()}))
         assert GenerationInfo.from_dict(d).prompt_style == "single"
+
+
+class TestLLMUnavailable:
+    def test_run_stops_without_saving_the_record_in_progress(self, tmp_path):
+        generator, storage, validator = _generator(tmp_path, _FakeLLM(RuntimeError("unused")), screening=False)
+
+        def unavailable(**kwargs):
+            raise LLMUnavailableError("claude -p could not authenticate")
+        validator.validate_with_generated_test = unavailable  # type: ignore[method-assign]
+        first, second = _record(status=INVALID), _record(status=INVALID)
+        second.id = "bug-2"
+        with pytest.raises(LLMUnavailableError):
+            generator.run(tmp_path, [first, second])
+        assert storage.get("bug-1") is None and storage.get("bug-2") is None
+
+    def test_screening_does_not_record_an_error(self, tmp_path):
+        generator, storage, _ = _generator(tmp_path, _FakeLLM(LLMUnavailableError("no login")))
+        record = _record(status=INVALID)
+        with pytest.raises(LLMUnavailableError):
+            generator.run(tmp_path, [record])
+        assert storage.get("bug-1") is None
+        assert record.reproduction.generation is None

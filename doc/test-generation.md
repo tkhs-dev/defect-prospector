@@ -572,6 +572,10 @@ bp generate-tests [options]
 bp generate-tests --project clap.yaml --prompt-style contrast --regenerate --dry-run
 ```
 
+`claude -p` がログインの期限切れ・認証失敗（`Failed to authenticate`、`Invalid API key`、`Please run /login` 等）を
+返したら、LLM をまったく使えないので、レコードごとの失敗として記録せずに `bp generate-tests` / `bp collect` の実行全体を
+止める（`LLMUnavailableError`）。処理中のレコードは保存しないので、ログインし直して同じコマンドを実行すれば続きから再開できる。
+
 ### 出力例
 
 実際の出力（`bug_prospector/cli/main.py` の `generate_tests` / `TestGenerator.run`）:

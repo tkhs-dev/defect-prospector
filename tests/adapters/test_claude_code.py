@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from bug_prospector.adapters.llm.base import TestGenerationTask
+from bug_prospector.adapters.llm.base import LLMUnavailableError, TestGenerationTask
 from bug_prospector.adapters.llm import claude_code
 from bug_prospector.adapters.llm.claude_code import ClaudeCodeAdapter
 from bug_prospector.config import ClaudeCodeConfig
@@ -177,6 +177,30 @@ class TestResultHandling:
         adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
         with pytest.raises(RuntimeError, match="failed to comply"):
             adapter.generate_test(tmp_path, _task())
+
+    def test_auth_failure_stops_the_whole_run(self, monkeypatch, tmp_path):
+        message = ("Failed to authenticate: this login reached its time limit and cannot be renewed. "
+                   "Run /login to sign in again.")
+        monkeypatch.setattr(
+            claude_code, "run_command",
+            lambda cmd, **kw: _completed(json.dumps({"is_error": True, "result": message})),
+        )
+        adapter = ClaudeCodeAdapter(ClaudeCodeConfig())
+        # レコードごとの `except Exception` に捕まらない
+        assert not issubclass(LLMUnavailableError, Exception)
+        with pytest.raises(LLMUnavailableError, match="time limit"):
+            adapter.generate_test(tmp_path, _task())
+        with pytest.raises(LLMUnavailableError):
+            adapter.classify_bug(_task())
+
+    def test_auth_failure_without_json_stops_the_whole_run(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(
+            claude_code, "run_command",
+            lambda cmd, **kw: subprocess.CompletedProcess(
+                args=[], returncode=1, stdout="", stderr="Invalid API key · Please run /login"),
+        )
+        with pytest.raises(LLMUnavailableError, match="Invalid API key"):
+            ClaudeCodeAdapter(ClaudeCodeConfig()).generate_test(tmp_path, _task())
 
     def test_raises_on_unparseable_output(self, monkeypatch, tmp_path):
         monkeypatch.setattr(claude_code, "run_command", lambda cmd, **kw: _completed("not json", returncode=1))
